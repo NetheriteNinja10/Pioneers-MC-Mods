@@ -1,0 +1,55 @@
+/gamerule doMobSpawning false
+/gamerule doDaylightCycle false
+/time set noon
+/kill @e[type=!player]
+/gamemode survival
+/tp @s 0.5 -60 0.5 0 0
+/item replace entity @s armor.head with diamond_helmet[damage=340]
+/item replace entity @s armor.chest with diamond_chestplate[damage=100]
+/item replace entity @s armor.legs with iron_leggings
+/item replace entity @s armor.feet with iron_boots
+/item replace entity @s weapon.mainhand with diamond_sword
+/item replace entity @s weapon.offhand with shield
+/give @s golden_apple 3
+/give @s arrow 40
+/item replace entity @s inventory.4 with ender_pearl 16
+/item replace entity @s inventory.12 with diamond 32
+/effect give @s speed 300 1
+/effect give @s resistance 8 0
+/summon zombie 0.5 -60 3.79 {NoAI:1b,Silent:1b}
+set inventory.enabled true
+set armour.enabled true
+set potions.enabled true
+set warnings.apples true
+set warnings.armour true
+set crosshair.enabled true
+set inputs.enabled true
+set inputs.flushed true
+wait 40
+clear
+key forward click
+key jump click
+wait 3
+key attack click
+wait 4
+report
+shot hud
+wait 5
+screen pause
+wait 5
+shot pause
+screen menu 2
+wait 5
+shot menu_crosshair
+screen menu 9
+wait 5
+shot menu_hitfx
+screen hud
+wait 5
+shot hud_editor
+screen sizes
+wait 5
+shot sizes
+screen close
+wait 5
+quit

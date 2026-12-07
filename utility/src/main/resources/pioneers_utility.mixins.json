@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "org.pioneers.utility.mc.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientPacketListenerMixin",
+    "CrossbowItemMixin",
+    "EntityRenderDispatcherMixin",
+    "GameModeMixin",
+    "GuiMixin",
+    "ItemInHandRendererMixin",
+    "ItemRendererMixin",
+    "KeyMappingMixin",
+    "LivingEntityAccessor",
+    "LivingEntityMixin",
+    "LocalPlayerMixin",
+    "MouseHandlerMixin",
+    "PlayerRendererMixin",
+    "ScreenEffectMixin",
+    "ShieldRendererMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

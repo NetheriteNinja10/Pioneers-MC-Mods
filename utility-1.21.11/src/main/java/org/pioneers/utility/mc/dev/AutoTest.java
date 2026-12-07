@@ -1,0 +1,221 @@
+package org.pioneers.utility.mc.dev;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Queue;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.pioneers.utility.core.Config;
+import org.pioneers.utility.core.CropView;
+import org.pioneers.utility.core.Fx;
+import org.pioneers.utility.core.Hud;
+import org.pioneers.utility.core.HudEditorView;
+import org.pioneers.utility.core.ItemSizeView;
+import org.pioneers.utility.core.MenuView;
+import org.pioneers.utility.core.ServerPolicy;
+import org.pioneers.utility.mc.OptOut;
+import org.pioneers.utility.mc.Ghosts;
+import org.pioneers.utility.mc.Utility;
+import org.pioneers.utility.mc.ViewScreen;
+
+/**
+ * Development only: -Dpioneers.utility.autotest=&lt;script file&gt;. Creates a superflat creative world, then runs the
+ * script one line per step (see the files in autotest/).
+ */
+public final class AutoTest {
+    private static final Queue<String> STEPS = new ArrayDeque<>();
+    private static boolean active;
+    private static boolean created;
+    private static int waiting;
+    private static String retry;
+    private static int hitTries;
+    private static int settle;
+    private static boolean keepScreen;
+
+    private AutoTest() {
+    }
+
+    public static void init() {
+        String file = System.getProperty("pioneers.utility.autotest");
+        if (file == null) return;
+        try {
+            for (String line : Files.readAllLines(Path.of(file))) {
+                line = line.strip();
+                if (!line.isEmpty() && !line.startsWith("#")) STEPS.add(line);
+            }
+            active = true;
+            ServerPlayNetworking.registerGlobalReceiver(OptOut.Ack.TYPE,
+                    (payload, context) -> Utility.LOGGER.info("autotest: server received opt_out_ack"));
+        } catch (IOException e) {
+            Utility.LOGGER.error("autotest: cannot read {}", file, e);
+        }
+    }
+
+    public static void tick(Minecraft mc) {
+        if (!active) return;
+        mc.options.pauseOnLostFocus = false;
+        if (mc.level == null || mc.player == null) {
+            if (!created && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
+                created = true;
+                create(mc);
+            }
+            return;
+        }
+        if (mc.screen != null && !keepScreen) mc.setScreen(null);
+        if (settle < 120) {
+            settle++;
+            return;
+        }
+        if (waiting > 0) {
+            waiting--;
+            return;
+        }
+        String step = retry != null ? retry : STEPS.poll();
+        retry = null;
+        if (step == null) return;
+        if (!step.equals("hit")) Utility.LOGGER.info("autotest: {}", step);
+        try {
+            run(mc, step);
+        } catch (Exception e) {
+            Utility.LOGGER.error("autotest: step failed: {}", step, e);
+        }
+    }
+
+    private static void run(Minecraft mc, String step) throws Exception {
+        String[] parts = step.split("\\s+");
+        if (step.startsWith("/")) {
+            mc.player.connection.sendCommand(step.substring(1));
+            return;
+        }
+        switch (parts[0]) {
+            case "wait" -> waiting = Integer.parseInt(parts[1]);
+            case "shot" -> Screenshot.grab(mc.gameDirectory, parts[1] + ".png", mc.getMainRenderTarget(), 1,
+                    msg -> Utility.LOGGER.info("autotest: {}", msg.getString()));
+            case "set" -> set(parts[1], parts[2]);
+            case "size" -> Config.data.view.sizes.put(parts[1], Float.parseFloat(parts[2]));
+            case "clear" -> {
+                mc.gui.getChat().clearMessages(true);
+                mc.getToastManager().clear();
+            }
+            case "banner" -> Utility.GAME.reloadBanner();
+            case "hit" -> {
+                // wait until the crosshair is on an entity, then attack it
+                if (mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY
+                        || ++hitTries > 100) {
+                    Utility.LOGGER.info("autotest: attacking after {} ticks, speed {}", hitTries,
+                            org.pioneers.utility.mc.Tracker.speed(mc.player));
+                    hitTries = 0;
+                    KeyMapping.click(InputConstants.getKey(mc.options.keyAttack.saveString()));
+                } else {
+                    retry = step;
+                }
+            }
+            case "status" -> Utility.LOGGER.info("autotest: crystals={} shots={} rawInput={} eating={} fx={}",
+                    org.pioneers.utility.mc.Optimizers.crystals, org.pioneers.utility.mc.Optimizers.shots,
+                    org.pioneers.utility.core.RawInput.active(), mc.player.getUseItemRemainingTicks(), Fx.count());
+            case "look" -> {
+                mc.player.setYRot(Float.parseFloat(parts[1]));
+                mc.player.setXRot(Float.parseFloat(parts[2]));
+            }
+            case "camera" -> mc.options.setCameraType(CameraType.valueOf(parts[1]));
+            case "key" -> {
+                KeyMapping key = switch (parts[1]) {
+                    case "attack" -> mc.options.keyAttack;
+                    case "use" -> mc.options.keyUse;
+                    case "jump" -> mc.options.keyJump;
+                    case "forward" -> mc.options.keyUp;
+                    default -> mc.options.keyShift;
+                };
+                InputConstants.Key bound = InputConstants.getKey(key.saveString());
+                if (parts[2].equals("click")) {
+                    KeyMapping.set(bound, true);
+                    KeyMapping.click(bound);
+                    KeyMapping.set(bound, false);
+                } else {
+                    KeyMapping.set(bound, parts[2].equals("down"));
+                    if (parts[2].equals("down")) KeyMapping.click(bound);
+                }
+            }
+            case "screen" -> {
+                keepScreen = !parts[1].equals("close");
+                mc.setScreen(switch (parts[1]) {
+                    case "pause" -> new PauseScreen(true);
+                    case "menu" -> {
+                        MenuView menu = new MenuView(Utility.GAME);
+                        menu.show(parts.length > 2 ? Integer.parseInt(parts[2]) : 0);
+                        yield new ViewScreen(menu, null);
+                    }
+                    case "hud" -> new ViewScreen(new HudEditorView(), null);
+                    case "sizes" -> new ViewScreen(new ItemSizeView(Utility.GAME), null);
+                    case "crop" -> new ViewScreen(new CropView(Utility.GAME), null);
+                    default -> null;
+                });
+            }
+            case "report" -> Utility.LOGGER.info(
+                    "autotest: reach={} fx={} ghosts={} using={} mainHand={} charged={} health={} fps={} packs={}",
+                    Hud.lastReach(), Fx.count(), Ghosts.count(), mc.player.isUsingItem(), mc.player.getMainHandItem(),
+                    mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES),
+                    mc.player.getHealth(), mc.getFps(), mc.getResourcePackRepository().getSelectedIds());
+            // the integrated server asks for the opt-out over the real channel
+            case "optout" -> mc.getSingleplayerServer().execute(() -> {
+                var player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                Utility.LOGGER.info("autotest: client announced opt_out={}",
+                        ServerPlayNetworking.canSend(player, OptOut.Disable.TYPE));
+                ServerPlayNetworking.send(player, OptOut.Disable.INSTANCE);
+            });
+            case "policy" -> Utility.LOGGER.info("autotest: crystalOptOut={}", ServerPolicy.crystalOptOut);
+            case "relog" -> {
+                created = false;
+                settle = 0;
+                mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("relog"));
+            }
+            case "quit" -> mc.stop();
+            default -> Utility.LOGGER.error("autotest: unknown step {}", step);
+        }
+    }
+
+    /** set page.field value */
+    private static void set(String path, String value) throws ReflectiveOperationException {
+        String[] names = path.split("\\.");
+        Object section = Config.Data.class.getField(names[0]).get(Config.data);
+        Field field = section.getClass().getField(names[1]);
+        Class<?> type = field.getType();
+        if (type == boolean.class) field.setBoolean(section, Boolean.parseBoolean(value));
+        else if (type == int.class) field.setInt(section, (int) Long.decode(value).longValue());
+        else if (type == float.class) field.setFloat(section, Float.parseFloat(value));
+        else if (type == String.class) field.set(section, value);
+        else {
+            for (Object constant : List.of(type.getEnumConstants())) {
+                if (constant.toString().equals(value)) field.set(section, constant);
+            }
+        }
+    }
+
+    private static void create(Minecraft mc) {
+        String name = "pu_test_" + System.currentTimeMillis();
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.EASY, true,
+                new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, WorldOptions.defaultWithRandomSeed(),
+                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                        .value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}

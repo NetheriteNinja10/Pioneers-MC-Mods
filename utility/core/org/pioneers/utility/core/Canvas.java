@@ -1,0 +1,27 @@
+package org.pioneers.utility.core;
+
+/** 2D drawing in scaled GUI pixels; each Minecraft version implements it once. */
+public interface Canvas {
+    int width();
+
+    int height();
+
+    void fill(float x1, float y1, float x2, float y2, int argb);
+
+    void text(String text, float x, float y, int argb);
+
+    int textWidth(String text);
+
+    /** An item icon (16x16) with its count and durability bar; stack is the version's ItemStack. */
+    void item(Object stack, float x, float y, boolean decorations);
+
+    /** A status effect icon of the given size. */
+    void effectIcon(Object effect, float x, float y, float size);
+
+    /** The part (u0,v0)-(u1,v1) of a texture registered by the host, e.g. a banner image frame. */
+    void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1);
+
+    void push(float x, float y, float scale);
+
+    void pop();
+}
