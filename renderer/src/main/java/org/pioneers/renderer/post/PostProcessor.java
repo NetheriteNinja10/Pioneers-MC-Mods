@@ -17,6 +17,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
@@ -59,6 +60,7 @@ public final class PostProcessor {
     private static int raysTexture, raysFbo;
     /** The world's depth, copied before the hand clears the main target's depth. */
     private static int depthTexture, depthFbo;
+    private static boolean loggedDepth;
 
     private static final Matrix4f PROJECTION = new Matrix4f();
 
@@ -77,8 +79,10 @@ public final class PostProcessor {
 
     public static void render(Minecraft mc, Camera camera) {
         if (!wanted() || mc.level == null) return;
+        PioneersRenderer.glCheck("post start");
         try {
             draw(mc, camera);
+            PioneersRenderer.glCheck("post end");
         } catch (RuntimeException e) {
             failed = true;
             PioneersRenderer.LOGGER.error("Post processing failed and is turned off for this session", e);
@@ -92,8 +96,20 @@ public final class PostProcessor {
         try {
             RenderTarget target = mc.getMainRenderTarget();
             if (target.width < 16 || target.height < 16 || !ensure(target)) return;
+            PioneersRenderer.glCheck("depth capture start");
             GL45.glBlitNamedFramebuffer(target.frameBufferId, depthFbo, 0, 0, target.width, target.height,
                     0, 0, target.width, target.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+            PioneersRenderer.glCheck("depth capture end");
+            if (Boolean.getBoolean("pioneers.renderer.glcheck") && !loggedDepth) {
+                loggedDepth = true;
+                PioneersRenderer.LOGGER.info("depth debug: main {}x{} fbo {} depth bits {} type {} samples? status main {} ours {} depthSize ours {}",
+                        target.width, target.height, target.frameBufferId,
+                        GL45.glGetNamedFramebufferAttachmentParameteri(target.frameBufferId, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE),
+                        GL45.glGetNamedFramebufferAttachmentParameteri(target.frameBufferId, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE),
+                        GL45.glCheckNamedFramebufferStatus(target.frameBufferId, GL30.GL_READ_FRAMEBUFFER),
+                        GL45.glCheckNamedFramebufferStatus(depthFbo, GL30.GL_DRAW_FRAMEBUFFER),
+                        GL45.glGetNamedFramebufferAttachmentParameteri(depthFbo, GL30.GL_DEPTH_ATTACHMENT, GL30.GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE));
+            }
         } catch (RuntimeException e) {
             failed = true;
             PioneersRenderer.LOGGER.error("Post processing failed and is turned off for this session", e);
@@ -257,7 +273,11 @@ public final class PostProcessor {
         }
         raysTexture = texture(Math.max(1, width / 2), Math.max(1, height / 2), GL30.GL_RGBA16F);
         raysFbo = framebuffer(raysTexture);
-        depthTexture = texture(width, height, GL30.GL_DEPTH_COMPONENT32F);
+        // a depth blit needs the same format as the main target, which differs between setups
+        int depthBits = GL45.glGetTextureLevelParameteri(target.getDepthTextureId(), 0, GL14.GL_TEXTURE_DEPTH_SIZE);
+        int depthFormat = depthBits >= 32 ? GL30.GL_DEPTH_COMPONENT32F : depthBits >= 24 ? GL14.GL_DEPTH_COMPONENT24 : GL14.GL_DEPTH_COMPONENT16;
+        PioneersRenderer.LOGGER.info("Main target depth bits {}", depthBits);
+        depthTexture = texture(width, height, depthFormat);
         GL45.glTextureParameteri(depthTexture, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
         GL45.glTextureParameteri(depthTexture, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         depthFbo = GL45.glCreateFramebuffers();

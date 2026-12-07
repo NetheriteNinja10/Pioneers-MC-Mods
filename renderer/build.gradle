@@ -26,6 +26,7 @@ loom {
             if (project.hasProperty('autotest')) {
                 property 'pioneers.renderer.autotest', file(project.property('autotest')).absolutePath
             }
+            if (project.hasProperty('glcheck')) property 'pioneers.renderer.glcheck', 'true'
             if (project.hasProperty('disable')) property 'pioneers.renderer.disable', 'true'
         }
     }
@@ -38,7 +39,9 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 
     // Sodium is reached through mixins and a handful of its classes; it is not bundled.
-    modImplementation "maven.modrinth:sodium:${sodium_version}"
+    // ./gradlew runClient -Pnosodium runs without it (the vanilla terrain path).
+    modCompileOnly "maven.modrinth:sodium:${sodium_version}"
+    if (!project.hasProperty('nosodium')) modLocalRuntime "maven.modrinth:sodium:${sodium_version}"
 
     // The rest of the Pioneers client set, only to test compatibility in the dev client.
     modLocalRuntime "maven.modrinth:lithium:mc1.21.1-0.15.4-fabric"

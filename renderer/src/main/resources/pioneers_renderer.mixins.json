@@ -2,6 +2,7 @@
   "required": true,
   "package": "org.pioneers.renderer.mixin",
   "compatibilityLevel": "JAVA_21",
+  "plugin": "org.pioneers.renderer.mixin.RendererMixinPlugin",
   "client": [
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",

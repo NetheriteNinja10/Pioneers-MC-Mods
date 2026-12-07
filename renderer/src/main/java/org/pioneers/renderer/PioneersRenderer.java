@@ -25,6 +25,15 @@ public final class PioneersRenderer implements ClientModInitializer {
     public static final String ID = "pioneers_renderer";
     public static final Logger LOGGER = LoggerFactory.getLogger("PioneersRenderer");
     /** -Dpioneers.renderer.disable=true turns the mod's rendering off, to compare with and without. */
+    private static final boolean GL_CHECK = Boolean.getBoolean("pioneers.renderer.glcheck");
+
+    /** Debug aid (-Pglcheck): logs any pending OpenGL error with a label. */
+    public static void glCheck(String where) {
+        if (!GL_CHECK) return;
+        int error = org.lwjgl.opengl.GL11.glGetError();
+        if (error != 0) LOGGER.warn("GL error 0x{} at {}", Integer.toHexString(error), where);
+    }
+
     public static final boolean DISABLED = Boolean.getBoolean("pioneers.renderer.disable");
 
     private static final KeyMapping EDITOR = KeyBindingHelper.registerKeyBinding(new KeyMapping(

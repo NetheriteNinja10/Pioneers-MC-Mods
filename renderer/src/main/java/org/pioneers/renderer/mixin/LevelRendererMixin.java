@@ -17,12 +17,15 @@ public abstract class LevelRendererMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void pioneers$frameStart(DeltaTracker delta, boolean outline, Camera camera, GameRenderer renderer,
             LightTexture lightTexture, Matrix4f frustum, Matrix4f projection, CallbackInfo ci) {
+        org.pioneers.renderer.PioneersRenderer.glCheck("level start (before us)");
         org.pioneers.renderer.post.PostProcessor.setProjection(projection);
         ColorLighting.frameStart(camera, delta.getGameTimeDeltaPartialTick(false));
+        org.pioneers.renderer.PioneersRenderer.glCheck("after ColorLighting.frameStart");
     }
 
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void pioneers$frameEnd(CallbackInfo ci) {
+        org.pioneers.renderer.PioneersRenderer.glCheck("level end");
         ColorLighting.frameEnd();
     }
 }

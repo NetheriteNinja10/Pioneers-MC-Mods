@@ -18,7 +18,9 @@ public final class CoreShaders {
     public static String patch(String name, String source) {
         if (PioneersRenderer.DISABLED || !source.contains("in vec3 Position;")) return source;
         String normal = source.contains("in vec3 Normal;") ? "Normal" : "vec3(0.0, 1.0, 0.0)";
-        String call = "pr_lightmap(Sampler2, UV2, Position, " + normal + ")";
+        // vanilla terrain positions are relative to their chunk
+        String position = source.contains("uniform vec3 ChunkOffset;") ? "(Position + ChunkOffset)" : "Position";
+        String call = "pr_lightmap(Sampler2, UV2, " + position + ", " + normal + ")";
         String out = source
                 .replace("texelFetch(Sampler2, UV2 / 16, 0)", call)
                 .replace("minecraft_sample_lightmap(Sampler2, UV2)", call);

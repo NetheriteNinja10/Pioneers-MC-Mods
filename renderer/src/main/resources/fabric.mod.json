@@ -15,7 +15,9 @@
   "depends": {
     "fabricloader": ">=0.16.0",
     "minecraft": "${minecraft_version}",
-    "fabric-api": "*",
+    "fabric-api": "*"
+  },
+  "recommends": {
     "sodium": ">=0.8.0"
   }
 }

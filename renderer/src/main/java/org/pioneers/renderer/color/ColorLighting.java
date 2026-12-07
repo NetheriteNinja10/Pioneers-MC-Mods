@@ -124,6 +124,22 @@ public final class ColorLighting {
             PROGRAMS.put(program, known);
         }
         if (known == UNPATCHED) return;
+        if (GL_CHECK) logGlError("before apply", program);
+        try {
+            applyUniforms(known);
+        } finally {
+            if (GL_CHECK) logGlError("after apply", program);
+        }
+    }
+
+    private static final boolean GL_CHECK = Boolean.getBoolean("pioneers.renderer.glcheck");
+
+    private static void logGlError(String where, int program) {
+        int error = GL20.glGetError();
+        if (error != 0) org.pioneers.renderer.PioneersRenderer.LOGGER.warn("GL error 0x{} {} program {}", Integer.toHexString(error), where, program);
+    }
+
+    private static void applyUniforms(Program known) {
         for (int i = 0; i < known.samplers.length; i++) {
             if (known.samplers[i] >= 0) GL20.glUniform1i(known.samplers[i], FIRST_UNIT + i);
         }
