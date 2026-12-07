@@ -1,0 +1,16 @@
+# The settings screens: vanilla pages and the Sodium pages.
+/gamemode creative
+wait 60
+screen settings
+wait 20
+shot ui_vanilla_1
+screen settings more
+wait 20
+shot ui_vanilla_2
+screen video page 0
+wait 20
+shot ui_sodium_light
+screen video page 1
+wait 20
+shot ui_sodium_effects
+quit

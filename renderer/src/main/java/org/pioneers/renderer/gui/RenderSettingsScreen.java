@@ -21,6 +21,11 @@ public final class RenderSettingsScreen extends Screen {
         this.parent = parent;
     }
 
+    /** For the autotest: open on the second page. */
+    public void showMorePage() {
+        page = 1;
+    }
+
     private static Component label(String name, boolean on) {
         return Component.literal(name + ": " + (on ? "On" : "Off"));
     }
