@@ -92,15 +92,15 @@ public final class Banners {
                     (at, out) -> quad(at, out, -2.02f, x, y, x2, y2, -1, light, overlay));
         } else {
             // the banner's own 20x40 pattern textures instead of the 10x20 shield ones
-            layer(pose, collector.order(1), Sheets.BANNER_BASE, false, -2.01f,
+            layer(pose, collector.order(1), Sheets.BANNER_BASE, false, -2.02f,
                     (base == null ? DyeColor.WHITE : base).getTextureDiffuseColor(), light, overlay);
-            float z = -2.015f;
+            float z = -2.03f;
             int count = 0;
             for (BannerPatternLayers.Layer l : layers.layers()) {
                 if (count++ == 16) break;
                 layer(pose, collector.order(1 + count), Sheets.getBannerMaterial(l.pattern()), true, z,
                         l.color().getTextureDiffuseColor(), light, overlay);
-                z -= 0.001f;
+                z -= 0.006f;
             }
         }
         pose.popPose();
@@ -117,14 +117,14 @@ public final class Banners {
                 (at, out) -> quad(at, out, z, u0, v0, u1, v1, colour | 0xFF000000, light, overlay));
     }
 
-    /** the 10x20 pixel area in the middle of the shield plate, at depth z (pixels); both windings, one is culled */
+    /** the 10x20 pixel area in the middle of the shield plate, at depth z (pixels); both windings (the one facing away sits a hair behind) */
     private static void quad(PoseStack.Pose pose, VertexConsumer out, float z, float u0, float v0, float u1, float v1,
             int colour, int light, int overlay) {
         float[][] corners = {{-5, -10, u1, v0}, {-5, 10, u1, v1}, {5, 10, u0, v1}, {5, -10, u0, v0}};
         for (int winding = 0; winding < 2; winding++) {
             for (int i = 0; i < 4; i++) {
                 float[] c = corners[winding == 0 ? i : 3 - i];
-                out.addVertex(pose, c[0] / 16, c[1] / 16, z / 16).setColor(colour).setUv(c[2], c[3])
+                out.addVertex(pose, c[0] / 16, c[1] / 16, (z + winding * 0.002f) / 16).setColor(colour).setUv(c[2], c[3])
                         .setOverlay(overlay).setLight(light).setNormal(pose, 0, 0, -1);
             }
         }
