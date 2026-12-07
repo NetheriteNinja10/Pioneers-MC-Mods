@@ -14,6 +14,7 @@ import net.caffeinemc.mods.sodium.api.config.structure.OptionGroupBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.pioneers.renderer.PioneersRenderer;
 import org.pioneers.renderer.RenderConfig;
 
 /**
@@ -32,6 +33,7 @@ public final class SodiumConfig implements ConfigEntryPoint {
 
         OptionPageBuilder lighting = config.createOptionPage().setName(Component.literal("Light and shadows"));
         lighting.addOptionGroup(group()
+                .addOption(master())
                 .addOption(preset())
                 .addOption(bool("sky_light", "Sky light colour", "Sky light takes the colour of the time of day, weather and dimension.",
                         OptionImpact.LOW, () -> d.skyLight, v -> d.skyLight = v)));
@@ -43,7 +45,7 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(percent("shadow_strength", "Shadow darkness", "How dark the sunlit/shadowed difference is.",
                         OptionImpact.LOW, 100, () -> d.shadowStrength, v -> d.shadowStrength = v))
                 .addOption(integer("shadow_pixels", "Pixelated shadows", "Shadow texels per block. Lower is blockier, off is smooth.",
-                        OptionImpact.LOW, 0, 16, 1, n -> n == 0 ? Component.literal("Smooth") : Component.literal(n + " per block"),
+                        OptionImpact.LOW, 0, 32, 1, n -> n == 0 ? Component.literal("Smooth") : Component.literal(n + " per block"),
                         () -> d.shadowPixels, v -> d.shadowPixels = v))
                 .addOption(integer("shadow_rays", "Shadow softness", "Rays per pixel. One gives hard edges, more give soft ones.",
                         OptionImpact.HIGH, 1, 8, 1, n -> Component.literal(n + (n == 1 ? " ray" : " rays")),
@@ -51,6 +53,13 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(integer("shadow_distance", "Shadow distance", "How far a shadow ray travels.",
                         OptionImpact.MEDIUM, 16, 128, 8, n -> Component.literal(n + " blocks"),
                         () -> d.shadowDistance, v -> d.shadowDistance = v))
+                .addOption(bool("entity_model_shadows", "Entity model shadows", "Entities cast the shape of their model, not their bounding box.",
+                        OptionImpact.LOW, () -> d.entityModelShadows, v -> d.entityModelShadows = v))
+                .addOption(integer("shadow_fade", "Shadow fade distance", "Shadows fade out towards this distance.",
+                        OptionImpact.LOW, 32, 192, 8, n -> Component.literal(n + " blocks"),
+                        () -> d.shadowFade, v -> d.shadowFade = v))
+                .addOption(integer("shadow_softness", "Soft shadow edges", "Width of the edge fade; it grows with the distance to what casts the shadow. Costs nothing.",
+                        OptionImpact.LOW, 0, 10, 1, n -> Component.literal(n + "%"), () -> Math.round(d.shadowSoftness * 100f), v -> d.shadowSoftness = v / 100f))
                 .addOption(percent("shadow_edge", "Soft shadow floor", "Raises how bright barely shadowed surfaces stay (percent above 100 is an exponent).",
                         OptionImpact.LOW, 300, () -> d.shadowEdge, v -> d.shadowEdge = v)));
         mod.addPage(lighting);
@@ -59,6 +68,8 @@ public final class SodiumConfig implements ConfigEntryPoint {
         effects.addOptionGroup(group()
                 .addOption(bool("water", "Water effects", "Waves, sky reflection and sun glints on water.",
                         OptionImpact.LOW, () -> d.water, v -> d.water = v))
+                .addOption(bool("water_detile", "Water de-tiling", "Breaks up the repeat of the water texture. Costs three extra texture reads on the water surface.",
+                        OptionImpact.LOW, () -> d.waterDetile, v -> d.waterDetile = v))
                 .addOption(percent("water_strength", "Water strength", "How strong the water effects are.",
                         OptionImpact.LOW, 100, () -> d.waterStrength, v -> d.waterStrength = v))
                 .addOption(bool("trim_glow", "Glowing armor trims", "Armor trims stay bright in the dark.",
@@ -85,6 +96,16 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(percent("contrast", "Contrast", "Difference between dark and bright areas.", OptionImpact.LOW, 200, () -> d.contrast, v -> d.contrast = v))
                 .addOption(percent("saturation", "Saturation", "How vivid the colours are.", OptionImpact.LOW, 200, () -> d.saturation, v -> d.saturation = v))
                 .addOption(percent("vignette", "Vignette", "Darkening towards the screen corners.", OptionImpact.LOW, 100, () -> d.vignette, v -> d.vignette = v)));
+        effects.addOptionGroup(group()
+                .addOption(bool("ao", "Ambient occlusion", "Darkens creases and corners from the depth buffer. Eight depth reads per pixel.",
+                        OptionImpact.MEDIUM, () -> d.ambientOcclusion, v -> d.ambientOcclusion = v))
+                .addOption(percent("ao_strength", "Occlusion strength", "How dark the creases get.", OptionImpact.LOW, 100, () -> d.aoStrength, v -> d.aoStrength = v))
+                .addOption(bool("chromatic", "Chromatic aberration", "Colour fringes towards the screen edges. Nearly free; off by default.",
+                        OptionImpact.LOW, () -> d.chromatic, v -> d.chromatic = v))
+                .addOption(percent("chromatic_strength", "Aberration strength", "How far the colours drift apart.", OptionImpact.LOW, 100, () -> d.chromaticStrength, v -> d.chromaticStrength = v))
+                .addOption(bool("grain", "Film grain", "Fine noise over the picture. Nearly free; off by default.",
+                        OptionImpact.LOW, () -> d.grain, v -> d.grain = v))
+                .addOption(percent("grain_strength", "Grain strength", "How visible the noise is.", OptionImpact.LOW, 100, () -> d.grainStrength, v -> d.grainStrength = v)));
         mod.addPage(effects);
     }
 
@@ -94,6 +115,17 @@ public final class SodiumConfig implements ConfigEntryPoint {
 
     private static ResourceLocation id(String name) {
         return ResourceLocation.fromNamespaceAndPath("pioneers_renderer", name);
+    }
+
+    /** The master switch: off restores the plain Sodium renderer, live. */
+    private BooleanOptionBuilder master() {
+        return builder.createBooleanOption(id("enabled"))
+                .setName(Component.literal("Pioneers Renderer"))
+                .setTooltip(Component.literal("Turns the whole renderer on or off: coloured light, shadows, water, post effects. Off is plain Sodium with no extra work. Shaders reload when this changes."))
+                .setStorageHandler(RenderConfig::save)
+                .setImpact(OptionImpact.VARIES)
+                .setDefaultValue(true)
+                .setBinding(PioneersRenderer::setEnabled, PioneersRenderer::enabled);
     }
 
     private EnumOptionBuilder<RenderConfig.Preset> preset() {

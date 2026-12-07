@@ -13,6 +13,8 @@ import org.pioneers.renderer.RenderConfig;
 /** Quality preset and one switch per feature. Changes apply at once and are saved when the screen closes. */
 public final class RenderSettingsScreen extends Screen {
     private final Screen parent;
+    /** 0: the main switches; 1: finer settings and the extra effects. */
+    private int page;
 
     public RenderSettingsScreen(Screen parent) {
         super(Component.literal("Pioneers Renderer"));
@@ -68,15 +70,69 @@ public final class RenderSettingsScreen extends Screen {
         });
     }
 
+    /** A whole number setting between min and max. */
+    private void intSlider(int column, int row, String name, int min, int max, String unit, Supplier<Integer> get, Consumer<Integer> set) {
+        int x = width / 2 - 154 + column * 158, y = rowY(row);
+        addRenderableWidget(new AbstractSliderButton(x, y, 150, rowHeight(),
+                Component.literal(name + ": " + get.get() + unit), (get.get() - min) / (double) (max - min)) {
+            @Override
+            protected void updateMessage() {
+                setMessage(Component.literal(name + ": " + (min + (int) Math.round(value * (max - min))) + unit));
+            }
+
+            @Override
+            protected void applyValue() {
+                set.accept(min + (int) Math.round(value * (max - min)));
+            }
+        });
+    }
+
+    private void footer(int row) {
+        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
+                .bounds(width / 2 - 154, rowY(row), 150, rowHeight()).build());
+        addRenderableWidget(Button.builder(Component.literal(page == 0 ? "More settings..." : "Back"), button -> {
+            page = 1 - page;
+            rebuildWidgets();
+        }).bounds(width / 2 - 154 + 158, rowY(row), 150, rowHeight()).build());
+    }
+
+    private void morePage(RenderConfig.Data d) {
+        toggle(0, 0, "Entity model shadows", () -> d.entityModelShadows, v -> d.entityModelShadows = v);
+        toggle(1, 0, "Water de-tiling", () -> d.waterDetile, v -> d.waterDetile = v);
+        slider(0, 1, "Shadow softness", 0.1f, () -> d.shadowSoftness, v -> d.shadowSoftness = v);
+        intSlider(1, 1, "Shadow fade", 32, 192, " blocks", () -> d.shadowFade, v -> d.shadowFade = v);
+        toggle(0, 2, "Ambient occlusion", () -> d.ambientOcclusion, v -> d.ambientOcclusion = v);
+        slider(1, 2, "Occlusion", 1f, () -> d.aoStrength, v -> d.aoStrength = v);
+        toggle(0, 3, "Chromatic aberration", () -> d.chromatic, v -> d.chromatic = v);
+        slider(1, 3, "Aberration", 1f, () -> d.chromaticStrength, v -> d.chromaticStrength = v);
+        toggle(0, 4, "Film grain", () -> d.grain, v -> d.grain = v);
+        slider(1, 4, "Grain", 1f, () -> d.grainStrength, v -> d.grainStrength = v);
+        slider(0, 5, "Exposure", 2f, () -> d.exposure, v -> d.exposure = v);
+        slider(1, 5, "Contrast", 2f, () -> d.contrast, v -> d.contrast = v);
+        slider(0, 6, "Saturation", 2f, () -> d.saturation, v -> d.saturation = v);
+        slider(1, 6, "Vignette", 1f, () -> d.vignette, v -> d.vignette = v);
+        intSlider(0, 7, "Shadow distance", 16, 128, " blocks", () -> d.shadowDistance, v -> d.shadowDistance = v);
+        slider(1, 7, "God rays", 1f, () -> d.godRayStrength, v -> d.godRayStrength = v);
+        footer(8);
+    }
+
     @Override
     protected void init() {
         RenderConfig.Data d = RenderConfig.settings;
-        addRenderableWidget(Button.builder(Component.literal("Quality preset: " + d.preset), button -> {
+        if (page == 1) {
+            morePage(d);
+            return;
+        }
+        addRenderableWidget(Button.builder(Component.literal("Preset: " + d.preset), button -> {
             RenderConfig.Preset[] all = RenderConfig.Preset.values();
             RenderConfig.Preset current = RenderConfig.Preset.valueOf(d.preset);
             RenderConfig.apply(all[(current.ordinal() + 1) % all.length]);
             rebuildWidgets();
-        }).bounds(width / 2 - 154, top(), 308, rowHeight()).build());
+        }).bounds(width / 2 - 154, top(), 150, rowHeight()).build());
+        addRenderableWidget(Button.builder(label("Pioneers Renderer", d.enabled), button -> {
+            org.pioneers.renderer.PioneersRenderer.setEnabled(!d.enabled);
+            button.setMessage(label("Pioneers Renderer", d.enabled));
+        }).bounds(width / 2 - 154 + 158, top(), 150, rowHeight()).build());
         toggle(0, 0, "Sky light", () -> d.skyLight, v -> d.skyLight = v);
         toggle(1, 0, "Sun and moon shadows", () -> d.shadows, v -> d.shadows = v);
         toggle(0, 1, "Entity shadows", () -> d.entityShadows, v -> d.entityShadows = v);
@@ -90,7 +146,7 @@ public final class RenderSettingsScreen extends Screen {
                 button -> minecraft.setScreen(new LightEditorScreen(this))).bounds(width / 2 - 154 + 158, rowY(4), 150, rowHeight()).build());
         toggle(0, 5, "Armor trim glow", () -> d.trimGlow, v -> d.trimGlow = v);
         addRenderableWidget(Button.builder(pixelLabel(d.shadowPixels), button -> {
-            int[] steps = {0, 2, 4, 8, 16};
+            int[] steps = {0, 2, 4, 8, 16, 32};
             int next = 0;
             for (int i = 0; i < steps.length; i++) if (steps[i] == d.shadowPixels) next = (i + 1) % steps.length;
             d.shadowPixels = steps[next];
@@ -100,8 +156,7 @@ public final class RenderSettingsScreen extends Screen {
         slider(1, 6, "Trim glow", 1f, () -> d.trimGlowStrength, v -> d.trimGlowStrength = v);
         slider(0, 7, "Shadow darkness", 1f, () -> d.shadowStrength, v -> d.shadowStrength = v);
         slider(1, 7, "Bloom", 1f, () -> d.bloomStrength, v -> d.bloomStrength = v);
-        addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
-                .bounds(width / 2 - 100, rowY(8), 200, rowHeight()).build());
+        footer(8);
     }
 
     @Override

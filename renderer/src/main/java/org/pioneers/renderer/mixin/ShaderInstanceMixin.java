@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ShaderInstanceMixin {
     @Inject(method = "apply", at = @At("RETURN"))
     private void pioneers$apply(CallbackInfo ci) {
-        if (Boolean.getBoolean("pioneers.renderer.glcheck")) {
+        if (org.pioneers.renderer.PioneersRenderer.GL_CHECK) {
             int error = org.lwjgl.opengl.GL20.glGetError();
             if (error != 0) org.pioneers.renderer.PioneersRenderer.LOGGER.warn("GL error 0x{} inside vanilla apply of {}", Integer.toHexString(error), ((ShaderInstance) (Object) this).getName());
         }
@@ -20,7 +20,7 @@ public abstract class ShaderInstanceMixin {
 
     @Inject(method = "apply", at = @At("HEAD"))
     private void pioneers$applyStart(CallbackInfo ci) {
-        if (Boolean.getBoolean("pioneers.renderer.glcheck")) {
+        if (org.pioneers.renderer.PioneersRenderer.GL_CHECK) {
             ShaderInstance self = (ShaderInstance) (Object) this;
             int error = org.lwjgl.opengl.GL20.glGetError();
             if (error != 0) org.pioneers.renderer.PioneersRenderer.LOGGER.warn("GL error 0x{} entering apply of {}", Integer.toHexString(error), self.getName());

@@ -35,6 +35,12 @@ final class Casters {
     private Casters() {
     }
 
+    /** The renderer is off: stop catching model shapes and forget the ones caught. */
+    static void disable() {
+        count = 0;
+        EntityShapes.frame(false);
+    }
+
     static void update(ClientLevel level, Camera camera, float partialTick, double maxDistance, boolean enabled) {
         EntityShapes.frame(enabled);
         count = 0;

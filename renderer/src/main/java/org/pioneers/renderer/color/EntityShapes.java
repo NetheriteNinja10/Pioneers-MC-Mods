@@ -50,6 +50,11 @@ public final class EntityShapes {
         return shape != null && shape.count > 0 && frame - shape.frame < 300 ? shape : null;
     }
 
+    /** True while an entity is being drawn and its cuboids are wanted. */
+    public static boolean catching() {
+        return current != null;
+    }
+
     /** The game starts drawing an entity at x, y, z relative to the camera. */
     public static void begin(Entity entity, double x, double y, double z) {
         if (!capturing) return;

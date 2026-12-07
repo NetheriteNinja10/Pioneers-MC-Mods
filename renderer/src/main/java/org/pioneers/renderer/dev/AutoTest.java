@@ -116,6 +116,8 @@ public final class AutoTest {
             } catch (ReflectiveOperationException | RuntimeException e) {
                 PioneersRenderer.LOGGER.error("autotest: bad set {}", step, e);
             }
+        } else if (step.startsWith("master ")) {
+            PioneersRenderer.setEnabled(Boolean.parseBoolean(step.substring(7).strip()));
         } else if (step.startsWith("perf ")) {
             String[] parts = step.substring(5).strip().split("\s+");
             mc.options.enableVsync().set(false);

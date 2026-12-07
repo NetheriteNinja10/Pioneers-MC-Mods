@@ -5,6 +5,7 @@
   "plugin": "org.pioneers.renderer.mixin.RendererMixinPlugin",
   "client": [
     "EntityRenderDispatcherMixin",
+    "GameRendererAccess",
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "LevelChunkMixin",

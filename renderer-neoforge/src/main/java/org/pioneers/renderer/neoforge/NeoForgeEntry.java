@@ -24,6 +24,7 @@ public final class NeoForgeEntry {
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(PioneersRenderer.EDITOR);
             event.register(PioneersRenderer.SETTINGS);
+            event.register(PioneersRenderer.TOGGLE);
         });
         modBus.addListener((RegisterClientReloadListenersEvent event) ->
                 event.registerReloadListener((ResourceManagerReloadListener) (ResourceManager resources) -> PioneersRenderer.reload()));

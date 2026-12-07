@@ -20,7 +20,7 @@ public final class CoreShaders {
             PioneersRenderer.LOGGER.info("core shader {} position={} sampler2={}", name, source.contains("in vec3 Position;"),
                     source.contains("Sampler2"));
         }
-        if (PioneersRenderer.DISABLED || !source.contains("in vec3 Position;")) return source;
+        if (!PioneersRenderer.enabled() || !source.contains("in vec3 Position;")) return source;
         String normal = source.contains("in vec3 Normal;") ? "Normal" : "vec3(0.0, 1.0, 0.0)";
         // vanilla terrain positions are relative to their chunk
         String position = source.contains("uniform vec3 ChunkOffset;") ? "(Position + ChunkOffset)" : "Position";

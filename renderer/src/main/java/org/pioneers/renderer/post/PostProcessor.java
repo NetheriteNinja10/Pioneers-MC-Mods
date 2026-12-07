@@ -75,11 +75,15 @@ public final class PostProcessor {
 
     public static boolean wanted() {
         RenderConfig.Data c = RenderConfig.settings;
-        return !PioneersRenderer.DISABLED && !failed && (c.bloom || c.godRays || c.lensFlare || c.fog || c.grading);
+        return PioneersRenderer.enabled() && !failed && (c.bloom || c.godRays || c.lensFlare || c.fog || c.grading
+                || c.ambientOcclusion || c.chromatic || c.grain);
     }
 
     public static void render(Minecraft mc, Camera camera) {
-        if (!wanted() || mc.level == null) return;
+        if (!wanted() || mc.level == null) {
+            if (width != 0) release(); // switched off: give the textures back
+            return;
+        }
         PioneersRenderer.glCheck("post start");
         try {
             draw(mc, camera);
@@ -190,6 +194,10 @@ public final class PostProcessor {
                     SkyState.sunHeight, sunUp, rain, RenderConfig.settings.flareStrength, RenderConfig.settings.lensFlare);
         }
         GL20.glUniform1f(composite.loc("u_Tone"), grade ? 0.85f : 0);
+        GL20.glUniform4f(composite.loc("u_Fx"), config.ambientOcclusion ? config.aoStrength : 0,
+                config.chromatic ? config.chromaticStrength : 0, config.grain ? config.grainStrength : 0,
+                (System.nanoTime() / 1_000_000L % 100_000L) / 1000f);
+        GL20.glUniform2f(composite.loc("u_Ao"), 0.7f, PROJECTION.m11());
         GL20.glUniform4f(composite.loc("u_Sun"), sunU, sunV, light, front ? 1 : 0);
         GL20.glUniform3f(composite.loc("u_SunColor"), SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2]);
         GL20.glUniform3f(composite.loc("u_SunView"), view.x, view.y, view.z);

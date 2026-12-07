@@ -24,6 +24,7 @@ public abstract class ModelPartMixin {
     @Inject(method = "compile", at = @At("HEAD"))
     private void pioneers$shape(PoseStack.Pose pose, VertexConsumer consumer, int light, int overlay, int color,
             CallbackInfo ci) {
+        if (!EntityShapes.catching()) return;
         for (ModelPart.Cube cube : cubes) {
             EntityShapes.cube(pose.pose(), cube.minX, cube.minY, cube.minZ, cube.maxX, cube.maxY, cube.maxZ);
         }

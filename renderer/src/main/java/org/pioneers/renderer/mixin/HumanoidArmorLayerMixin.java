@@ -21,7 +21,7 @@ public abstract class HumanoidArmorLayerMixin {
     }, at = @At("HEAD"), argsOnly = true)
     private int pioneers$trimLight(int packedLight) {
         RenderConfig.Data config = RenderConfig.settings;
-        if (PioneersRenderer.DISABLED || !config.trimGlow || config.trimGlowStrength <= 0) return packedLight;
+        if (!PioneersRenderer.enabled() || !config.trimGlow || config.trimGlowStrength <= 0) return packedLight;
         float s = Math.min(1f, config.trimGlowStrength);
         int block = Math.round(LightTexture.block(packedLight) + (15 - LightTexture.block(packedLight)) * s);
         int sky = Math.round(LightTexture.sky(packedLight) + (15 - LightTexture.sky(packedLight)) * s);

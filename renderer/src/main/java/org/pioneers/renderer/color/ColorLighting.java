@@ -50,7 +50,7 @@ public final class ColorLighting {
     }
 
     private static boolean wanted() {
-        return !PioneersRenderer.DISABLED && ColorConfig.settings.enabled && Texture3d.supported();
+        return PioneersRenderer.enabled() && ColorConfig.settings.enabled && Texture3d.supported();
     }
 
     /** Before the level is drawn. */
@@ -66,6 +66,7 @@ public final class ColorLighting {
         }
         if (current == null || !wanted()) {
             if (fixedLight != null) close();
+            Casters.disable();
             return;
         }
         camera = cameraPosition;

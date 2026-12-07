@@ -11,11 +11,13 @@ public final class RenderConfig {
     public enum Preset { LOW, MEDIUM, HIGH, ULTRA }
 
     /** Bumped when a default changes; see {@link #migrate}. */
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
 
     public static final class Data {
         /** The config file's version, so defaults that changed can be moved on for existing files. */
         public int version = VERSION;
+        /** The master switch: off restores the unmodified (vanilla or plain Sodium) renderer. */
+        public boolean enabled = true;
         public String preset = "MEDIUM";
         /** Time of day, weather and dimension aware colour of the sky light. */
         public boolean skyLight = true;
@@ -68,6 +70,15 @@ public final class RenderConfig {
         public float contrast = 1.06f;
         public float saturation = 1.1f;
         public float vignette = 0.12f;
+        /** Screen space ambient occlusion: darkens creases and where blocks meet (about 8 depth reads a pixel). */
+        public boolean ambientOcclusion = true;
+        public float aoStrength = 0.6f;
+        /** Colour fringes towards the screen edges (off by default; nearly free). */
+        public boolean chromatic = false;
+        public float chromaticStrength = 0.5f;
+        /** Film grain (off by default; nearly free). */
+        public boolean grain = false;
+        public float grainStrength = 0.4f;
     }
 
     public static Data settings = new Data();
@@ -121,6 +132,7 @@ public final class RenderConfig {
         d.fog = true;
         d.grading = true;
         d.water = true;
+        d.ambientOcclusion = preset != Preset.LOW;
         switch (preset) {
             case LOW -> {
                 d.shadowPixels = 8;

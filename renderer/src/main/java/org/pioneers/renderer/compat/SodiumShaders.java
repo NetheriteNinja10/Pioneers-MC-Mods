@@ -20,7 +20,10 @@ public final class SodiumShaders {
 
     /** Our source for a Sodium shader id, or null to leave Sodium's alone. */
     public static synchronized String replacement(ResourceLocation id) {
-        if (PioneersRenderer.DISABLED || !id.getNamespace().equals("sodium")) return null;
+        if (!id.getNamespace().equals("sodium")) return null;
+        boolean on = PioneersRenderer.enabled();
+        if (REPLACED.containsKey(id.getPath())) PioneersRenderer.LOGGER.info("Sodium shader {}: {}", id.getPath(), on ? "Pioneers" : "Sodium's own");
+        if (!on) return null;
         String ours = REPLACED.get(id.getPath());
         if (ours == null) return null;
         return CACHE.computeIfAbsent(ours, SodiumShaders::read);
