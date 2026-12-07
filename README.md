@@ -8,4 +8,4 @@ Mods that the [Pioneers MC](https://github.com/NetheriteNinja10/Pioneers-MC) lau
 Jars are published as releases in this repo (`renderer-<version>`), and the launcher pins each by URL and SHA-1
 in `internal/client/client.go`.
 
-License: MIT (see `LICENSE`). Luxium is a separate third-party mod and is not included.
+License: GPL-3.0 (see `LICENSE`). Luxium is a separate third-party mod and is not included.
