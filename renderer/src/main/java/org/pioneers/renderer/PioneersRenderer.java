@@ -32,6 +32,9 @@ public final class PioneersRenderer {
     public static final KeyMapping SETTINGS = new KeyMapping("key.pioneers_renderer.settings",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA, "key.categories.pioneers_renderer");
 
+    /** Set by the 1.20.1 build, whose screens do not draw their own background. */
+    public static boolean legacyScreens;
+
     private static Path configDirectory;
     private static boolean autotest;
 

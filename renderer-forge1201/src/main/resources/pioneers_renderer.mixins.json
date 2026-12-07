@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.pioneers.renderer.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "pioneers_renderer.refmap.json",
+  "client": [
+    "GameRendererMixin",
+    "HumanoidArmorLayerMixin",
+    "LevelChunkMixin",
+    "LevelRendererMixin",
+    "ProgramMixin",
+    "ShaderInstanceMixin",
+    "SpriteContentsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

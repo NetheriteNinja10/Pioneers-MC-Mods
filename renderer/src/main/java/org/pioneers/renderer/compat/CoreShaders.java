@@ -16,6 +16,10 @@ public final class CoreShaders {
     }
 
     public static String patch(String name, String source) {
+        if (Boolean.getBoolean("pioneers.renderer.glcheck")) {
+            PioneersRenderer.LOGGER.info("core shader {} position={} sampler2={}", name, source.contains("in vec3 Position;"),
+                    source.contains("Sampler2"));
+        }
         if (PioneersRenderer.DISABLED || !source.contains("in vec3 Position;")) return source;
         String normal = source.contains("in vec3 Normal;") ? "Normal" : "vec3(0.0, 1.0, 0.0)";
         // vanilla terrain positions are relative to their chunk
@@ -27,7 +31,7 @@ public final class CoreShaders {
         if (out.equals(source)) return source;
         int main = out.indexOf("void main");
         if (main < 0) return source;
-        PioneersRenderer.LOGGER.debug("Patched core shader {}", name);
+        PioneersRenderer.LOGGER.info("Patched core shader {}", name);
         return out.substring(0, main) + library() + "\n" + out.substring(main);
     }
 

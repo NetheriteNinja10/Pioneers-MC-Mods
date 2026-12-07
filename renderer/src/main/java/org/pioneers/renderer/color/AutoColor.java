@@ -80,7 +80,7 @@ public final class AutoColor {
             double[] c = {r / max, g / max, b / max};
             int packed = 0;
             for (double channel : c) {
-                double boosted = Math.clamp(1.0 - (1.0 - channel) * 1.3, 0.0, 1.0);
+                double boosted = org.pioneers.renderer.Util.clamp(1.0 - (1.0 - channel) * 1.3, 0.0, 1.0);
                 packed = packed << 8 | (int) Math.round(boosted * 255);
             }
             return packed;

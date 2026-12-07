@@ -104,8 +104,8 @@ public final class ColorConfig {
                 settings.enabled = read.enabled;
                 settings.movingLights = read.movingLights;
                 settings.sunThroughGlass = read.sunThroughGlass;
-                settings.strength = Math.clamp(read.strength, 0f, 1f);
-                settings.rangeChunks = Math.clamp(read.rangeChunks, 4, 12);
+                settings.strength = org.pioneers.renderer.Util.clamp(read.strength, 0f, 1f);
+                settings.rangeChunks = org.pioneers.renderer.Util.clamp(read.rangeChunks, 4, 12);
             }
             if (root.has("lights")) lights = fromJson(root.getAsJsonObject("lights"));
         } catch (IOException | RuntimeException e) {
@@ -251,7 +251,7 @@ public final class ColorConfig {
                 int color = parseHex(value.get("color").getAsString());
                 if (color >= 0) source.color = color;
             }
-            if (value.has("level")) source.level = Math.clamp(value.get("level").getAsInt(), 0, 15);
+            if (value.has("level")) source.level = org.pioneers.renderer.Util.clamp(value.get("level").getAsInt(), 0, 15);
             if (!source.isEmpty()) into.put(entry.getKey(), source);
         }
     }

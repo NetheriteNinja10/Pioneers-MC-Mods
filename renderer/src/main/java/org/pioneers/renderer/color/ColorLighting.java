@@ -56,7 +56,6 @@ public final class ColorLighting {
     /** Before the level is drawn. */
     public static void frameStart(Camera viewCamera, float partialTick) {
         Vec3 cameraPosition = viewCamera.getPosition();
-        Quaternionf rotation = viewCamera.rotation();
         Camera cameraObject = viewCamera;
         inWorld = true;
         active = false;
@@ -71,7 +70,7 @@ public final class ColorLighting {
         }
         camera = cameraPosition;
         SkyState.update(current, cameraPosition, partialTick);
-        new Matrix3f().rotation(rotation).get(VIEW_TO_WORLD);
+        org.pioneers.renderer.Util.viewToWorld(viewCamera).get(VIEW_TO_WORLD);
         int range = ColorConfig.settings.rangeChunks;
         if (fixedLight != null && fixedLight.sectionsWide != range * 2) close();
         if (fixedLight == null) {

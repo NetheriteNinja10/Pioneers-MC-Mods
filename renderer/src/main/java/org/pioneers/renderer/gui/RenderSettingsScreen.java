@@ -106,6 +106,7 @@ public final class RenderSettingsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (org.pioneers.renderer.PioneersRenderer.legacyScreens) graphics.fill(0, 0, width, height, 0x80000000);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, compact() ? 12 : 20, 0xFFFFFF);
     }

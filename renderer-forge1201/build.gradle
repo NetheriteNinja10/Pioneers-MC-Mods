@@ -1,0 +1,97 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev.legacyforge' version '2.0.149'
+}
+
+version = "${mod_version}+mc${minecraft_version}-forge"
+group = 'org.pioneers'
+
+base { archivesName = 'pioneers-renderer' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+repositories {
+    mavenCentral()
+}
+
+// Loader and version independent code and the assets are shared with the Fabric build in ../renderer.
+// Version specific hooks that differ on 1.20.1 live in this project and replace the shared ones: the two trees are
+// merged into build/merged-src (own files win), which is what gets compiled.
+def mergedJava = layout.buildDirectory.dir('merged-src/java')
+def mergedRes = layout.buildDirectory.dir('merged-src/resources')
+
+def mergeSources = tasks.register('mergeSources', Sync) {
+    from('../renderer/src/main/java') {
+        // Fabric entry, the Sodium hooks (Sodium has no 1.20.1 release), and files rewritten for 1.20.1
+        exclude 'org/pioneers/renderer/fabric/**'
+        exclude 'org/pioneers/renderer/compat/Sodium*'
+        exclude 'org/pioneers/renderer/mixin/Sodium*'
+        exclude 'org/pioneers/renderer/mixin/RendererMixinPlugin.java'
+        exclude 'org/pioneers/renderer/mixin/ProgramMixin.java'
+        exclude 'org/pioneers/renderer/mixin/HumanoidArmorLayerMixin.java'
+        exclude 'org/pioneers/renderer/mixin/VideoSettingsScreenMixin.java'
+        exclude 'org/pioneers/renderer/mixin/GameRendererMixin.java'
+        exclude 'org/pioneers/renderer/mixin/LevelRendererMixin.java'
+        exclude 'org/pioneers/renderer/dev/AutoTest.java'
+    }
+    from('src/main/java')
+    into mergedJava
+}
+def mergeResources = tasks.register('mergeResources', Sync) {
+    from('../renderer/src/main/resources') {
+        exclude 'fabric.mod.json'
+        exclude 'pioneers_renderer.mixins.json'
+        exclude 'assets/pioneers_renderer/shaders/sodium/**'
+    }
+    from('src/main/resources')
+    into mergedRes
+}
+sourceSets.main {
+    java.srcDirs = [mergedJava]
+    resources.srcDirs = [mergedRes]
+}
+tasks.named('compileJava') { dependsOn mergeSources }
+tasks.named('processResources') { dependsOn mergeResources }
+
+legacyForge {
+    version = forge_version
+    runs {
+        client {
+            client()
+            gameDirectory = file('run')
+            // Forge only reads mixin configs from jar manifests, so the dev run is told about ours
+            programArguments = ['--width', '1280', '--height', '720', '--mixin.config', 'pioneers_renderer.mixins.json']
+            if (project.hasProperty('autotest')) {
+                systemProperty 'pioneers.renderer.autotest', file(project.property('autotest')).absolutePath
+            }
+            if (project.hasProperty('glcheck')) systemProperty 'pioneers.renderer.glcheck', 'true'
+            if (project.hasProperty('disable')) systemProperty 'pioneers.renderer.disable', 'true'
+        }
+    }
+    mods {
+        "${mod_id}" { sourceSet sourceSets.main }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'pioneers_renderer.refmap.json'
+    config 'pioneers_renderer.mixins.json'
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly annotationProcessor('io.github.llamalad7:mixinextras-common:0.4.1')
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_version: mod_version, minecraft_version: minecraft_version]
+    inputs.properties props
+    filesMatching('META-INF/mods.toml') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// Forge reads mixin configs from the jar manifest.
+tasks.named('jar') {
+    manifest { attributes 'MixinConfigs': 'pioneers_renderer.mixins.json' }
+}

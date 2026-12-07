@@ -61,6 +61,7 @@ public final class PostProcessor {
     /** The world's depth, copied before the hand clears the main target's depth. */
     private static int depthTexture, depthFbo;
     private static boolean loggedDepth;
+    private static int debugFrames, debugSun;
 
     private static final Matrix4f PROJECTION = new Matrix4f();
 
@@ -131,14 +132,18 @@ public final class PostProcessor {
         GL30.glBindVertexArray(vao);
 
         // the light on screen
-        Quaternionf rotation = camera.rotation();
         Vector3f view = new Vector3f(SkyState.LIGHT_DIRECTION[0], SkyState.LIGHT_DIRECTION[1],
                 SkyState.LIGHT_DIRECTION[2]);
-        new Quaternionf(rotation).conjugate().transform(view);
+        org.pioneers.renderer.Util.viewToWorld(camera).transpose().transform(view);
         Vector4f clip = new Vector4f(view.x, view.y, view.z, 0).mul(PROJECTION, new Vector4f());
         boolean front = clip.w > 0.0001f;
         float sunU = front ? clip.x / clip.w * 0.5f + 0.5f : 0.5f;
         float sunV = front ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
+        if (Boolean.getBoolean("pioneers.renderer.glcheck") && (++debugSun % 120) == 0) {
+            PioneersRenderer.LOGGER.info("sun debug: dir {} view {} clip {} front {} proj m00 {} m11 {} m22 {} m23 {} m32 {} m33 {}",
+                    java.util.Arrays.toString(SkyState.LIGHT_DIRECTION), view, clip, front, PROJECTION.m00(), PROJECTION.m11(),
+                    PROJECTION.m22(), PROJECTION.m23(), PROJECTION.m32(), PROJECTION.m33());
+        }
         float rain = mc.level.getRainLevel(1.0f);
         float light = SkyState.hasSky ? SkyState.strength * (1 - rain * 0.7f) : 0;
 
@@ -180,6 +185,10 @@ public final class PostProcessor {
         // flare only for the sun itself: above the horizon, and less in rain
         float sunUp = SkyState.sunHeight > 0 ? Math.min(1f, SkyState.sunHeight / 0.08f) : 0f;
         GL20.glUniform1f(composite.loc("u_FlareVis"), SkyState.hasSky ? sunUp * (1 - rain * 0.9f) : 0f);
+        if (Boolean.getBoolean("pioneers.renderer.glcheck") && (++debugFrames % 120) == 0) {
+            PioneersRenderer.LOGGER.info("post debug: hasSky {} sunHeight {} sunUp {} rain {} flare {} lensFlare {}", SkyState.hasSky,
+                    SkyState.sunHeight, sunUp, rain, RenderConfig.settings.flareStrength, RenderConfig.settings.lensFlare);
+        }
         GL20.glUniform1f(composite.loc("u_Tone"), grade ? 0.85f : 0);
         GL20.glUniform4f(composite.loc("u_Sun"), sunU, sunV, light, front ? 1 : 0);
         GL20.glUniform3f(composite.loc("u_SunColor"), SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2]);

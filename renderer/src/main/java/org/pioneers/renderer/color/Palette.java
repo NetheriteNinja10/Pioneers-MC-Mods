@@ -197,9 +197,9 @@ public final class Palette {
     private static int saturate(int color, float factor) {
         int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF;
         int top = Math.max(r, Math.max(g, b));
-        r = Math.clamp(Math.round(top - (top - r) * factor), 0, 255);
-        g = Math.clamp(Math.round(top - (top - g) * factor), 0, 255);
-        b = Math.clamp(Math.round(top - (top - b) * factor), 0, 255);
+        r = org.pioneers.renderer.Util.clamp(Math.round(top - (top - r) * factor), 0, 255);
+        g = org.pioneers.renderer.Util.clamp(Math.round(top - (top - g) * factor), 0, 255);
+        b = org.pioneers.renderer.Util.clamp(Math.round(top - (top - b) * factor), 0, 255);
         return r << 16 | g << 8 | b;
     }
 }

@@ -1,0 +1,26 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "pioneers_renderer"
+version = "${mod_version}"
+displayName = "Pioneers Renderer"
+authors = "Pioneers SMP"
+description = '''
+Coloured light, shadows, sky lighting and post effects. Written from scratch for Pioneers MC. On 1.20.1 it runs on the vanilla renderer.
+'''
+
+[[dependencies.pioneers_renderer]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.pioneers_renderer]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.21)"
+ordering = "NONE"
+side = "CLIENT"

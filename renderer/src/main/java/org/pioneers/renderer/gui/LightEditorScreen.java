@@ -98,13 +98,13 @@ public final class LightEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.clamp(width / 3, 126, 156);
+        panelW = org.pioneers.renderer.Util.clamp(width / 3, 126, 156);
         panelX = width - panelW - 6;
         listX = 6;
         listY = 50;
         listW = (tab == Tab.SETTINGS ? width - 12 : panelX - 12);
         listH = Math.max(ROW * 2, height - listY - 50);
-        square = Math.clamp(height - 196, 36, 100);
+        square = org.pioneers.renderer.Util.clamp(height - 196, 36, 100);
         squareY = listY + 14;
         swatchY = squareY + square + 24;
         levelY = swatchY + 50;
@@ -177,7 +177,7 @@ public final class LightEditorScreen extends Screen {
         int w = Math.min(220, width - 20);
         int x = (width - w) / 2;
         int y = 32;
-        int step = Math.clamp((height - 90) / 6, 20, 24);
+        int step = org.pioneers.renderer.Util.clamp((height - 90) / 6, 20, 24);
         toggle("Coloured lighting", settings.enabled, x, y, w, value -> settings.enabled = value);
         toggle("Light from held items and entities", settings.movingLights, x, y += step, w,
                 value -> settings.movingLights = value);
@@ -207,7 +207,7 @@ public final class LightEditorScreen extends Screen {
         presetIndex = Math.floorMod(presetIndex, presets.size());
         ColorConfig.Preset preset = presets.get(presetIndex);
         int y = height - 24;
-        int nameW = Math.clamp(width - 378, 44, 96);
+        int nameW = org.pioneers.renderer.Util.clamp(width - 378, 44, 96);
         int x = 6;
         addRenderableWidget(Button.builder(Component.literal("Preset: " + font.plainSubstrByWidth(preset.name(), 62)),
                 button -> {
@@ -401,7 +401,7 @@ public final class LightEditorScreen extends Screen {
             if (all) matches.add(entry);
         }
         shown = matches;
-        scroll = Math.clamp(scroll, 0, maxScroll());
+        scroll = org.pioneers.renderer.Util.clamp(scroll, 0, maxScroll());
     }
 
     private LightProps.Resolved resolve(Entry entry) {
@@ -538,7 +538,7 @@ public final class LightEditorScreen extends Screen {
     private void updatePickerFromSelection() {
         List<Entry> entries = selectedEntries();
         if (entries.isEmpty()) return;
-        Entry last = entries.getLast();
+        Entry last = entries.get(entries.size() - 1);
         for (Entry entry : entries) {
             if (anchor >= 0 && anchor < shown.size() && entry.id().equals(shown.get(anchor).id())) last = entry;
         }
@@ -598,7 +598,7 @@ public final class LightEditorScreen extends Screen {
 
     // ---- drawing
 
-    @Override
+    // not @Override: Minecraft 1.21 calls this itself, 1.20.1 has a different signature and render() calls it
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // light enough that the relit world shows through
         graphics.fill(0, 0, width, height, 0x40000000);
@@ -615,6 +615,7 @@ public final class LightEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (org.pioneers.renderer.PioneersRenderer.legacyScreens) renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (tab != Tab.SETTINGS) {
             drawList(graphics, mouseX, mouseY);
@@ -786,10 +787,10 @@ public final class LightEditorScreen extends Screen {
     }
 
     private void dragTo(double mouseX, double mouseY) {
-        float down = (float) Math.clamp((mouseY - squareY) / (square - 1), 0, 1);
+        float down = (float) org.pioneers.renderer.Util.clamp((mouseY - squareY) / (square - 1), 0, 1);
         switch (drag) {
             case SQUARE -> {
-                saturation = (float) Math.clamp((mouseX - panelX) / (square - 1), 0, 1);
+                saturation = (float) org.pioneers.renderer.Util.clamp((mouseX - panelX) / (square - 1), 0, 1);
                 brightness = 1 - down;
                 hex.setValue(ColorConfig.hex(pickedColor()));
             }
@@ -797,8 +798,8 @@ public final class LightEditorScreen extends Screen {
                 hue = Math.min(down, 0.999f);
                 hex.setValue(ColorConfig.hex(pickedColor()));
             }
-            case LEVEL -> level = (int) Math.clamp(Math.round((mouseX - panelX) / panelW * 15), 0, 15);
-            case SCROLL -> scroll = Math.clamp((mouseY - listY) / listH * shown.size() * ROW - listH / 2.0, 0,
+            case LEVEL -> level = (int) org.pioneers.renderer.Util.clamp(Math.round((mouseX - panelX) / panelW * 15), 0, 15);
+            case SCROLL -> scroll = org.pioneers.renderer.Util.clamp((mouseY - listY) / listH * shown.size() * ROW - listH / 2.0, 0,
                     maxScroll());
             default -> {
             }
@@ -823,13 +824,17 @@ public final class LightEditorScreen extends Screen {
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
-    @Override
+    // Minecraft 1.21 calls the four argument form, 1.20.1 the three argument one; neither is marked @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (tab != Tab.SETTINGS && within(mouseX, mouseY, listX, listY, listW, listH)) {
-            scroll = Math.clamp(scroll - scrollY * ROW * 3, 0, maxScroll());
+            scroll = org.pioneers.renderer.Util.clamp(scroll - scrollY * ROW * 3, 0, maxScroll());
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return false;
+    }
+
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        return mouseScrolled(mouseX, mouseY, 0, delta);
     }
 
     @Override
