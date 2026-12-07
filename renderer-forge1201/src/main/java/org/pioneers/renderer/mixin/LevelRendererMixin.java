@@ -19,6 +19,7 @@ public abstract class LevelRendererMixin {
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void pioneers$frameStart(PoseStack pose, float partialTick, long nanos, boolean outline, Camera camera,
             GameRenderer renderer, LightTexture lightTexture, Matrix4f projection, CallbackInfo ci) {
+        org.pioneers.renderer.dev.Perf.frame(net.minecraft.client.Minecraft.getInstance());
         PioneersRenderer.glCheck("level start (before us)");
         org.pioneers.renderer.post.PostProcessor.setProjection(projection);
         ColorLighting.frameStart(camera, partialTick);

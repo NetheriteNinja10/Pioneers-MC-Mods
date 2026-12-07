@@ -58,6 +58,7 @@ public final class AutoTest {
             return;
         }
         mc.options.pauseOnLostFocus = false;
+        if (org.pioneers.renderer.dev.Perf.busy()) return;
         if (mc.screen != null && !keepScreen) mc.setScreen(null);
         if (settle < 200) {
             settle++; // let chunks arrive and the light volumes fill
@@ -97,6 +98,19 @@ public final class AutoTest {
             } catch (ReflectiveOperationException | RuntimeException e) {
                 PioneersRenderer.LOGGER.error("autotest: bad set {}", step, e);
             }
+        } else if (step.startsWith("master ")) {
+            PioneersRenderer.setEnabled(Boolean.parseBoolean(step.substring(7).strip()));
+        } else if (step.startsWith("perf ")) {
+            String[] parts = step.substring(5).strip().split("\s+");
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            org.pioneers.renderer.dev.Perf.start(parts[0], parts.length > 1 ? Integer.parseInt(parts[1]) : 600);
+        } else if (step.equals("screen settings more")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            var screen = new org.pioneers.renderer.gui.RenderSettingsScreen(null);
+            screen.showMorePage();
+            mc.setScreen(screen);
         } else if (step.equals("fps")) {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);
