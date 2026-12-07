@@ -1,0 +1,53 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.19.4'
+}
+
+version = "${mod_version}+mc${minecraft_version}"
+group = mod_group_id
+
+base { archivesName = 'pioneers-utility' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+// version-neutral sources shared by every utility* build
+sourceSets.main.java.srcDir '../utility/core'
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+loom {
+    runs {
+        client {
+            runDir 'run'
+            programArgs '--width', '1280', '--height', '720'
+            // ./gradlew runClient -Pautotest=autotest/smoke.txt runs a scripted session (see dev/AutoTest.java)
+            if (project.hasProperty('autotest')) {
+                property 'pioneers.utility.autotest', file(project.property('autotest')).absolutePath
+            }
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // only to test compatibility in the dev client; -Pnosodium runs without it
+    if (!project.hasProperty('nosodium')) modLocalRuntime "maven.modrinth:sodium:${sodium_version}"
+    // -Prenderer=<jar> also loads the Pioneers renderer
+    if (project.hasProperty('renderer')) modLocalRuntime files(project.property('renderer'))
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_version: mod_version, minecraft_version: minecraft_version]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

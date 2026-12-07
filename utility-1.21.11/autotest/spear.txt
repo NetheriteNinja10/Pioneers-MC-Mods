@@ -1,0 +1,17 @@
+/gamerule spawn_mobs false
+/time set noon
+/kill @e[type=!player]
+/gamemode survival
+/tp @s 30.5 -60 30.5 0 8
+set hits.minSpeed 0
+set hits.pillar true
+/item replace entity @s weapon.mainhand with diamond_spear
+/summon zombie 30.5 -60 34.0 {NoAI:1b,Silent:1b,Health:20f}
+wait 40
+report
+key attack click
+wait 2
+report
+shot a_spearhit
+set hits.minSpeed 0.5
+quit
