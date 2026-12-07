@@ -19,8 +19,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
 
 /**
  * Guesses a light colour from a texture: the bright, saturated pixels are taken to be the glowing part.
@@ -29,6 +27,26 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 public final class AutoColor {
     private AutoColor() {
     }
+
+    /** Where a fluid's sprite and tint come from; each loader supplies its own. */
+    public interface Fluids {
+        TextureAtlasSprite sprite(FluidState fluid);
+
+        int tint(FluidState fluid);
+    }
+
+    /** Vanilla fallback: the fluid block's particle sprite, water tinted blue. */
+    public static Fluids fluids = new Fluids() {
+        @Override
+        public TextureAtlasSprite sprite(FluidState fluid) {
+            return Minecraft.getInstance().getBlockRenderer().getBlockModel(fluid.createLegacyBlock()).getParticleIcon();
+        }
+
+        @Override
+        public int tint(FluidState fluid) {
+            return fluid.is(net.minecraft.tags.FluidTags.WATER) ? 0x3F76E4 : 0xFFFFFF;
+        }
+    };
 
     private static final class Tally {
         double red, green, blue, weight;
@@ -75,11 +93,10 @@ public final class AutoColor {
             BlockState state = brightest(block);
             FluidState fluid = state.getFluidState();
             if (!fluid.isEmpty() && state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) {
-                FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
-                TextureAtlasSprite[] sprites = handler == null ? null : handler.getFluidSprites(null, null, fluid);
-                if (sprites != null && sprites.length > 0 && sprites[0] != null) {
-                    int tint = handler.getFluidColor(null, null, fluid);
-                    tally.add(((org.pioneers.renderer.mixin.SpriteContentsAccessor) sprites[0].contents()).pioneers$originalImage());
+                TextureAtlasSprite sprite = fluids.sprite(fluid);
+                if (sprite != null) {
+                    int tint = fluids.tint(fluid);
+                    tally.add(((org.pioneers.renderer.mixin.SpriteContentsAccessor) sprite.contents()).pioneers$originalImage());
                     Integer color = tally.color();
                     return color == null ? null : multiply(color, tint);
                 }

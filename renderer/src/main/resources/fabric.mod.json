@@ -8,7 +8,7 @@
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["org.pioneers.renderer.PioneersRenderer"],
+    "client": ["org.pioneers.renderer.fabric.FabricEntry"],
     "sodium:config_api_user": ["org.pioneers.renderer.compat.SodiumConfig"]
   },
   "mixins": ["pioneers_renderer.mixins.json"],

@@ -6,7 +6,6 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -47,10 +46,9 @@ public final class AutoTest {
             PioneersRenderer.LOGGER.error("autotest: cannot read {}", file, e);
             return;
         }
-        ClientTickEvents.END_CLIENT_TICK.register(AutoTest::tick);
     }
 
-    private static void tick(Minecraft mc) {
+    public static void tick(Minecraft mc) {
         mc.options.pauseOnLostFocus = false;
         if (mc.level == null || mc.player == null) {
             if (!created && mc.screen instanceof TitleScreen) {

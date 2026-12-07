@@ -15,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Stream;
-import net.fabricmc.loader.api.FabricLoader;
 import org.pioneers.renderer.PioneersRenderer;
 
 /**
@@ -84,7 +83,7 @@ public final class ColorConfig {
     }
 
     private static Path directory() {
-        return FabricLoader.getInstance().getConfigDir().resolve("pioneers_renderer");
+        return PioneersRenderer.configDir();
     }
 
     private static Path activeFile() {

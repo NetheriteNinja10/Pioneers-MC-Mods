@@ -5,7 +5,6 @@ import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import net.fabricmc.loader.api.FabricLoader;
 
 /** Quality presets and per-feature toggles (config/pioneers_renderer/renderer.json). */
 public final class RenderConfig {
@@ -64,7 +63,7 @@ public final class RenderConfig {
     }
 
     private static Path file() {
-        return FabricLoader.getInstance().getConfigDir().resolve("pioneers_renderer").resolve("renderer.json");
+        return PioneersRenderer.configDir().resolve("renderer.json");
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

@@ -2,14 +2,13 @@ package org.pioneers.renderer.mixin;
 
 import java.util.List;
 import java.util.Set;
-import net.fabricmc.loader.api.FabricLoader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /** Sodium is optional: without it the Sodium hooks are skipped and terrain goes through vanilla's core shaders. */
 public final class RendererMixinPlugin implements IMixinConfigPlugin {
-    private static final boolean SODIUM = FabricLoader.getInstance().isModLoaded("sodium");
+    private static final boolean SODIUM = RendererMixinPlugin.class.getClassLoader().getResource("net/caffeinemc/mods/sodium/client/SodiumClientMod.class") != null;
 
     @Override
     public void onLoad(String mixinPackage) {
