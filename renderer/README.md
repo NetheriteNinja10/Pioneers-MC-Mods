@@ -1,11 +1,20 @@
 # Pioneers Renderer
 
-Client-side Fabric mod (`pioneers_renderer`, MIT) for Minecraft 1.21.1 that adds lighting and post effects on top of
-[Sodium](https://modrinth.com/mod/sodium). Written from scratch for Pioneers MC; no code, shaders or algorithms are taken
-from Luxium or any other shader mod.
+Client-side mod (`pioneers_renderer`, MIT) that adds lighting and post effects, on top of
+[Sodium](https://modrinth.com/mod/sodium) or, without it, on the vanilla renderer. Written from scratch for Pioneers MC;
+no code, shaders or algorithms are taken from Luxium or any other shader mod.
 
-Settings: `,` opens the renderer settings, `.` opens the light colour editor. Config lives in
-`config/pioneers_renderer/` (`renderer.json` for features and quality, the other files for light colours).
+| Build | Folder | Status |
+| --- | --- | --- |
+| Fabric 1.21.1 (+ Sodium 0.8.13 or vanilla) | `renderer/` | all features, verified by screenshot |
+| NeoForge 1.21.1 (+ Sodium 0.8.13 or vanilla) | `../renderer-neoforge/` | verified in the NeoForge dev client, both ways |
+| Forge 1.20.1 (vanilla renderer only) | `../renderer-forge1201/` | verified in the Forge dev client; production jar not run yet |
+| Fabric 1.21.11, 26.3 (M7) | not started | see "Not done" below |
+
+Settings: `,` opens the renderer settings, `.` opens the light colour editor. With Sodium the settings are also tabs in
+Video Settings ("Pioneers Renderer": Light and shadows, Effects); without it, Video Settings has a
+"Pioneers Renderer..." button. Config lives in `config/pioneers_renderer/` (`renderer.json` for features and quality,
+the other files for light colours).
 
 ## What it does
 
@@ -19,7 +28,12 @@ Settings: `,` opens the renderer settings, `.` opens the light colour editor. Co
 | Sky light by time of day, weather, dimension | `SkyState` tints the sky part of the light map; neutral where there is no sky | verified, M3 |
 | Sun and moon shadows | Rays marched through a per-block shade volume (leaves partial, glass tinted) plus entity bounding boxes; 1-4 rays per pixel for soft edges | verified, M3 |
 | Haze, bloom, god rays, lens flare, tone mapping, grading | One post pass between world and interface | verified, M4 |
-| Water | Ripple normals, fresnel sky reflection, sun/moon glints | verified, M5 (no refraction, no screen-space reflection of terrain) |
+| Water | Ripple normals, fresnel sky reflection, sun/moon glints; default strength lowered, slider `waterStrength` | verified, M5 + A6 (no refraction, no screen-space reflection of terrain) |
+| Pixelated shadows | Shadow rays sample on a snapped texel grid (`shadowPixels`, 0 = smooth, default 4 per block) | verified: `docs/screenshots/a1_pixel_shadow_0_4_8.png` |
+| Shadow quality | Grazing-angle bias, per-texel noise, soft penumbra floor (`shadowEdge`) so barely shadowed surfaces stay light | verified by screenshots: no acne in any shadow shot; the "lift floor" tuning is by eye |
+| Lens flare occlusion | 9 depth taps around the sun against a depth copy taken before the hand pass clears depth; fades off the horizon, behind blocks and off screen | verified, 4 cases: `a4_*` screenshots on all three builds |
+| Glowing armor trims | `renderTrim` light pulled towards full brightness (`trimGlow`, `trimGlowStrength`) | verified night screenshots on all three builds; no editor tab (settings screen and Sodium tab only) |
+| Video Settings integration | Sodium config API page (`SodiumConfig`, also on NeoForge via `@ConfigEntryPointForge`) and a vanilla button | verified screenshots; applying a changed value by clicking in the Sodium screen was not exercised |
 | Quality presets (Low/Medium/High/Ultra) and per-feature toggles | `RenderConfig`, settings screen | verified, M6 |
 
 ### Differences from what was asked
@@ -29,8 +43,14 @@ Settings: `,` opens the renderer settings, `.` opens the light colour editor. Co
   or softened (multi-ray) shadows with block-accurate edges and cost nothing per chunk, but are not a general shadow map:
   only full blocks and leaves cast, non-cubic shapes (slabs, fences, plants) do not.
 * Water has no refraction and no reflection of terrain (it would need the opaque scene copied mid-frame inside Sodium).
-* Not ported yet: 1.21.11 and 26.3 (M7). Their rendering code changed enough that the shader patching and the post pass
-  need a rewrite, not a rename; see the hand-over note in the repo's session notes.
+* **Without Sodium** (vanilla mode, also the only mode on 1.20.1): coloured light, entities, dynamic lights, sky light,
+  coarse per-vertex sun shadows and the whole post pass work. Pixel-grid / per-pixel shadows and water effects live in
+  Sodium's terrain fragment shader and are **not** available there; vanilla terrain only gets per-vertex shadows.
+* **Not done: M7 (Fabric 1.21.11 and 26.3), Minecraft versions below 1.20.1.** In 1.21.11 `ShaderInstance`, `Program`
+  and `CoreShaders` no longer exist (the renderer moved to `RenderPipeline` / `GpuDevice`), so the light-map patching and
+  the main-target access in the post pass need a new hook layer, not a rename.
+* **Forge 1.20.1 production jar** is built (reobfuscated, refmap, `MixinConfigs` manifest entry) but only the dev client
+  was run. It has no Sodium hooks (Sodium has no 1.20.1 release); Embeddium is not supported.
 
 ## Compatibility
 
@@ -45,11 +65,20 @@ Settings: `,` opens the renderer settings, `.` opens the light colour editor. Co
 ## Build and test
 
 ```
-cd client/renderer
+cd renderer
 unset JAVA_HOME        # Loom 1.19 needs Gradle 9.8 and a Java 25 JVM to run; the mod compiles for Java 21
-./gradlew build        # build/libs/pioneers-renderer-0.1.0+mc1.21.1.jar
+./gradlew build        # build/libs/pioneers-renderer-0.1.0+mc1.21.1.jar   (Fabric)
 ./gradlew runClient -Pautotest=autotest/colour.txt   # scripted session with screenshots in run/screenshots
+./gradlew runClient -Pnosodium -Pautotest=autotest/vanilla.txt   # without Sodium
+
+cd ../renderer-neoforge && ./gradlew build   # build/libs/pioneers-renderer-0.1.0+mc1.21.1-neoforge.jar (Java 21)
+cd ../renderer-forge1201 && ./gradlew build  # build/libs/pioneers-renderer-0.1.0+mc1.20.1-forge.jar (Java 17)
+# both take -Pautotest=../renderer/autotest/<script>.txt (use trims_1_20.txt for trims on 1.20.1) and -Pnosodium (NeoForge)
 ```
+
+The NeoForge and Forge projects compile `renderer/src/main/java` and `renderer/src/main/resources` plus their own
+loader and version specific files (`NeoForgeEntry`, `ForgeEntry`, the 1.20.1 mixins). Debug aids: `-Pglcheck` logs OpenGL
+errors and post pass values; `autotest` step `set <field> <value>` changes a config value.
 
 Scripts in `autotest/` create a superflat world, run commands, and take screenshots (`dev/AutoTest.java`). `-Pdisable`
 turns the renderer off for before/after comparisons. `docs/screenshots/` holds the evidence for each milestone.
