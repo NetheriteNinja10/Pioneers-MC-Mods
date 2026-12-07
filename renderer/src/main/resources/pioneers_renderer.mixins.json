@@ -12,7 +12,8 @@
     "SodiumGlProgramMixin",
     "SpriteContentsAccessor",
     "SodiumChunkRendererMixin",
-    "SodiumShaderLoaderMixin"
+    "SodiumShaderLoaderMixin",
+    "VideoSettingsScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

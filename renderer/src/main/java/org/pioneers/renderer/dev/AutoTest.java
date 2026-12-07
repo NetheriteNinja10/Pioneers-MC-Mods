@@ -83,6 +83,24 @@ public final class AutoTest {
             keepScreen = true;
             mc.options.hideGui = false;
             mc.setScreen(new org.pioneers.renderer.gui.LightEditorScreen(null));
+        } else if (step.startsWith("screen video page ")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            var screen = net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen.createScreen(null);
+            mc.setScreen(screen);
+            int index = Integer.parseInt(step.substring(18).strip());
+            for (var mod : net.caffeinemc.mods.sodium.client.config.ConfigManager.CONFIG.getModOptions()) {
+                if (mod.configId().equals("pioneers_renderer"))
+                    ((net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen) screen).jumpToPage(mod.pages().get(index));
+            }
+        } else if (step.equals("screen video")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            mc.setScreen(net.caffeinemc.mods.sodium.client.gui.VideoSettingsScreen.createScreen(null));
+        } else if (step.equals("screen vanilla video")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            mc.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options));
         } else if (step.equals("screen close")) {
             keepScreen = false;
             mc.setScreen(null);

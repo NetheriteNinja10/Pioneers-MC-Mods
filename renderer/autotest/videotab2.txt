@@ -1,0 +1,10 @@
+/gamemode creative
+/time set 6000
+wait 20
+screen vanilla video
+wait 30
+shot a5_video_vanilla
+screen settings
+wait 20
+shot a5_settings_screen
+quit
