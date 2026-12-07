@@ -1,0 +1,117 @@
+/gamerule doMobSpawning false
+/time set noon
+/kill @e[type=!player]
+/gamemode survival
+/tp @s 0.5 -60 0.5 0 0
+set inventory.enabled false
+set armour.enabled false
+set potions.enabled false
+set warnings.apples false
+set warnings.armour false
+set crosshair.enabled false
+set inputs.enabled false
+set banner.enabled false
+/item replace entity @s weapon.mainhand with stick
+/item replace entity @s weapon.offhand with shield[base_color="blue",banner_patterns=[{pattern:"minecraft:creeper",color:"yellow"},{pattern:"minecraft:flower",color:"white"}]]
+wait 20
+set fixes.shieldBanner false
+key use down
+wait 20
+clear
+shot banner_vanilla
+wait 2
+set fixes.shieldBanner true
+wait 2
+shot banner_fixed
+wait 2
+set banner.file test.png
+set banner.enabled true
+banner
+wait 5
+shot banner_custom
+wait 2
+screen crop
+wait 5
+shot crop
+screen close
+key use up
+set banner.file anim.gif
+banner
+wait 5
+set view.shieldHeight -0.25
+size minecraft:stick 2.0
+wait 10
+clear
+shot sizes_applied
+/effect give @s fire_resistance 60
+/setblock 0 -60 0 fire
+wait 30
+clear
+shot fire_vanilla
+wait 2
+set view.fireHeight -0.4
+wait 2
+shot fire_low
+/setblock 0 -60 0 air
+/data merge entity @s {Fire:0s}
+set view.fireHeight 0
+set view.shieldHeight 0
+wait 10
+set crosshair.enabled true
+set crosshair.shape CIRCLE
+set crosshair.interactStyle BRACKETS
+set crosshair.cooldown ARC
+/summon zombie 0.5 -60 3.0 {NoAI:1b,Silent:1b,ArmorItems:[{},{},{},{id:"stone_button",count:1}]}
+wait 20
+key attack click
+wait 2
+clear
+shot crosshair
+wait 5
+/kill @e[type=zombie]
+set crosshair.enabled false
+# optimizers
+set optimizers.crossbow true
+set optimizers.crystal true
+set optimizers.consumable true
+/item replace entity @s weapon.offhand with air
+/item replace entity @s weapon.mainhand with crossbow
+/give @s arrow 5
+wait 20
+key use down
+wait 35
+key use up
+wait 5
+report
+key use click
+wait 1
+report
+status
+/item replace entity @s weapon.mainhand with golden_apple 2
+wait 10
+key use down
+wait 20
+status
+wait 16
+status
+key use up
+wait 10
+report
+/item replace entity @s weapon.mainhand with diamond_sword
+/summon end_crystal 0.5 -60 3.0 {ShowBottom:0b}
+/gamemode creative
+/tp @s 0.5 -60 0.5 0 15
+wait 20
+hit
+wait 5
+status
+set fixes.rawInput true
+screen pause
+wait 3
+screen close
+wait 20
+status
+set fixes.rawInput false
+wait 3
+status
+quit

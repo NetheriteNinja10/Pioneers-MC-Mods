@@ -48,7 +48,7 @@ public final class Hud {
         ELEMENTS.add(new Element("warnings", "Warnings", 0.5f, 0.28f, Hud::warnings));
         ELEMENTS.add(new Element("cooldown", "Attack cooldown", 0.5f, 0.54f, Hud::cooldown));
         ELEMENTS.add(new Element("inputs", "Input timeline", 0.01f, 0.02f, InputTimeline::draw));
-        ELEMENTS.add(new Element("flushed", "Handled inputs", 0.01f, 0.35f, InputTimeline::drawFlushed));
+        ELEMENTS.add(new Element("flushed", "Handled inputs", 0.99f, 0.45f, InputTimeline::drawFlushed));
     }
 
     static List<Element> elements() {

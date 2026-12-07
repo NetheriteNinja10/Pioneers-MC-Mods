@@ -1,0 +1,58 @@
+/gamerule doMobSpawning false
+/gamerule doDaylightCycle false
+/time set 13000
+/kill @e[type=!player]
+/gamemode survival
+set velocity.spiral true
+set velocity.rings true
+set hits.pillar true
+/item replace entity @s weapon.mainhand with mace
+/effect give @s resistance 600 4
+/tp @s 0.5 -25 0.5 0 25
+camera THIRD_PERSON_BACK
+wait 17
+clear
+shot fx_velocity
+wait 40
+camera FIRST_PERSON
+/summon zombie 0.5 -60 0.5 {NoAI:1b,Silent:1b,Health:200f,attributes:[{id:"minecraft:generic.max_health",base:200}]}
+wait 20
+set hits.impact true
+set hits.impactIntensity 0.6
+/tp @s 0.5 -48 0.5 0 90
+wait 2
+hit
+wait 1
+shot fx_impact
+wait 1
+camera THIRD_PERSON_BACK
+look 0 45
+shot fx_hit
+wait 2
+status
+shot fx_hit2
+wait 30
+set hits.impact false
+/kill @e[type=!player]
+# totem chams (self, so they can be seen in singleplayer)
+set chams.who EVERYONE
+set chams.seconds 5
+set chams.fade false
+/tp @s 0.5 -60 0.5 0 15
+/item replace entity @s weapon.offhand with totem_of_undying
+wait 20
+/effect clear @s
+/damage @s 100 minecraft:magic
+wait 5
+report
+/tp @s 2.5 -60 -0.5 20 15
+wait 30
+clear
+shot chams
+wait 5
+# depth test: a wall in front of the ghost must hide it
+/fill -2 -60 -1 1 -58 -1 stone
+/tp @s 2.0 -60 -4 10 10
+wait 20
+shot chams_wall
+quit

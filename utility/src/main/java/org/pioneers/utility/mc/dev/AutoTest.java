@@ -42,6 +42,8 @@ public final class AutoTest {
     private static boolean active;
     private static boolean created;
     private static int waiting;
+    private static String retry;
+    private static int hitTries;
     private static int settle;
     private static boolean keepScreen;
 
@@ -81,9 +83,10 @@ public final class AutoTest {
             waiting--;
             return;
         }
-        String step = STEPS.poll();
+        String step = retry != null ? retry : STEPS.poll();
+        retry = null;
         if (step == null) return;
-        Utility.LOGGER.info("autotest: {}", step);
+        if (!step.equals("hit")) Utility.LOGGER.info("autotest: {}", step);
         try {
             run(mc, step);
         } catch (Exception e) {
@@ -103,7 +106,26 @@ public final class AutoTest {
                     msg -> Utility.LOGGER.info("autotest: {}", msg.getString()));
             case "set" -> set(parts[1], parts[2]);
             case "size" -> Config.data.view.sizes.put(parts[1], Float.parseFloat(parts[2]));
-            case "clear" -> mc.gui.getChat().clearMessages(true);
+            case "clear" -> {
+                mc.gui.getChat().clearMessages(true);
+                mc.getToasts().clear();
+            }
+            case "banner" -> Utility.GAME.reloadBanner();
+            case "hit" -> {
+                // wait until the crosshair is on an entity, then attack it
+                if (mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY
+                        || ++hitTries > 100) {
+                    Utility.LOGGER.info("autotest: attacking after {} ticks, speed {}", hitTries,
+                            org.pioneers.utility.mc.Tracker.speed(mc.player));
+                    hitTries = 0;
+                    KeyMapping.click(InputConstants.getKey(mc.options.keyAttack.saveString()));
+                } else {
+                    retry = step;
+                }
+            }
+            case "status" -> Utility.LOGGER.info("autotest: crystals={} shots={} rawInput={} eating={} fx={}",
+                    org.pioneers.utility.mc.Optimizers.crystals, org.pioneers.utility.mc.Optimizers.shots,
+                    org.pioneers.utility.core.RawInput.active(), mc.player.getUseItemRemainingTicks(), Fx.count());
             case "look" -> {
                 mc.player.setYRot(Float.parseFloat(parts[1]));
                 mc.player.setXRot(Float.parseFloat(parts[2]));

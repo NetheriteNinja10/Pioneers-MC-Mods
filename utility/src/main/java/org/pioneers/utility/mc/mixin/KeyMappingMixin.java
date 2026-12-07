@@ -20,7 +20,10 @@ abstract class KeyMappingMixin {
     private static void pioneers$record(InputConstants.Key key, boolean down, CallbackInfo ci) {
         // set() also fires for key repeats; only changes are inputs
         if (down ? pioneers$down.add(key) : pioneers$down.remove(key)) {
-            InputTimeline.input(key.getDisplayName().getString(), key.getType() == InputConstants.Type.MOUSE, down);
+            boolean mouse = key.getType() == InputConstants.Type.MOUSE;
+            String name = mouse && key.getValue() < 3 ? new String[] {"LMB", "RMB", "MMB"}[key.getValue()]
+                    : key.getDisplayName().getString();
+            InputTimeline.input(name, mouse, down);
         }
     }
 }

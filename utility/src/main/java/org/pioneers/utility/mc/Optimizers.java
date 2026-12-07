@@ -26,6 +26,8 @@ public final class Optimizers {
 
     private static final List<Crystal> CRYSTALS = new ArrayList<>();
     private static long tick;
+    /** how often each predictor acted, for the test script */
+    public static int crystals, shots;
     private static long lastStop = -1000;
     private static ItemStack firedStack;
     private static ChargedProjectiles firedLoad;
@@ -83,6 +85,7 @@ public final class Optimizers {
         if (player.hasEffect(MobEffects.WEAKNESS) && player.getAttributeValue(Attributes.ATTACK_DAMAGE) <= 0) return;
         CRYSTALS.add(new Crystal(target, tick + roundTrip() + 20));
         target.discard();
+        crystals++;
     }
 
     /** food and drink whose time is up, but which the server has not yet confirmed */
@@ -117,6 +120,7 @@ public final class Optimizers {
     public static void firedCrossbow(ItemStack stack, ChargedProjectiles load) {
         if (!Config.data.optimizers.crossbow) return;
         stack.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+        shots++;
         firedStack = stack;
         firedLoad = load;
         firedDeadline = tick + roundTrip() + 20;

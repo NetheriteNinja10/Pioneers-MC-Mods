@@ -52,7 +52,7 @@ public final class InputTimeline {
                 if (lanes.size() < cfg.rows) lanes.putIfAbsent(e.key, e.mouse);
             }
         }
-        float label = 46, cell = 10, row = 10;
+        float label = 34, cell = 8, row = 10;
         float width = label + cfg.ticks * cell, height = cfg.rows * row;
         c.fill(0, 0, width, height, 0x60000000);
         for (int t = 0; t <= cfg.ticks; t++) c.fill(label + t * cell, 0, label + t * cell + 0.5f, height, 0x40FFFFFF);
