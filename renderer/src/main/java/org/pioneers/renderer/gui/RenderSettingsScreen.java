@@ -104,7 +104,7 @@ public final class RenderSettingsScreen extends Screen {
     private void morePage(RenderConfig.Data d) {
         toggle(0, 0, "Entity model shadows", () -> d.entityModelShadows, v -> d.entityModelShadows = v);
         toggle(1, 0, "Water de-tiling", () -> d.waterDetile, v -> d.waterDetile = v);
-        slider(0, 1, "Shadow softness", 0.1f, () -> d.shadowSoftness, v -> d.shadowSoftness = v);
+        slider(0, 1, "Soft edges", RenderConfig.MAX_SOFTNESS, () -> d.shadowSoftness, v -> d.shadowSoftness = v);
         intSlider(1, 1, "Shadow fade", 32, 192, " blocks", () -> d.shadowFade, v -> d.shadowFade = v);
         toggle(0, 2, "Ambient occlusion", () -> d.ambientOcclusion, v -> d.ambientOcclusion = v);
         slider(1, 2, "Occlusion", 1f, () -> d.aoStrength, v -> d.aoStrength = v);

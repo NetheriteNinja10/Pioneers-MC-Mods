@@ -52,7 +52,7 @@ public final class PostProcessor {
 
     private static boolean failed;
     private static int vao;
-    private static Program down, up, rays, composite;
+    private static Program down, up, rays, composite, occlusion, occlusionBlur;
     private static int width, height;
     private static int sceneTexture;
     private static final int[] BLOOM_TEXTURE = new int[LEVELS];
@@ -60,6 +60,10 @@ public final class PostProcessor {
     private static int raysTexture, raysFbo;
     /** The world's depth, copied before the hand clears the main target's depth. */
     private static int depthTexture, depthFbo;
+    /** The depth the hand pass leaves behind, which marks the hand's pixels. */
+    private static int handTexture, handFbo;
+    private static boolean worldDepthTaken;
+    private static int aoTexture, aoFbo, aoBlurTexture, aoBlurFbo;
     private static boolean loggedDepth;
     private static int debugFrames, debugSun;
 
@@ -105,6 +109,7 @@ public final class PostProcessor {
             GL45.glBlitNamedFramebuffer(target.frameBufferId, depthFbo, 0, 0, target.width, target.height,
                     0, 0, target.width, target.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
             PioneersRenderer.glCheck("depth capture end");
+            worldDepthTaken = true;
             if (Boolean.getBoolean("pioneers.renderer.glcheck") && !loggedDepth) {
                 loggedDepth = true;
                 PioneersRenderer.LOGGER.info("depth debug: main {}x{} fbo {} depth bits {} type {} samples? status main {} ours {} depthSize ours {}",
@@ -168,6 +173,34 @@ public final class PostProcessor {
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
         }
 
+        // the main target's depth now holds only what the hand pass drew, if the world's was taken before it
+        boolean handMask = worldDepthTaken;
+        worldDepthTaken = false;
+        if (handMask) {
+            GL45.glBlitNamedFramebuffer(target.frameBufferId, handFbo, 0, 0, target.width, target.height,
+                    0, 0, target.width, target.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        }
+
+        Matrix4f inverse = new Matrix4f(PROJECTION).invert();
+        float[] matrix = new float[16];
+        inverse.get(matrix);
+        if (config.ambientOcclusion && config.aoStrength > 0) {
+            GlStateManager._viewport(0, 0, Math.max(1, width / 2), Math.max(1, height / 2));
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, aoFbo);
+            use(occlusion);
+            bind(0, depthTexture);
+            GL20.glUniform1i(occlusion.loc("u_Depth"), UNIT);
+            GL20.glUniformMatrix4fv(occlusion.loc("u_InvProj"), false, matrix);
+            GL20.glUniform2f(occlusion.loc("u_Ao"), 0.7f, PROJECTION.m11());
+            GL20.glUniform2f(occlusion.loc("u_Aspect"), (float) target.width / target.height, 0);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+            GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, aoBlurFbo);
+            use(occlusionBlur);
+            bind(0, aoTexture);
+            GL20.glUniform1i(occlusionBlur.loc("u_Source"), UNIT);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+        }
+
         // final pass into the main target
         target.bindWrite(true);
         use(composite);
@@ -197,7 +230,11 @@ public final class PostProcessor {
         GL20.glUniform4f(composite.loc("u_Fx"), config.ambientOcclusion ? config.aoStrength : 0,
                 config.chromatic ? config.chromaticStrength : 0, config.grain ? config.grainStrength : 0,
                 (System.nanoTime() / 1_000_000L % 100_000L) / 1000f);
-        GL20.glUniform2f(composite.loc("u_Ao"), 0.7f, PROJECTION.m11());
+        bind(4, aoBlurTexture);
+        bind(5, handTexture);
+        GL20.glUniform1i(composite.loc("u_AoTex"), UNIT + 4);
+        GL20.glUniform1i(composite.loc("u_Hand"), UNIT + 5);
+        GL20.glUniform1f(composite.loc("u_HandMask"), handMask ? 1 : 0);
         GL20.glUniform4f(composite.loc("u_Sun"), sunU, sunV, light, front ? 1 : 0);
         GL20.glUniform3f(composite.loc("u_SunColor"), SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2]);
         GL20.glUniform3f(composite.loc("u_SunView"), view.x, view.y, view.z);
@@ -205,9 +242,6 @@ public final class PostProcessor {
         float density = 0.0035f * config.fogStrength * (1 + rain * 2.5f)
                 * (RenderSystem.getShaderFogShape() == FogShape.SPHERE ? 1 : 1);
         GL20.glUniform4f(composite.loc("u_Fog"), fog[0], fog[1], fog[2], density);
-        Matrix4f inverse = new Matrix4f(PROJECTION).invert();
-        float[] matrix = new float[16];
-        inverse.get(matrix);
         GL20.glUniformMatrix4fv(composite.loc("u_InvProj"), false, matrix);
         GL20.glUniform2f(composite.loc("u_Aspect"), (float) target.width / target.height, 0);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
@@ -277,6 +311,8 @@ public final class PostProcessor {
             up = program("up.fsh");
             rays = program("rays.fsh");
             composite = program("composite.fsh");
+            occlusion = program("ao.fsh");
+            occlusionBlur = program("aoblur.fsh");
             vao = GL45.glCreateVertexArrays();
         }
         if (target.width == width && target.height == height && sceneTexture != 0) return true;
@@ -294,14 +330,31 @@ public final class PostProcessor {
         int depthBits = GL45.glGetTextureLevelParameteri(target.getDepthTextureId(), 0, GL14.GL_TEXTURE_DEPTH_SIZE);
         int depthFormat = depthBits >= 32 ? GL30.GL_DEPTH_COMPONENT32F : depthBits >= 24 ? GL14.GL_DEPTH_COMPONENT24 : GL14.GL_DEPTH_COMPONENT16;
         PioneersRenderer.LOGGER.info("Main target depth bits {}", depthBits);
-        depthTexture = texture(width, height, depthFormat);
-        GL45.glTextureParameteri(depthTexture, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
-        GL45.glTextureParameteri(depthTexture, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-        depthFbo = GL45.glCreateFramebuffers();
-        GL45.glNamedFramebufferTexture(depthFbo, GL30.GL_DEPTH_ATTACHMENT, depthTexture, 0);
-        GL45.glNamedFramebufferDrawBuffer(depthFbo, GL11.GL_NONE);
-        GL45.glNamedFramebufferReadBuffer(depthFbo, GL11.GL_NONE);
+        depthTexture = depthTexture(depthFormat);
+        depthFbo = depthFramebuffer(depthTexture);
+        handTexture = depthTexture(depthFormat);
+        handFbo = depthFramebuffer(handTexture);
+        int halfWidth = Math.max(1, width / 2), halfHeight = Math.max(1, height / 2);
+        aoTexture = texture(halfWidth, halfHeight, GL30.GL_RG16F);
+        aoFbo = framebuffer(aoTexture);
+        aoBlurTexture = texture(halfWidth, halfHeight, GL30.GL_RG16F);
+        aoBlurFbo = framebuffer(aoBlurTexture);
         return true;
+    }
+
+    private static int depthTexture(int format) {
+        int id = texture(width, height, format);
+        GL45.glTextureParameteri(id, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL45.glTextureParameteri(id, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        return id;
+    }
+
+    private static int depthFramebuffer(int texture) {
+        int id = GL45.glCreateFramebuffers();
+        GL45.glNamedFramebufferTexture(id, GL30.GL_DEPTH_ATTACHMENT, texture, 0);
+        GL45.glNamedFramebufferDrawBuffer(id, GL11.GL_NONE);
+        GL45.glNamedFramebufferReadBuffer(id, GL11.GL_NONE);
+        return id;
     }
 
     private static int texture(int w, int h, int format) {
@@ -372,6 +425,14 @@ public final class PostProcessor {
         if (depthTexture != 0) GL11.glDeleteTextures(depthTexture);
         if (depthFbo != 0) GL30.glDeleteFramebuffers(depthFbo);
         depthTexture = depthFbo = 0;
+        if (handTexture != 0) GL11.glDeleteTextures(handTexture);
+        if (handFbo != 0) GL30.glDeleteFramebuffers(handFbo);
+        if (aoTexture != 0) GL11.glDeleteTextures(aoTexture);
+        if (aoFbo != 0) GL30.glDeleteFramebuffers(aoFbo);
+        if (aoBlurTexture != 0) GL11.glDeleteTextures(aoBlurTexture);
+        if (aoBlurFbo != 0) GL30.glDeleteFramebuffers(aoBlurFbo);
+        handTexture = handFbo = aoTexture = aoFbo = aoBlurTexture = aoBlurFbo = 0;
+        worldDepthTaken = false;
     }
 
     private static void release() {

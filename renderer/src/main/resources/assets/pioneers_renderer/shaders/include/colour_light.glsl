@@ -35,8 +35,11 @@ uniform vec4 pr_skyTint;
 uniform vec4 pr_sunDir;
 uniform int pr_shadowRays;
 
-uniform sampler2D pr_castTex; // entity shadow casters, see color/Casters: a count, then per entity two bounds texels and per part two box texels
+uniform sampler2D pr_castTex; // entity shadow casters, see color/Casters: row 0 boxes, rows 1.. a grid of entity bits
 uniform int pr_casterCount;
+uniform vec4 pr_casterU;      // a point's grid cell: dot(p, xyz) + w
+uniform vec4 pr_casterV;
+bool pr_nearCaster = false;   // the last ray started somewhere an entity could be in its way
 
 // Slab test of a ray against a box: x is the distance to enter, y the distance to leave.
 vec2 pr_boxSpan(vec3 lo, vec3 hi, vec3 origin, vec3 inv) {
@@ -50,8 +53,15 @@ vec2 pr_boxSpan(vec3 lo, vec3 hi, vec3 origin, vec3 inv) {
 vec3 pr_casterTransmit(vec3 origin, vec3 dir, float maxDist) {
     vec3 transmit = vec3(1.0);
     if (pr_casterCount == 0) return transmit;
+    vec2 cell = vec2(dot(origin, pr_casterU.xyz) + pr_casterU.w, dot(origin, pr_casterV.xyz) + pr_casterV.w);
+    if (cell.x < 0.0 || cell.y < 0.0 || cell.x >= 64.0 || cell.y >= 64.0) return transmit;
+    vec2 halves = texelFetch(pr_castTex, ivec2(cell) + ivec2(0, 1), 0).rg;
+    uint bits = uint(halves.x) | (uint(halves.y) << 16);
+    if (bits == 0u) return transmit;
+    pr_nearCaster = true;
     vec3 inv = 1.0 / (dir + vec3(1e-6));
-    for (int i = 0; i < pr_casterCount; i++) {
+    for (int i = 0; bits != 0u; i++, bits >>= 1) {
+        if ((bits & 1u) == 0u) continue;
         vec4 lo = texelFetch(pr_castTex, ivec2(1 + i * 2, 0), 0);
         vec4 hi = texelFetch(pr_castTex, ivec2(2 + i * 2, 0), 0);
         vec2 span = pr_boxSpan(lo.xyz, hi.xyz, origin, inv);
@@ -81,59 +91,72 @@ float pr_leave(vec3 q, vec3 dir, vec3 inv, float size) {
     return min(t.x, min(t.y, t.z));
 }
 
-// How much of the light along a ray from origin survives, and how close it came to blockers.
-// The ray strides through open air by the distance field and crosses empty 16 block sections in one step; blocks it
-// enters are looked up exactly. Passing a block closer than the cone (spread times the distance travelled) dims the
-// light smoothly, so shadow edges fade out and grow softer the further the blocker is, while contact stays sharp.
-vec3 pr_trace(vec3 origin, vec3 dir, float maxDist) {
+// How much of the light along a ray from origin survives. origin sits "lift" blocks off the receiving surface and the
+// ray climbs "rise" blocks per block travelled away from it. clear comes back as the narrowest miss, in cone radii.
+//
+// Hits are exact: near blocks the ray walks cell by cell, so no corner is stepped over, and it strides by the
+// distance field only where that cannot pass a blocker. The soft edge comes from how closely the ray misses blocks,
+// measured where it crosses cell walls (points that move smoothly with the surface point, so no seams). The cone is
+// never wider than the ray's height over its own surface: a flat floor cannot shade itself.
+vec3 pr_trace(vec3 origin, vec3 dir, float maxDist, float lift, float rise, out float clear) {
     vec3 transmit = pr_casterTransmit(origin, dir, maxDist);
     vec3 size = vec3(textureSize(pr_shade, 0));
     vec3 slabSize = size * 0.0625;
     vec3 inv = 1.0 / mix(min(dir, vec3(-1e-6)), max(dir, vec3(1e-6)), step(0.0, dir));
     float spread = pr_shadowSoft.x;
-    float soft = 1.0;
+    clear = 4.0;
+    // distance field distances are the largest of the three axis distances: a slanted ray covers more than that
+    float stretch = 1.0 / max(abs(dir.x), max(abs(dir.y), abs(dir.z)));
+    bool soft = spread > 0.0;
+    bool passed = false; // just left a partial blocker: its own wall is not a near miss
     // the block the ray starts in is the surface's own air: begin at the next one
     float t = pr_leave(origin + pr_staticOffset, dir, inv, 1.0) + 0.002;
-    for (int i = 0; i < 80; i++) {
+    for (int i = 0; i < 112; i++) {
         if (t > maxDist) break;
         vec3 rel = origin + dir * t;
         // past what the volume holds, everything counts as open sky
         if (abs(rel.y) > pr_range.w || max(abs(rel.x), abs(rel.z)) > pr_range.y) break;
         vec3 q = rel + pr_staticOffset;
-        if (texelFetch(pr_slab, ivec3(mod(floor(q * 0.0625), slabSize)), 0).r == 0.0) {
-            t += pr_leave(q, dir, inv, 16.0) + 0.002;
-            continue;
-        }
         ivec3 at = ivec3(mod(floor(q), size));
         float blocked = texelFetch(pr_shade, at, 0).r;
         if (blocked > 0.0) {
             if (blocked > 0.02) transmit *= 1.0 - blocked;
             else transmit *= texelFetch(pr_filter, at, 0).rgb;
             if (max(transmit.r, max(transmit.g, transmit.b)) < 0.04) return vec3(0.0);
+            passed = true;
             t += pr_leave(q, dir, inv, 1.0) + 0.002;
             continue;
         }
-        float n = 6.0 - texture(pr_dist, q / size).r * (255.0 / 42.0);
-        if (spread > 0.0) soft = min(soft, (n - 0.5) / (spread * t));
-        t += max((n - 1.0) * 0.9, 0.3);
+        float n = 6.0 - textureLod(pr_dist, q / size, 0.0).r * (255.0 / 42.0);
+        // 6 means nothing within reach: cross an empty section in one stride
+        if (n > 5.9 && texelFetch(pr_slab, ivec3(mod(floor(q * 0.0625), slabSize)), 0).r == 0.0) {
+            passed = false;
+            t += pr_leave(q, dir, inv, 16.0) + 0.002;
+            continue;
+        }
+        // nearer than the receiving surface itself, so something else
+        float height = lift + rise * t;
+        if (soft && !passed && n < 5.9 && n - 0.5 < height - 0.02) {
+            float radius = min(min(spread * t, height), 5.0);
+            clear = min(clear, (n - 0.5) / max(radius, 1e-3));
+        }
+        passed = false;
+        t += max(pr_leave(q, dir, inv, 1.0) + 0.002, (n - 1.9) * stretch);
     }
-    return transmit * smoothstep(0.0, 1.0, clamp(soft, 0.0, 1.0));
+    return transmit * smoothstep(0.0, 1.0, clamp(clear, 0.0, 1.0));
 }
 
-float pr_noise(vec2 seed) {
-    return fract(52.9829189 * fract(dot(seed, vec2(0.06711056, 0.00583715))));
-}
 
 uniform vec4 pr_shadowStyle;  // x: shadow texels per block (0 = smooth), y: edge softness exponent, z/w: fade start/end distance
 // How much of the main light reaches p (relative to the camera) on a surface facing normal: 0 shadowed, 1 lit.
 // With shadow texels on, the sample point snaps to a grid on the surface (the grid lines up with block edges), so
-// shadows get blocky pixel edges and stay put as the camera moves. The penumbra comes from one ray whose direction
-// is turned by a little per texel; every texel is different, so edges dither into the lit side.
-vec3 pr_sunVisibility(vec3 p, vec3 normal, vec2 seed, bool solid) {
+// shadows get blocky pixel edges and stay put as the camera moves. Extra rays fan out around the light in fixed
+// directions (no per pixel noise) and are only traced when the first one passed near something.
+vec3 pr_sunVisibility(vec3 p, vec3 normal, int rays, bool solid) {
     vec3 light = normalize(pr_sunDir.xyz);
     float ndl = dot(normal, light);
-    // a block face turned away from the light is in its own block's shadow
-    if (solid && ndl <= 0.0) return vec3(0.0);
+    // a block face turned away from the light is in its own block's shadow; faces along the light are not turned away
+    if (solid && ndl < -0.01) return vec3(0.0);
     // faces turned from the light are only partly shadowed: vanilla already shades them by direction
     float facing = mix(0.55, 1.0, smoothstep(-0.25, 0.2, ndl));
     float res = pr_shadowStyle.x;
@@ -142,22 +165,23 @@ vec3 pr_sunVisibility(vec3 p, vec3 normal, vec2 seed, bool solid) {
         vec3 along = step(abs(normal), vec3(0.5));
         vec3 snapped = (floor(w * res) + 0.5) / res;
         p += (snapped - w) * along;
-        seed = snapped.xz * 131.0 + snapped.y * 17.0;
     }
     // push the start off the surface, more at grazing angles where self shadowing (acne) is worst
-    vec3 origin = p + normal * (0.03 + 0.07 * (1.0 - clamp(ndl, 0.0, 1.0)));
-    int rays = max(pr_shadowRays, 1);
-    if (rays == 1) return facing * pr_trace(origin, light, pr_sunDir.w);
+    float lift = 0.03 + 0.07 * (1.0 - clamp(ndl, 0.0, 1.0));
+    vec3 origin = p + normal * lift;
+    float clear;
+    if (rays <= 1) return facing * pr_trace(origin, light, pr_sunDir.w, lift, max(ndl, 0.0), clear);
     vec3 a = normalize(cross(light, abs(light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 b = cross(light, a);
-    float turn = pr_noise(seed);
-    float spread = pr_shadowSoft.x;
+    float spread = max(pr_shadowSoft.x, 0.02);
     vec3 lit = vec3(0.0);
     for (int r = 0; r < rays; r++) {
-        float angle = 6.2831853 * fract(turn + float(r) * 0.61803399);
-        float radius = max(spread, 0.02) * sqrt((float(r) + 0.5) / float(rays));
-        vec3 dir = normalize(light + (a * cos(angle) + b * sin(angle)) * radius);
-        lit += pr_trace(origin, dir, pr_sunDir.w);
+        float angle = 0.7853982 + 6.2831853 * float(r) / float(rays);
+        vec3 dir = normalize(light + (a * cos(angle) + b * sin(angle)) * spread * 0.5);
+        vec3 seen = pr_trace(origin, dir, pr_sunDir.w, lift, max(dot(normal, dir), 0.0), clear);
+        // well clear of everything by more than the rays are apart: the others would see the same open sky
+        if (r == 0 && pr_shadowSoft.x > 0.0 && !pr_nearCaster && clear > 2.0 && seen.r + seen.g + seen.b > 2.99) return vec3(facing);
+        lit += seen;
     }
     return facing * lit / float(rays);
 }
@@ -173,13 +197,13 @@ vec3 pr_combine(vec3 full, vec3 zero, vec4 tint, vec3 skyScale) {
 }
 
 // Sky light scale for a surface: tint, darkened where the main light is blocked. skyLevel is 0..1.
-vec3 pr_skyScale(vec3 p, vec3 normal, float skyLevel, vec2 seed, bool solid) {
+vec3 pr_skyScale(vec3 p, vec3 normal, float skyLevel, int rays, bool solid) {
     vec3 scale = pr_skyTint.rgb;
     if (pr_skyTint.a > 0.0 && skyLevel > 0.05) {
         // shadows fade out with distance, and cost nothing past it
         float fade = 1.0 - smoothstep(pr_shadowStyle.z, pr_shadowStyle.w, length(p));
         if (fade > 0.0) {
-            vec3 visible = pr_sunVisibility(p, normal, seed, solid);
+            vec3 visible = pr_sunVisibility(p, normal, rays, solid);
             // darkness grows faster than the covered fraction, so a block only just in shadow stays near its lit brightness
             vec3 dark = pow(clamp(1.0 - visible, 0.0, 1.0), vec3(pr_shadowStyle.y));
             scale *= 1.0 - pr_skyTint.a * skyLevel * dark * fade;
@@ -204,7 +228,7 @@ vec4 pr_lightmap(sampler2D map, ivec2 uv2, vec3 position, vec3 normal) {
     }
     vec3 zero = texelFetch(map, ivec2(0, uv2.y / 16), 0).rgb;
     vec3 n = hand ? pr_viewToWorld * normal : normal;
-    vec3 skyScale = hand ? pr_skyTint.rgb : pr_skyScale(p, n, float(uv2.y) / 240.0, position.xy * 91.0 + position.z * 37.0, false);
+    vec3 skyScale = hand ? pr_skyTint.rgb : pr_skyScale(p, n, float(uv2.y) / 240.0, 1, false); // per vertex: one ray
     full.rgb = pr_combine(full.rgb, zero, tint, skyScale);
     return full;
 }

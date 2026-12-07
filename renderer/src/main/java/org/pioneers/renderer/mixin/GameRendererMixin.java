@@ -26,6 +26,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", shift = At.Shift.BEFORE))
     private void pioneers$depth(DeltaTracker delta, CallbackInfo ci) {
+        org.pioneers.renderer.dev.Perf.mark(1);
         PostProcessor.captureDepth(Minecraft.getInstance());
     }
 
@@ -33,6 +34,8 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void pioneers$post(DeltaTracker delta, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
+        org.pioneers.renderer.dev.Perf.mark(2);
         PostProcessor.render(minecraft, minecraft.gameRenderer.getMainCamera());
+        org.pioneers.renderer.dev.Perf.mark(3);
     }
 }

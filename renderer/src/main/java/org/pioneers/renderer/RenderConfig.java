@@ -2,6 +2,7 @@ package org.pioneers.renderer;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,8 +11,11 @@ import java.nio.file.Path;
 public final class RenderConfig {
     public enum Preset { LOW, MEDIUM, HIGH, ULTRA }
 
+    /** The widest penumbra either settings screen offers. */
+    public static final float MAX_SOFTNESS = 0.1f;
+
     /** Bumped when a default changes; see {@link #migrate}. */
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
 
     public static final class Data {
         /** The config file's version, so defaults that changed can be moved on for existing files. */
@@ -26,8 +30,8 @@ public final class RenderConfig {
         public boolean entityShadows = true;
         /** Entity shadows follow the shape of the model; off uses the bounding box. */
         public boolean entityModelShadows = true;
-        /** Rays per pixel for sun shadows: 1 is hard, more are softer. */
-        public int shadowRays = 1;
+        /** Rays per terrain pixel for sun shadows; extra rays are only traced near shadow edges. */
+        public int shadowRays = 2;
         /** How far, in blocks, a shadow ray travels. */
         public int shadowDistance = 48;
         public float shadowStrength = 0.5f;
@@ -96,8 +100,13 @@ public final class RenderConfig {
         try {
             Path file = file();
             if (Files.exists(file)) {
-                Data read = GSON.fromJson(Files.readString(file), Data.class);
-                if (read != null) settings = migrate(read);
+                JsonObject json = GSON.fromJson(Files.readString(file), JsonObject.class);
+                if (json != null) {
+                    Data read = GSON.fromJson(json, Data.class);
+                    // files written before the version field existed would otherwise take its current default
+                    if (!json.has("version")) read.version = 1;
+                    settings = migrate(read);
+                }
             }
         } catch (IOException | RuntimeException e) {
             PioneersRenderer.LOGGER.error("Could not read {}; using defaults", file(), e);
@@ -107,10 +116,14 @@ public final class RenderConfig {
 
     /** Moves an older file to the current defaults: only values still equal to the old default change. */
     private static Data migrate(Data read) {
-        if (read.version < 2) {
-            if (read.shadowPixels == 4) read.shadowPixels = 16;
+        if (read.version < 4) {
+            // 4 was the first default, 8 came with the Low preset; other values are the player's own choice
+            if (read.shadowPixels == 4 || (read.shadowPixels == 8 && "LOW".equals(read.preset))) read.shadowPixels = 16;
+            if (read.shadowRays == 1 && !"LOW".equals(read.preset)) read.shadowRays = 2;
         }
         read.version = VERSION;
+        read.shadowRays = Math.max(1, Math.min(8, read.shadowRays));
+        read.shadowSoftness = Math.max(0f, Math.min(MAX_SOFTNESS, read.shadowSoftness));
         return read;
     }
 
@@ -135,7 +148,7 @@ public final class RenderConfig {
         d.ambientOcclusion = preset != Preset.LOW;
         switch (preset) {
             case LOW -> {
-                d.shadowPixels = 8;
+                d.shadowPixels = 16;
                 d.shadowRays = 1;
                 d.shadowDistance = 24;
                 d.entityShadows = false;
@@ -147,7 +160,7 @@ public final class RenderConfig {
             }
             case MEDIUM -> {
                 d.shadowPixels = 16;
-                d.shadowRays = 1;
+                d.shadowRays = 2;
                 d.shadowDistance = 48;
                 d.entityShadows = true;
                 d.bloom = true;

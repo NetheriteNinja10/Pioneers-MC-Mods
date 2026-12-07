@@ -1,0 +1,58 @@
+# Entity texture patterns: armoured and plain mobs close up, several sun angles, standing and walking.
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/kill @e[type=!player]
+/fill -10 -61 -10 10 -61 14 minecraft:smooth_stone
+/summon minecraft:zombie -3 -60 5 {NoAI:1b,Rotation:[160f,0f],ArmorItems:[{id:"minecraft:iron_boots",count:1},{id:"minecraft:iron_leggings",count:1},{id:"minecraft:iron_chestplate",count:1},{id:"minecraft:iron_helmet",count:1}]}
+/summon minecraft:armor_stand -1 -60 5 {Rotation:[200f,0f],ShowArms:1b,ArmorItems:[{id:"minecraft:diamond_boots",count:1},{id:"minecraft:diamond_leggings",count:1},{id:"minecraft:diamond_chestplate",count:1},{id:"minecraft:diamond_helmet",count:1}]}
+/summon minecraft:creeper 0.5 -60 5 {NoAI:1b,Rotation:[180f,0f]}
+/summon minecraft:cow 2 -60 5.5 {NoAI:1b,Rotation:[130f,0f]}
+/summon minecraft:villager 3.5 -60 5 {NoAI:1b,Rotation:[180f,0f]}
+/summon minecraft:sheep 4.5 -60 6 {NoAI:1b,Rotation:[140f,0f]}
+/tp @s 0 -60 1.5 0 12
+/time set 2000
+set shadowRays 2
+wait 80
+log hide gui
+wait 40
+shot pat_t2000
+/time set 6000
+wait 40
+shot pat_t6000
+/time set 10000
+wait 40
+shot pat_t10000
+set ambientOcclusion false
+wait 20
+shot pat_t10000_noao
+/time set 2000
+wait 40
+shot pat_t2000_noao
+set shadows false
+wait 40
+shot pat_t2000_noshadow
+set shadows true
+set ambientOcclusion true
+/item replace entity @s armor.head with minecraft:iron_helmet
+/item replace entity @s armor.chest with minecraft:iron_chestplate
+/item replace entity @s armor.legs with minecraft:iron_leggings
+/item replace entity @s armor.feet with minecraft:iron_boots
+/tp @s 0 -60 1.5 20 8
+camera THIRD_PERSON_FRONT
+wait 40
+shot pat_player_t2000
+/time set 7000
+wait 40
+shot pat_player_t7000
+camera FIRST_PERSON
+/tp @s 0 -60 1.5 0 12
+/summon minecraft:pig 1 -60 4
+/summon minecraft:horse -2 -60 4
+wait 50
+shot pat_walk_a
+wait 13
+shot pat_walk_b
+quit

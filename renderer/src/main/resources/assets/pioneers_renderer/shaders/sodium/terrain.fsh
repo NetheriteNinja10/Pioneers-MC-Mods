@@ -112,6 +112,10 @@ void main() {
         // The face normal from screen space derivatives, so the sample sits half a block in front of the face
         // (inside the lit air, not in the solid block behind it).
         normal = normalize(cross(dPosX, dPosY));
+        // block faces are axis aligned; without this, rounding noise in the derivatives flips faces that run along
+        // the light between lit and turned away from pixel to pixel
+        vec3 aligned = step(vec3(0.999), abs(normal));
+        if (aligned.x + aligned.y + aligned.z > 0.5) normal = aligned * sign(normal);
         float moving;
         tint = pr_sample(v_RelPos + normal * 0.5, moving);
         if (moving > 0.0) {
@@ -119,7 +123,7 @@ void main() {
         }
         // the sky level the light map is sampled at: 0..1 from the packed coordinate
         skyLevel = clamp((lightCoord.y * 256.0 - 8.0) / 240.0, 0.0, 1.0);
-        skyScale = pr_skyScale(v_RelPos, normal, skyLevel, gl_FragCoord.xy, true);
+        skyScale = pr_skyScale(v_RelPos, normal, skyLevel, max(pr_shadowRays, 1), true);
     }
     vec3 full = texture(u_LightTex, lightCoord).rgb;
     vec3 zero = texture(u_LightTex, vec2(0.5 / 16.0, lightCoord.y)).rgb;

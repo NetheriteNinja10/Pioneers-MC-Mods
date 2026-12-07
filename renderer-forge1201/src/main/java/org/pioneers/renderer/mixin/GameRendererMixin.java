@@ -26,6 +26,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", shift = At.Shift.BEFORE))
     private void pioneers$depth(float partialTick, long nanos, com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
+        org.pioneers.renderer.dev.Perf.mark(1);
         PostProcessor.captureDepth(Minecraft.getInstance());
     }
 
@@ -33,6 +34,8 @@ public abstract class GameRendererMixin {
     @Inject(method = "renderLevel(FJLcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("RETURN"))
     private void pioneers$post(float partialTick, long nanos, com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
         Minecraft minecraft = Minecraft.getInstance();
+        org.pioneers.renderer.dev.Perf.mark(2);
         PostProcessor.render(minecraft, minecraft.gameRenderer.getMainCamera());
+        org.pioneers.renderer.dev.Perf.mark(3);
     }
 }

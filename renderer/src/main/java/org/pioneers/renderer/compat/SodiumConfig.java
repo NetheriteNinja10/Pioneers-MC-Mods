@@ -47,7 +47,7 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(integer("shadow_pixels", "Pixelated shadows", "Shadow texels per block. Lower is blockier, off is smooth.",
                         OptionImpact.LOW, 0, 32, 1, n -> n == 0 ? Component.literal("Smooth") : Component.literal(n + " per block"),
                         () -> d.shadowPixels, v -> d.shadowPixels = v))
-                .addOption(integer("shadow_rays", "Shadow softness", "Rays per pixel. One gives hard edges, more give soft ones.",
+                .addOption(integer("shadow_rays", "Shadow softness rays", "Rays per pixel near shadow edges. More give smoother, wider edges.",
                         OptionImpact.HIGH, 1, 8, 1, n -> Component.literal(n + (n == 1 ? " ray" : " rays")),
                         () -> d.shadowRays, v -> d.shadowRays = v))
                 .addOption(integer("shadow_distance", "Shadow distance", "How far a shadow ray travels.",
@@ -59,7 +59,7 @@ public final class SodiumConfig implements ConfigEntryPoint {
                         OptionImpact.LOW, 32, 192, 8, n -> Component.literal(n + " blocks"),
                         () -> d.shadowFade, v -> d.shadowFade = v))
                 .addOption(integer("shadow_softness", "Soft shadow edges", "Width of the edge fade; it grows with the distance to what casts the shadow. Costs nothing.",
-                        OptionImpact.LOW, 0, 10, 1, n -> Component.literal(n + "%"), () -> Math.round(d.shadowSoftness * 100f), v -> d.shadowSoftness = v / 100f))
+                        OptionImpact.LOW, 0, Math.round(RenderConfig.MAX_SOFTNESS * 100f), 1, n -> Component.literal(n + "%"), () -> Math.round(d.shadowSoftness * 100f), v -> d.shadowSoftness = v / 100f))
                 .addOption(percent("shadow_edge", "Soft shadow floor", "Raises how bright barely shadowed surfaces stay (percent above 100 is an exponent).",
                         OptionImpact.LOW, 300, () -> d.shadowEdge, v -> d.shadowEdge = v)));
         mod.addPage(lighting);
@@ -148,8 +148,32 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .setTooltip(Component.literal(tip))
                 .setStorageHandler(RenderConfig::save)
                 .setImpact(impact)
-                .setDefaultValue(get.get())
+                .setDefaultValue(defaultOf(get))
                 .setBinding(set, get);
+    }
+
+    /**
+     * What a setting is on a fresh install, for "reset to default": the getters read the live settings object, so its
+     * fields are swapped for the defaults while one is read.
+     */
+    private static <T> T defaultOf(Supplier<T> get) {
+        RenderConfig.Data live = RenderConfig.settings;
+        RenderConfig.Data saved = new RenderConfig.Data();
+        copy(live, saved);
+        copy(new RenderConfig.Data(), live);
+        try {
+            return get.get();
+        } finally {
+            copy(saved, live);
+        }
+    }
+
+    private static void copy(RenderConfig.Data from, RenderConfig.Data to) {
+        try {
+            for (java.lang.reflect.Field field : RenderConfig.Data.class.getFields()) field.set(to, field.get(from));
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private IntegerOptionBuilder integer(String name, String title, String tip, OptionImpact impact, int min, int max,
@@ -162,7 +186,7 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .setImpact(impact)
                 .setRange(min, max, step)
                 .setValueFormatter(format)
-                .setDefaultValue(get.get())
+                .setDefaultValue(defaultOf(get))
                 .setBinding(set, get);
     }
 

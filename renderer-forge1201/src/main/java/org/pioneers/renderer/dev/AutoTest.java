@@ -27,6 +27,7 @@ import org.pioneers.renderer.PioneersRenderer;
 public final class AutoTest {
     private static final Queue<String> STEPS = new ArrayDeque<>();
     private static boolean created;
+    private static int idle;
     private static int waiting;
     private static int settle;
     private static boolean keepScreen;
@@ -51,6 +52,16 @@ public final class AutoTest {
     public static void tick(Minecraft mc) {
         mc.options.pauseOnLostFocus = false;
         if (mc.level == null || mc.player == null) {
+            if (++idle % 600 == 0 && !created) {
+                PioneersRenderer.LOGGER.info("autotest: waiting for the title screen, now at {} (overlay {})",
+                        mc.screen == null ? "no screen" : mc.screen.getClass().getName(), mc.getOverlay());
+            }
+            // a fresh run directory opens on a first launch screen that waits for a click
+            if (!created && mc.getOverlay() == null && mc.screen != null && !(mc.screen instanceof TitleScreen)
+                    && idle > 100) {
+                PioneersRenderer.LOGGER.info("autotest: skipping {}", mc.screen.getClass().getName());
+                mc.setScreen(new TitleScreen());
+            }
             if (!created && mc.screen instanceof TitleScreen) {
                 created = true;
                 create(mc);
@@ -111,6 +122,8 @@ public final class AutoTest {
             var screen = new org.pioneers.renderer.gui.RenderSettingsScreen(null);
             screen.showMorePage();
             mc.setScreen(screen);
+        } else if (step.startsWith("camera ")) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.valueOf(step.substring(7).strip()));
         } else if (step.equals("fps")) {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);

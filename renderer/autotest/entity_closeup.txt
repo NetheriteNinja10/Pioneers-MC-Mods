@@ -1,0 +1,53 @@
+# Close ups of entity textures with single features switched off, to find which one draws the pattern.
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/kill @e[type=!player]
+/fill -10 -61 -10 10 -61 14 minecraft:smooth_stone
+/summon minecraft:zombie -3 -60 5 {NoAI:1b,Rotation:[160f,0f],ArmorItems:[{id:"minecraft:iron_boots",count:1},{id:"minecraft:iron_leggings",count:1},{id:"minecraft:iron_chestplate",count:1},{id:"minecraft:iron_helmet",count:1}]}
+/summon minecraft:armor_stand -1 -60 5 {Rotation:[200f,0f],ShowArms:1b,ArmorItems:[{id:"minecraft:diamond_boots",count:1},{id:"minecraft:diamond_leggings",count:1},{id:"minecraft:diamond_chestplate",count:1},{id:"minecraft:diamond_helmet",count:1}]}
+/summon minecraft:creeper 0.5 -60 5 {NoAI:1b,Rotation:[180f,0f]}
+/summon minecraft:cow 2 -60 5.5 {NoAI:1b,Rotation:[130f,0f]}
+/summon minecraft:villager 3.5 -60 5 {NoAI:1b,Rotation:[180f,0f]}
+/summon minecraft:sheep 4.5 -60 6 {NoAI:1b,Rotation:[140f,0f]}
+/time set 4000
+set shadowRays 2
+/tp @s -2 -60.3 2.8 0 12
+wait 80
+log hide gui
+wait 40
+shot cl_all
+set ambientOcclusion false
+wait 20
+shot cl_noao
+set ambientOcclusion true
+set shadows false
+wait 30
+shot cl_noshadow
+set shadows true
+set entityShadows false
+wait 30
+shot cl_noentity
+set entityShadows true
+set shadowRays 1
+wait 30
+shot cl_rays1
+set shadowRays 2
+/time set 1000
+/tp @s 2.8 -60.3 3 0 15
+wait 40
+shot cl2_all
+set ambientOcclusion false
+wait 20
+shot cl2_noao
+set ambientOcclusion true
+set shadows false
+wait 30
+shot cl2_noshadow
+set shadows true
+set entityShadows false
+wait 30
+shot cl2_noentity
+quit

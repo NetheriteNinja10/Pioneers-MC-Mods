@@ -1,0 +1,27 @@
+# A bright held block over creases and distant haze: anything of the world showing on it is a masking bug.
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/kill @e[type=!player]
+/time set 4000
+/fill -8 -61 -4 8 -61 12 minecraft:smooth_stone
+/fill -6 -60 3 6 -58 3 minecraft:cobblestone
+/fill -6 -60 2 6 -60 2 minecraft:oak_fence
+/fill -6 -59 1 6 -59 1 minecraft:cobblestone
+/item replace entity @s weapon.mainhand with minecraft:white_concrete
+/item replace entity @s weapon.offhand with minecraft:white_concrete
+/tp @s 0.5 -59 -0.4 0 14
+set ambientOcclusion true
+set aoStrength 1
+wait 80
+clear chat
+wait 100
+shot mask_ao
+set ambientOcclusion false
+wait 20
+shot mask_noao
+set ambientOcclusion true
+set aoStrength 0.6
+quit

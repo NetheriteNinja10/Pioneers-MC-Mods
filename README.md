@@ -2,7 +2,7 @@
 
 Mods that the [Pioneers MC](https://github.com/NetheriteNinja10/Pioneers-MC) launcher installs as its "Pioneers client".
 
-- `renderer/` - **Pioneers renderer** 0.3, Fabric 1.21.1 (Sodium optional): coloured light, soft shadows incl. entity model shadows, sky, fog, water, ambient occlusion, armor trim glow, master on/off switch, quality presets, Video Settings tabs. Build with JDK 25 (`cd renderer; ./gradlew build`).
+- `renderer/` - **Pioneers renderer** 0.4, Fabric 1.21.1 (Sodium optional): coloured light, soft shadows incl. entity model shadows, sky, fog, water, ambient occlusion, armor trim glow, master on/off switch, quality presets, Video Settings tabs. Build with JDK 25 (`cd renderer; ./gradlew build`).
 - `renderer-neoforge/` - the same mod for NeoForge 1.21.1 (shares `renderer/`'s sources). `renderer-forge1201/` - Forge 1.20.1, vanilla renderer. 1.21.11 and 26.3 are not ported yet. See `renderer/README.md`.
 - `luxvoxy-legacy/` - older NeoForge 1.21.1 coloured-lighting mod that targeted Luxium. Kept for reference only; not used by the launcher.
 

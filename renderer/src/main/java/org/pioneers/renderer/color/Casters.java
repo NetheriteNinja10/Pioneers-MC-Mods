@@ -16,7 +16,9 @@ import org.lwjgl.opengl.GL45;
 /**
  * The nearby entities that cast sun shadows, as boxes relative to the camera for the shader to test rays against.
  * Each entity has a bounding box and, inside it, the boxes of its model parts (see {@link EntityShapes}); the shader
- * only looks at the parts of entities a ray passes through. The data goes to a one row float texture.
+ * only looks at the parts of entities a ray passes through. The data goes to a float texture: row 0 holds the boxes,
+ * rows 1 on hold a grid laid across the light's direction that says which entities a ray from a given point could meet
+ * at all, so a pixel with no entity towards the sun costs one lookup.
  */
 final class Casters {
     static final int MAX = 32;
@@ -25,6 +27,12 @@ final class Casters {
     private static final int PART_BASE = 1 + 2 * MAX;
     private static final float[] DATA = new float[WIDTH * 4];
     private static final FloatBuffer BUFFER = BufferUtils.createFloatBuffer(WIDTH * 4);
+    private static final int GRID = 64;
+    private static final int[] BITS = new int[GRID * GRID];
+    private static final FloatBuffer GRID_BUFFER = BufferUtils.createFloatBuffer(GRID * GRID * 4);
+    private static final float[][] FOOTPRINT = new float[MAX][4];
+    /** A point's cell in the grid is dot(p, xyz) + w, one row each way. */
+    static final float[] GRID_U = new float[4], GRID_V = new float[4];
     private static final Entity[] CHOSEN = new Entity[MAX];
     private static final double[] DISTANCES = new double[MAX];
 
@@ -119,6 +127,62 @@ final class Casters {
         count = written;
         set(0, written, 0, 0, 0);
         used = next;
+        buildGrid((float) maxDistance);
+    }
+
+    /** Lays each entity's bounds, seen from the sun, into the grid. */
+    private static void buildGrid(float maxDistance) {
+        java.util.Arrays.fill(BITS, 0);
+        if (count == 0) return;
+        org.joml.Vector3f light = new org.joml.Vector3f(org.pioneers.renderer.sky.SkyState.LIGHT_DIRECTION).normalize();
+        // the same two axes the shader fans its extra rays out on
+        org.joml.Vector3f a = new org.joml.Vector3f(light).cross(Math.abs(light.y) < 0.99f
+                ? new org.joml.Vector3f(0, 1, 0) : new org.joml.Vector3f(1, 0, 0)).normalize();
+        org.joml.Vector3f b = new org.joml.Vector3f(light).cross(a);
+        // rays other than the main one stray sideways by this much at the far end
+        float margin = 0.1f + 0.5f * Math.max(org.pioneers.renderer.RenderConfig.settings.shadowSoftness, 0.02f) * maxDistance;
+        float minU = Float.MAX_VALUE, minV = Float.MAX_VALUE, maxU = -Float.MAX_VALUE, maxV = -Float.MAX_VALUE;
+        for (int i = 0; i < count; i++) {
+            int lo = (1 + i * 2) * 4, hi = (2 + i * 2) * 4;
+            float[] f = FOOTPRINT[i];
+            f[0] = f[1] = Float.MAX_VALUE;
+            f[2] = f[3] = -Float.MAX_VALUE;
+            for (int corner = 0; corner < 8; corner++) {
+                float x = DATA[((corner & 1) == 0 ? lo : hi)];
+                float y = DATA[((corner & 2) == 0 ? lo : hi) + 1];
+                float z = DATA[((corner & 4) == 0 ? lo : hi) + 2];
+                float u = x * a.x + y * a.y + z * a.z, v = x * b.x + y * b.y + z * b.z;
+                f[0] = Math.min(f[0], u - margin);
+                f[1] = Math.min(f[1], v - margin);
+                f[2] = Math.max(f[2], u + margin);
+                f[3] = Math.max(f[3], v + margin);
+            }
+            minU = Math.min(minU, f[0]);
+            minV = Math.min(minV, f[1]);
+            maxU = Math.max(maxU, f[2]);
+            maxV = Math.max(maxV, f[3]);
+        }
+        float perU = GRID / Math.max(maxU - minU, 1f), perV = GRID / Math.max(maxV - minV, 1f);
+        GRID_U[0] = a.x * perU;
+        GRID_U[1] = a.y * perU;
+        GRID_U[2] = a.z * perU;
+        GRID_U[3] = -minU * perU;
+        GRID_V[0] = b.x * perV;
+        GRID_V[1] = b.y * perV;
+        GRID_V[2] = b.z * perV;
+        GRID_V[3] = -minV * perV;
+        for (int i = 0; i < count; i++) {
+            float[] f = FOOTPRINT[i];
+            int x0 = cell((f[0] - minU) * perU), x1 = cell((f[2] - minU) * perU);
+            int y0 = cell((f[1] - minV) * perV), y1 = cell((f[3] - minV) * perV);
+            for (int y = y0; y <= y1; y++) {
+                for (int x = x0; x <= x1; x++) BITS[y * GRID + x] |= 1 << i;
+            }
+        }
+    }
+
+    private static int cell(float at) {
+        return Math.max(0, Math.min(GRID - 1, (int) at));
     }
 
     private static void set(int texel, float x, float y, float z, float w) {
@@ -133,7 +197,7 @@ final class Casters {
     static void upload() {
         if (texture == 0) {
             texture = GL45.glCreateTextures(GL11.GL_TEXTURE_2D);
-            GL45.glTextureStorage2D(texture, 1, GL30.GL_RGBA32F, WIDTH, 1);
+            GL45.glTextureStorage2D(texture, 1, GL30.GL_RGBA32F, WIDTH, 1 + GRID);
             GL45.glTextureParameteri(texture, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL45.glTextureParameteri(texture, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             GL45.glTextureParameteri(texture, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
@@ -149,6 +213,13 @@ final class Casters {
         GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
         GL45.glTextureSubImage2D(texture, 0, 0, 0, texels, 1, GL11.GL_RGBA, GL11.GL_FLOAT, BUFFER);
+        if (count > 0) {
+            // 16 entity bits in each of two channels: floats hold those exactly
+            GRID_BUFFER.clear();
+            for (int bits : BITS) GRID_BUFFER.put(bits & 0xFFFF).put(bits >>> 16).put(0).put(0);
+            GRID_BUFFER.flip();
+            GL45.glTextureSubImage2D(texture, 0, 0, 1, GRID, GRID, GL11.GL_RGBA, GL11.GL_FLOAT, GRID_BUFFER);
+        }
         GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
     }
 

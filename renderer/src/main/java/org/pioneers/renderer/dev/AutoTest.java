@@ -129,6 +129,8 @@ public final class AutoTest {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);
             Perf.start(parts[0], parts.length > 1 ? Integer.parseInt(parts[1]) : 600);
+        } else if (step.startsWith("camera ")) {
+            mc.options.setCameraType(net.minecraft.client.CameraType.valueOf(step.substring(7).strip()));
         } else if (step.equals("fps")) {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);
