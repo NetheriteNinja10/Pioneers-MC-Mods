@@ -21,7 +21,8 @@ loom {
         client {
             // the dev window uses its own game directory so test worlds never touch a real instance
             runDir 'run'
-            programArgs '--width', '1280', '--height', '720'
+            def res = (project.findProperty('res') ?: '1280x720').split('x')
+            programArgs '--width', res[0], '--height', res[1]
             // ./gradlew runClient -Pautotest=autotest/colour.txt runs a scripted session (see dev/AutoTest.java)
             if (project.hasProperty('autotest')) {
                 property 'pioneers.renderer.autotest', file(project.property('autotest')).absolutePath

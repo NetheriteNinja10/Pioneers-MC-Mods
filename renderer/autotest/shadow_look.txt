@@ -1,0 +1,35 @@
+# Shadow look: softness and pixel size, close and far
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 8000
+/fill 5 -60 -3 5 -54 -3 minecraft:cobblestone
+/fill 8 -55 1 12 -55 5 minecraft:stone
+/fill 8 -60 1 8 -56 1 minecraft:cobblestone
+/fill 12 -60 -4 12 -52 -4 minecraft:oak_log
+/fill 10 -55 -6 14 -51 -2 minecraft:oak_leaves
+/fill 2 -60 6 4 -58 6 minecraft:stone_bricks
+/tp @s 9 -54 -13 -25 22
+wait 40
+log hide gui
+wait 30
+set shadowSoftness 0
+wait 10
+shot look_soft0
+set shadowSoftness 0.03
+wait 10
+shot look_soft3
+set shadowSoftness 0.07
+wait 10
+shot look_soft7
+set shadowSoftness 0.03
+/tp @s 8 -52 -30 -5 25
+wait 20
+shot look_far
+set shadowPixels 4
+wait 10
+shot look_far_p4
+set shadowPixels 16
+quit

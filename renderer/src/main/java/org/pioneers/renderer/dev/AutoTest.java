@@ -63,6 +63,7 @@ public final class AutoTest {
             settle++; // let chunks arrive and the light volumes fill
             return;
         }
+        if (Perf.busy()) return;
         if (waiting > 0) {
             waiting--;
             return;
@@ -115,6 +116,11 @@ public final class AutoTest {
             } catch (ReflectiveOperationException | RuntimeException e) {
                 PioneersRenderer.LOGGER.error("autotest: bad set {}", step, e);
             }
+        } else if (step.startsWith("perf ")) {
+            String[] parts = step.substring(5).strip().split("\s+");
+            mc.options.enableVsync().set(false);
+            mc.options.framerateLimit().set(260);
+            Perf.start(parts[0], parts.length > 1 ? Integer.parseInt(parts[1]) : 600);
         } else if (step.equals("fps")) {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);

@@ -54,6 +54,11 @@ final class Texture3d {
         return new Texture3d(width, height, depth, GL30.GL_R8, GL11.GL_RED, 1, GL11.GL_NEAREST, GL14.GL_REPEAT);
     }
 
+    /** One byte per texel, filtered linearly and wrapping: the soft shadow distance field. */
+    static Texture3d redSmooth(int width, int height, int depth) {
+        return new Texture3d(width, height, depth, GL30.GL_R8, GL11.GL_RED, 1, GL11.GL_LINEAR, GL14.GL_REPEAT);
+    }
+
     /** Writes a box; a null source writes zeros. */
     void upload(int x, int y, int z, int w, int h, int d, byte[] pixels) {
         int size = w * h * d * pixelBytes;

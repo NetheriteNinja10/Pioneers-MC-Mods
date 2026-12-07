@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casters, casterCount, water, waterConfig, skyColor, shadowStyle;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft;
         int[] samplers;
     }
 
@@ -92,6 +92,10 @@ public final class ColorLighting {
         bind(FIRST_UNIT + 2, fixedLight.filter.id);
         bind(FIRST_UNIT + 3, fixedLight.coarse.id);
         bind(FIRST_UNIT + 4, fixedLight.shade.id);
+        bind(FIRST_UNIT + 5, fixedLight.dist.id);
+        bind(FIRST_UNIT + 6, fixedLight.slab.id);
+        Casters.upload();
+        bind(FIRST_UNIT + 7, Casters.texture);
         active = true;
     }
 
@@ -179,15 +183,17 @@ public final class ColorLighting {
         if (known.water >= 0) GL20.glUniform4fv(known.water, waterUv());
         if (known.waterConfig >= 0) {
             GL20.glUniform4f(known.waterConfig, config.water ? 1 : 0, (float) (System.nanoTime() / 1.0e9 % 4000.0),
-                    config.waterStrength, 0);
+                    config.waterStrength, config.waterDetile ? 1 : 0);
         }
+        if (known.waterOrigin >= 0) GL20.glUniform2f(known.waterOrigin, (float) wrap(camera.x, 1024), (float) wrap(camera.z, 1024));
         if (known.skyColor >= 0) GL20.glUniform3f(known.skyColor, SkyState.SKY_COLOR[0], SkyState.SKY_COLOR[1], SkyState.SKY_COLOR[2]);
-        if (known.shadowStyle >= 0) GL20.glUniform4f(known.shadowStyle, config.shadowPixels, config.shadowEdge, 0, 0);
+        if (known.shadowStyle >= 0) {
+            float end = Math.min(config.shadowFade, fixedLight.reachXz());
+            GL20.glUniform4f(known.shadowStyle, config.shadowPixels, config.shadowEdge, end * 0.7f, end);
+        }
+        if (known.shadowSoft >= 0) GL20.glUniform4f(known.shadowSoft, config.shadowSoftness, 0, 0, 0);
         if (known.shadowRays >= 0) GL20.glUniform1i(known.shadowRays, config.shadowRays);
         if (known.casterCount >= 0) GL20.glUniform1i(known.casterCount, shadows ? Casters.count : 0);
-        if (known.casters >= 0 && shadows && Casters.count > 0) {
-            GL20.glUniform4fv(known.casters, java.util.Arrays.copyOf(Casters.BOXES, Casters.count * 8));
-        }
     }
 
     private static float[] waterBounds;
@@ -226,6 +232,9 @@ public final class ColorLighting {
                 GL20.glGetUniformLocation(program, "pr_filter"),
                 GL20.glGetUniformLocation(program, "pr_coarse"),
                 GL20.glGetUniformLocation(program, "pr_shade"),
+                GL20.glGetUniformLocation(program, "pr_dist"),
+                GL20.glGetUniformLocation(program, "pr_slab"),
+                GL20.glGetUniformLocation(program, "pr_castTex"),
         };
         found.staticOffset = GL20.glGetUniformLocation(program, "pr_staticOffset");
         found.dynamicOffset = GL20.glGetUniformLocation(program, "pr_dynamicOffset");
@@ -235,11 +244,12 @@ public final class ColorLighting {
         found.skyTint = GL20.glGetUniformLocation(program, "pr_skyTint");
         found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
         found.shadowStyle = GL20.glGetUniformLocation(program, "pr_shadowStyle");
+        found.shadowSoft = GL20.glGetUniformLocation(program, "pr_shadowSoft");
         found.shadowRays = GL20.glGetUniformLocation(program, "pr_shadowRays");
         found.water = GL20.glGetUniformLocation(program, "pr_water");
         found.waterConfig = GL20.glGetUniformLocation(program, "pr_waterCfg");
+        found.waterOrigin = GL20.glGetUniformLocation(program, "pr_waterOrigin");
         found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");
-        found.casters = GL20.glGetUniformLocation(program, "pr_casters");
         found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         return found;
     }
@@ -278,6 +288,7 @@ public final class ColorLighting {
         if (fixedLight != null) {
             movingLight.close();
             fixedLight.close();
+            Casters.close();
             fixedLight = null;
             movingLight = null;
         }

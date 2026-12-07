@@ -10,22 +10,33 @@ import java.nio.file.Path;
 public final class RenderConfig {
     public enum Preset { LOW, MEDIUM, HIGH, ULTRA }
 
+    /** Bumped when a default changes; see {@link #migrate}. */
+    private static final int VERSION = 2;
+
     public static final class Data {
+        /** The config file's version, so defaults that changed can be moved on for existing files. */
+        public int version = VERSION;
         public String preset = "MEDIUM";
         /** Time of day, weather and dimension aware colour of the sky light. */
         public boolean skyLight = true;
         public boolean shadows = true;
         /** Entities cast shadows too (their bounding boxes). */
         public boolean entityShadows = true;
+        /** Entity shadows follow the shape of the model; off uses the bounding box. */
+        public boolean entityModelShadows = true;
         /** Rays per pixel for sun shadows: 1 is hard, more are softer. */
         public int shadowRays = 1;
         /** How far, in blocks, a shadow ray travels. */
         public int shadowDistance = 48;
         public float shadowStrength = 0.5f;
         /** Shadow texels per block; 0 is smooth, 2 to 16 gives blocky pixel shadows. */
-        public int shadowPixels = 4;
+        public int shadowPixels = 16;
         /** Above 1, barely shadowed surfaces stay close to their lit brightness. */
         public float shadowEdge = 1.6f;
+        /** Penumbra width: 0 is hard, 0.05 is a soft edge that grows with the distance to the blocker. */
+        public float shadowSoftness = 0.04f;
+        /** Shadows fade out towards this distance in blocks and are not computed past it. */
+        public int shadowFade = 96;
 
         /** Glow around bright parts of the picture. */
         public boolean bloom = true;
@@ -45,6 +56,8 @@ public final class RenderConfig {
         public boolean water = true;
         /** Reflection, ripple and glint strength: 0 is flat vanilla water, 1 is strong. */
         public float waterStrength = 0.4f;
+        /** Lay the water texture over the surface at an angle, so its one block repeat does not show. */
+        public boolean waterDetile = true;
         /** Armor trims glow in the dark. */
         public boolean trimGlow = true;
         /** 0 is vanilla lighting, 1 is full brightness. */
@@ -73,12 +86,21 @@ public final class RenderConfig {
             Path file = file();
             if (Files.exists(file)) {
                 Data read = GSON.fromJson(Files.readString(file), Data.class);
-                if (read != null) settings = read;
+                if (read != null) settings = migrate(read);
             }
         } catch (IOException | RuntimeException e) {
             PioneersRenderer.LOGGER.error("Could not read {}; using defaults", file(), e);
         }
         save();
+    }
+
+    /** Moves an older file to the current defaults: only values still equal to the old default change. */
+    private static Data migrate(Data read) {
+        if (read.version < 2) {
+            if (read.shadowPixels == 4) read.shadowPixels = 16;
+        }
+        read.version = VERSION;
+        return read;
     }
 
     public static void save() {
@@ -101,7 +123,7 @@ public final class RenderConfig {
         d.water = true;
         switch (preset) {
             case LOW -> {
-                d.shadowPixels = 2;
+                d.shadowPixels = 8;
                 d.shadowRays = 1;
                 d.shadowDistance = 24;
                 d.entityShadows = false;
@@ -112,7 +134,7 @@ public final class RenderConfig {
                 d.lensFlare = false;
             }
             case MEDIUM -> {
-                d.shadowPixels = 4;
+                d.shadowPixels = 16;
                 d.shadowRays = 1;
                 d.shadowDistance = 48;
                 d.entityShadows = true;
@@ -123,7 +145,7 @@ public final class RenderConfig {
                 d.lensFlare = true;
             }
             case HIGH -> {
-                d.shadowPixels = 4;
+                d.shadowPixels = 16;
                 d.shadowRays = 2;
                 d.shadowDistance = 64;
                 d.entityShadows = true;
@@ -134,7 +156,7 @@ public final class RenderConfig {
                 d.lensFlare = true;
             }
             case ULTRA -> {
-                d.shadowPixels = 8;
+                d.shadowPixels = 16;
                 d.shadowRays = 4;
                 d.shadowDistance = 96;
                 d.entityShadows = true;

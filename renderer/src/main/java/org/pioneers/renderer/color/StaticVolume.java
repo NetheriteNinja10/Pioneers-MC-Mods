@@ -29,7 +29,7 @@ final class StaticVolume {
         }
     }
 
-    private record Result(long section, int epoch, byte[] light, byte[] filter, byte[] shade) {
+    private record Result(long section, int epoch, byte[] light, byte[] filter, byte[] shade, byte[] dist) {
     }
 
     private final Cells cells;
@@ -40,11 +40,18 @@ final class StaticVolume {
     final Texture3d shade;
     /** One texel per section: 255 where there is anything in {@link #filter} worth stepping through. */
     final Texture3d coarse;
+    /** Distance to the nearest block that casts shade, for soft shadow edges and for stepping through air in strides. */
+    final Texture3d dist;
+    /** One texel per section: 255 where the shade volume holds anything, so rays can cross empty sections. */
+    final Texture3d slab;
+    /** How far, in blocks, the distance field reaches; past it everything reads as far. */
+    static final int DIST_REACH = 6;
 
     private final long[] owner;
     private final boolean[] hasLight;
     private final boolean[] hasFilter;
     private final boolean[] hasShade;
+    private final boolean[] hasDist;
 
     private final ConcurrentHashMap<Long, Cells.Snapshot> snapshots = new ConcurrentHashMap<>();
     private final LongLinkedOpenHashSet needSnapshot = new LongLinkedOpenHashSet();
@@ -69,10 +76,13 @@ final class StaticVolume {
         filter = Texture3d.rgba(blocks, HEIGHT_SECTIONS * 16, blocks, false, true);
         shade = Texture3d.red(blocks, HEIGHT_SECTIONS * 16, blocks);
         coarse = Texture3d.red(sectionsWide, HEIGHT_SECTIONS, sectionsWide);
+        dist = Texture3d.redSmooth(blocks, HEIGHT_SECTIONS * 16, blocks);
+        slab = Texture3d.red(sectionsWide, HEIGHT_SECTIONS, sectionsWide);
         owner = new long[sectionsWide * HEIGHT_SECTIONS * sectionsWide];
         hasLight = new boolean[owner.length];
         hasFilter = new boolean[owner.length];
         hasShade = new boolean[owner.length];
+        hasDist = new boolean[owner.length];
         Arrays.fill(owner, NONE);
         worker = new Thread(this::work, "pioneers-light");
         worker.setDaemon(true);
@@ -117,7 +127,7 @@ final class StaticVolume {
                     long section = SectionPos.asLong(sx, sy, sz);
                     if (owner[slot] == section) continue;
                     owner[slot] = section;
-                    write(slot, sx, sy, sz, null, null, null);
+                    write(slot, sx, sy, sz, null, null, null, null);
                     entered.add(section);
                 }
             }
@@ -212,11 +222,12 @@ final class StaticVolume {
             int x = SectionPos.x(result.section), y = SectionPos.y(result.section), z = SectionPos.z(result.section);
             int slot = slot(x, y, z);
             if (result.epoch != epoch || owner[slot] != result.section) continue;
-            write(slot, x, y, z, result.light, result.filter, result.shade);
+            write(slot, x, y, z, result.light, result.filter, result.shade, result.dist);
         }
     }
 
-    private void write(int slot, int x, int y, int z, byte[] lightPixels, byte[] filterPixels, byte[] shadePixels) {
+    private void write(int slot, int x, int y, int z, byte[] lightPixels, byte[] filterPixels, byte[] shadePixels,
+            byte[] distPixels) {
         int tx = Math.floorMod(x, sectionsWide), ty = Math.floorMod(y, HEIGHT_SECTIONS), tz = Math.floorMod(z, sectionsWide);
         if (lightPixels != null || hasLight[slot]) {
             light.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, lightPixels);
@@ -224,12 +235,103 @@ final class StaticVolume {
         }
         if (shadePixels != null || hasShade[slot]) {
             shade.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, shadePixels);
+            slab.upload(tx, ty, tz, 1, 1, 1, shadePixels == null ? null : new byte[] {(byte) 255});
             hasShade[slot] = shadePixels != null;
+        }
+        if (distPixels != null || hasDist[slot]) {
+            dist.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, distPixels);
+            hasDist[slot] = distPixels != null;
         }
         if (filterPixels != null || hasFilter[slot]) {
             filter.upload(tx * 16, ty * 16, tz * 16, 16, 16, 16, filterPixels);
             coarse.upload(tx, ty, tz, 1, 1, 1, filterPixels != null ? new byte[] {(byte) 255} : null);
             hasFilter[slot] = filterPixels != null;
+        }
+    }
+
+    private static final int HALO = DIST_REACH;
+    private static final int SPAN = 16 + 2 * HALO;
+    private final byte[] field = new byte[SPAN * SPAN * SPAN];
+
+    /**
+     * Distance, in blocks (chessboard metric, between block centres), from each block of the section to the nearest
+     * block that casts shade, looking into the neighbouring sections too. Stored as (reach - distance) * 42 so that
+     * zero, what an empty texture holds, means "far". Null when nothing is within reach.
+     */
+    private byte[] distancePixels(Cells.Snapshot[] near) {
+        java.util.Arrays.fill(field, (byte) DIST_REACH);
+        boolean any = false;
+        for (int i = 0; i < 27; i++) {
+            Cells.Snapshot snapshot = near[i];
+            if (snapshot == null || snapshot.cells() == null) continue;
+            int ox = (i % 3 - 1) * 16 + HALO, oy = (i / 9 - 1) * 16 + HALO, oz = (i / 3 % 3 - 1) * 16 + HALO;
+            short[] ids = snapshot.cells();
+            for (int y = 0; y < 16; y++) {
+                int ry = oy + y;
+                if (ry < 0 || ry >= SPAN) continue;
+                for (int z = 0; z < 16; z++) {
+                    int rz = oz + z;
+                    if (rz < 0 || rz >= SPAN) continue;
+                    for (int x = 0; x < 16; x++) {
+                        int rx = ox + x;
+                        if (rx < 0 || rx >= SPAN) continue;
+                        if (cells.get(ids[y << 8 | z << 4 | x]).shade() >= 100) {
+                            field[(rz * SPAN + ry) * SPAN + rx] = 0;
+                            any = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (!any) return null;
+        // two sweeps of a 3x3x3 chamfer mask give the exact chessboard distance
+        sweep(1);
+        sweep(-1);
+        byte[] pixels = new byte[4096];
+        boolean near0 = false;
+        for (int z = 0; z < 16; z++) {
+            for (int y = 0; y < 16; y++) {
+                int row = ((z + HALO) * SPAN + y + HALO) * SPAN + HALO;
+                for (int x = 0; x < 16; x++) {
+                    int value = (DIST_REACH - field[row + x]) * 42;
+                    if (value != 0) near0 = true;
+                    pixels[(z * 16 + y) * 16 + x] = (byte) value;
+                }
+            }
+        }
+        return near0 ? pixels : null;
+    }
+
+    private void sweep(int direction) {
+        int from = direction > 0 ? 0 : SPAN - 1;
+        for (int zi = 0; zi < SPAN; zi++) {
+            int z = from + direction * zi;
+            for (int yi = 0; yi < SPAN; yi++) {
+                int y = from + direction * yi;
+                for (int xi = 0; xi < SPAN; xi++) {
+                    int x = from + direction * xi;
+                    int best = field[(z * SPAN + y) * SPAN + x];
+                    if (best == 0) continue;
+                    for (int dz = -1; dz <= 1; dz++) {
+                        int nz = z + dz;
+                        if (nz < 0 || nz >= SPAN) continue;
+                        for (int dy = -1; dy <= 1; dy++) {
+                            int ny = y + dy;
+                            if (ny < 0 || ny >= SPAN) continue;
+                            for (int dx = -1; dx <= 1; dx++) {
+                                // only neighbours this sweep has already finished
+                                int order = dz * 9 + dy * 3 + dx;
+                                if (direction > 0 ? order >= 0 : order <= 0) continue;
+                                int nx = x + dx;
+                                if (nx < 0 || nx >= SPAN) continue;
+                                int candidate = field[(nz * SPAN + ny) * SPAN + nx] + 1;
+                                if (candidate < best) best = candidate;
+                            }
+                        }
+                    }
+                    field[(z * SPAN + y) * SPAN + x] = (byte) best;
+                }
+            }
         }
     }
 
@@ -261,7 +363,7 @@ final class StaticVolume {
         }
         byte[] filterPixels = centre.filters() ? filterPixels(centre) : null;
         byte[] lightPixels = emits ? flood(near) : null;
-        return new Result(section, started, lightPixels, filterPixels, shadePixels(centre));
+        return new Result(section, started, lightPixels, filterPixels, shadePixels(centre), distancePixels(near));
     }
 
     /** One byte per block, laid out like the light pixels (x fastest, then y, then z); null when nothing casts. */
@@ -370,5 +472,7 @@ final class StaticVolume {
         filter.delete();
         shade.delete();
         coarse.delete();
+        dist.delete();
+        slab.delete();
     }
 }

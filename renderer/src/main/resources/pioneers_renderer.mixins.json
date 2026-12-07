@@ -4,10 +4,12 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.pioneers.renderer.mixin.RendererMixinPlugin",
   "client": [
+    "EntityRenderDispatcherMixin",
     "GameRendererMixin",
     "HumanoidArmorLayerMixin",
     "LevelChunkMixin",
     "LevelRendererMixin",
+    "ModelPartMixin",
     "ProgramMixin",
     "ShaderInstanceMixin",
     "SodiumGlProgramMixin",

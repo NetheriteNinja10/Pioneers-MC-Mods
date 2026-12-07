@@ -1,0 +1,27 @@
+# Water repeat check: the same pond from a few angles and strengths
+/gamemode spectator
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 4500
+/fill -40 -62 -40 70 -61 70 minecraft:stone
+/fill -30 -61 -30 60 -61 60 minecraft:water
+/tp @s 15 -56 -20 0 70
+wait 60
+log hide gui
+wait 20
+shot wt_top
+/tp @s 15 -59 -25 0 22
+wait 20
+shot wt_mid
+/tp @s 15 -60 -28 0 6
+wait 20
+shot wt_low
+set waterStrength 0.9
+wait 10
+shot wt_low_strong
+/tp @s 15 -59 -25 0 22
+wait 10
+shot wt_mid_strong
+quit
