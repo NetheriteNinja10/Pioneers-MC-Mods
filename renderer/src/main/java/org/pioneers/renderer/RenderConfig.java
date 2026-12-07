@@ -22,7 +22,11 @@ public final class RenderConfig {
         public int shadowRays = 1;
         /** How far, in blocks, a shadow ray travels. */
         public int shadowDistance = 48;
-        public float shadowStrength = 0.65f;
+        public float shadowStrength = 0.5f;
+        /** Shadow texels per block; 0 is smooth, 2 to 16 gives blocky pixel shadows. */
+        public int shadowPixels = 4;
+        /** Above 1, barely shadowed surfaces stay close to their lit brightness. */
+        public float shadowEdge = 1.6f;
 
         /** Glow around bright parts of the picture. */
         public boolean bloom = true;
@@ -40,7 +44,8 @@ public final class RenderConfig {
         public float fogStrength = 1.0f;
         /** Water: waves, fresnel sky reflection and sun glints. */
         public boolean water = true;
-        public float waterStrength = 1.0f;
+        /** Reflection, ripple and glint strength: 0 is flat vanilla water, 1 is strong. */
+        public float waterStrength = 0.4f;
         /** Tone mapping and colour grading. */
         public boolean grading = true;
         public float exposure = 1.0f;
@@ -93,6 +98,7 @@ public final class RenderConfig {
         d.water = true;
         switch (preset) {
             case LOW -> {
+                d.shadowPixels = 2;
                 d.shadowRays = 1;
                 d.shadowDistance = 24;
                 d.entityShadows = false;
@@ -103,6 +109,7 @@ public final class RenderConfig {
                 d.lensFlare = false;
             }
             case MEDIUM -> {
+                d.shadowPixels = 4;
                 d.shadowRays = 1;
                 d.shadowDistance = 48;
                 d.entityShadows = true;
@@ -113,6 +120,7 @@ public final class RenderConfig {
                 d.lensFlare = true;
             }
             case HIGH -> {
+                d.shadowPixels = 4;
                 d.shadowRays = 2;
                 d.shadowDistance = 64;
                 d.entityShadows = true;
@@ -123,6 +131,7 @@ public final class RenderConfig {
                 d.lensFlare = true;
             }
             case ULTRA -> {
+                d.shadowPixels = 8;
                 d.shadowRays = 4;
                 d.shadowDistance = 96;
                 d.entityShadows = true;

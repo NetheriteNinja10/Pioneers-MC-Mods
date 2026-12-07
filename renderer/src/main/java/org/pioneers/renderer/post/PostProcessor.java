@@ -26,7 +26,6 @@ import org.lwjgl.opengl.GL43;
 import org.lwjgl.opengl.GL45;
 import org.pioneers.renderer.PioneersRenderer;
 import org.pioneers.renderer.RenderConfig;
-import org.pioneers.renderer.mixin.RenderTargetAccessor;
 import org.pioneers.renderer.sky.SkyState;
 
 /**
@@ -58,6 +57,8 @@ public final class PostProcessor {
     private static final int[] BLOOM_TEXTURE = new int[LEVELS];
     private static final int[] BLOOM_FBO = new int[LEVELS];
     private static int raysTexture, raysFbo;
+    /** The world's depth, copied before the hand clears the main target's depth. */
+    private static int depthTexture, depthFbo;
 
     private static final Matrix4f PROJECTION = new Matrix4f();
 
@@ -82,6 +83,20 @@ public final class PostProcessor {
             failed = true;
             PioneersRenderer.LOGGER.error("Post processing failed and is turned off for this session", e);
             release();
+        }
+    }
+
+    /** Called just before the hand is drawn, which clears the depth buffer. */
+    public static void captureDepth(Minecraft mc) {
+        if (!wanted() || mc.level == null || failed) return;
+        try {
+            RenderTarget target = mc.getMainRenderTarget();
+            if (target.width < 16 || target.height < 16 || !ensure(target)) return;
+            GL45.glBlitNamedFramebuffer(target.frameBufferId, depthFbo, 0, 0, target.width, target.height,
+                    0, 0, target.width, target.height, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+        } catch (RuntimeException e) {
+            failed = true;
+            PioneersRenderer.LOGGER.error("Post processing failed and is turned off for this session", e);
         }
     }
 
@@ -110,7 +125,6 @@ public final class PostProcessor {
         float sunV = front ? clip.y / clip.w * 0.5f + 0.5f : 0.5f;
         float rain = mc.level.getRainLevel(1.0f);
         float light = SkyState.hasSky ? SkyState.strength * (1 - rain * 0.7f) : 0;
-        float depthTexture = ((RenderTargetAccessor) target).pioneers$depthTexture();
 
         // copy the picture so the final pass can read it while writing to the same target
         GL43.glCopyImageSubData(target.getColorTextureId(), GL11.GL_TEXTURE_2D, 0, 0, 0, 0, sceneTexture,
@@ -122,7 +136,7 @@ public final class PostProcessor {
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, raysFbo);
             GlStateManager._viewport(0, 0, Math.max(1, width / 2), Math.max(1, height / 2));
             use(rays);
-            bind(0, (int) depthTexture);
+            bind(0, depthTexture);
             GL20.glUniform1i(rays.loc("u_Depth"), UNIT);
             GL20.glUniform4f(rays.loc("u_Sun"), sunU, sunV, light, front ? 1 : 0);
             GL20.glUniform1i(rays.loc("u_Steps"), config.godRaySteps);
@@ -135,7 +149,7 @@ public final class PostProcessor {
         bind(0, sceneTexture);
         bind(1, bloom ? BLOOM_TEXTURE[0] : sceneTexture);
         bind(2, raysTexture);
-        bind(3, (int) depthTexture);
+        bind(3, depthTexture);
         GL20.glUniform1i(composite.loc("u_Scene"), UNIT);
         GL20.glUniform1i(composite.loc("u_Bloom"), UNIT + 1);
         GL20.glUniform1i(composite.loc("u_Rays"), UNIT + 2);
@@ -147,6 +161,9 @@ public final class PostProcessor {
         boolean grade = config.grading;
         GL20.glUniform4f(composite.loc("u_Grade"), grade ? config.exposure : 1, grade ? config.contrast : 1,
                 grade ? config.saturation : 1, grade ? config.vignette : 0);
+        // flare only for the sun itself: above the horizon, and less in rain
+        float sunUp = SkyState.sunHeight > 0 ? Math.min(1f, SkyState.sunHeight / 0.08f) : 0f;
+        GL20.glUniform1f(composite.loc("u_FlareVis"), SkyState.hasSky ? sunUp * (1 - rain * 0.9f) : 0f);
         GL20.glUniform1f(composite.loc("u_Tone"), grade ? 0.85f : 0);
         GL20.glUniform4f(composite.loc("u_Sun"), sunU, sunV, light, front ? 1 : 0);
         GL20.glUniform3f(composite.loc("u_SunColor"), SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2]);
@@ -240,6 +257,13 @@ public final class PostProcessor {
         }
         raysTexture = texture(Math.max(1, width / 2), Math.max(1, height / 2), GL30.GL_RGBA16F);
         raysFbo = framebuffer(raysTexture);
+        depthTexture = texture(width, height, GL30.GL_DEPTH_COMPONENT32F);
+        GL45.glTextureParameteri(depthTexture, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
+        GL45.glTextureParameteri(depthTexture, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
+        depthFbo = GL45.glCreateFramebuffers();
+        GL45.glNamedFramebufferTexture(depthFbo, GL30.GL_DEPTH_ATTACHMENT, depthTexture, 0);
+        GL45.glNamedFramebufferDrawBuffer(depthFbo, GL11.GL_NONE);
+        GL45.glNamedFramebufferReadBuffer(depthFbo, GL11.GL_NONE);
         return true;
     }
 
@@ -308,6 +332,9 @@ public final class PostProcessor {
         if (raysTexture != 0) GL11.glDeleteTextures(raysTexture);
         if (raysFbo != 0) GL30.glDeleteFramebuffers(raysFbo);
         raysTexture = raysFbo = 0;
+        if (depthTexture != 0) GL11.glDeleteTextures(depthTexture);
+        if (depthFbo != 0) GL30.glDeleteFramebuffers(depthFbo);
+        depthTexture = depthFbo = 0;
     }
 
     private static void release() {

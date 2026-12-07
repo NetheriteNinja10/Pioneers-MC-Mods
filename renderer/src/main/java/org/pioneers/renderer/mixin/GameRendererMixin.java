@@ -22,6 +22,13 @@ public abstract class GameRendererMixin {
         ColorLighting.handEnd();
     }
 
+    /** The hand pass clears depth; keep the world's first. */
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/systems/RenderSystem;clear(IZ)V", shift = At.Shift.BEFORE))
+    private void pioneers$depth(DeltaTracker delta, CallbackInfo ci) {
+        PostProcessor.captureDepth(Minecraft.getInstance());
+    }
+
     /** After the world and the hand, before the interface. */
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void pioneers$post(DeltaTracker delta, CallbackInfo ci) {

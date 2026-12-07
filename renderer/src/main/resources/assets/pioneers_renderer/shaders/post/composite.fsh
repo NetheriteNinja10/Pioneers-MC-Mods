@@ -13,7 +13,8 @@ uniform vec4 u_Fog;         // rgb: haze colour, a: density per block
 uniform mat4 u_InvProj;
 uniform vec3 u_SunView;     // direction towards the light in view space
 uniform vec2 u_Aspect;      // x: width / height
-uniform float u_Tone;       // 0..1 how much highlight compression
+uniform float u_Tone;
+uniform float u_FlareVis;   // 0 when the sun is below the horizon or hidden by weather, up to 1       // 0..1 how much highlight compression
 out vec4 fragColor;
 
 vec3 viewPosition(vec2 coord, float depth) {
@@ -48,6 +49,22 @@ vec3 flare(vec2 coord) {
     return sum * u_SunColor * edge;
 }
 
+// How much of the sun is really visible: open sky around its position on screen, 0 off screen or behind terrain.
+float sunOcclusion() {
+    vec2 p = u_Sun.xy;
+    if (u_Sun.w < 0.5 || any(lessThan(p, vec2(0.0))) || any(greaterThan(p, vec2(1.0)))) return 0.0;
+    float open = 0.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            vec2 tap = p + vec2(float(x) / u_Aspect.x, float(y)) * 0.012;
+            if (all(greaterThanEqual(tap, vec2(0.0))) && all(lessThanEqual(tap, vec2(1.0)))
+                    && texture(u_Depth, tap).r >= 0.99999) open += 1.0;
+        }
+    }
+    vec2 edge = min(p, 1.0 - p);
+    return open / 9.0 * smoothstep(0.0, 0.06, min(edge.x, edge.y));
+}
+
 void main() {
     vec3 colour = texture(u_Scene, uv).rgb;
     float depth = texture(u_Depth, uv).r;
@@ -64,7 +81,10 @@ void main() {
 
     if (u_Effects.x > 0.0) colour += texture(u_Bloom, uv).rgb * u_Effects.x;
     if (u_Effects.y > 0.0) colour += texture(u_Rays, uv).rgb * u_SunColor * u_Effects.y;
-    if (u_Effects.z > 0.0 && u_Sun.w > 0.5 && u_Sun.z > 0.0) colour += flare(uv) * u_Sun.z * u_Effects.z;
+    if (u_Effects.z > 0.0 && u_FlareVis > 0.0) {
+        float visible = u_FlareVis * sunOcclusion();
+        if (visible > 0.0) colour += flare(uv) * visible * u_Effects.z;
+    }
 
     colour *= u_Grade.x;
     // soft shoulder: values past 0.8 roll off instead of clipping

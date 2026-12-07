@@ -7,7 +7,6 @@
     "LevelChunkMixin",
     "LevelRendererMixin",
     "ProgramMixin",
-    "RenderTargetAccessor",
     "ShaderInstanceMixin",
     "SodiumGlProgramMixin",
     "SpriteContentsAccessor",

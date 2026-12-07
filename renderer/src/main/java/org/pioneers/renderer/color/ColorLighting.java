@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casters, casterCount, water, waterConfig, skyColor;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casters, casterCount, water, waterConfig, skyColor, shadowStyle;
         int[] samplers;
     }
 
@@ -167,6 +167,7 @@ public final class ColorLighting {
                     config.waterStrength, 0);
         }
         if (known.skyColor >= 0) GL20.glUniform3f(known.skyColor, SkyState.SKY_COLOR[0], SkyState.SKY_COLOR[1], SkyState.SKY_COLOR[2]);
+        if (known.shadowStyle >= 0) GL20.glUniform4f(known.shadowStyle, config.shadowPixels, config.shadowEdge, 0, 0);
         if (known.shadowRays >= 0) GL20.glUniform1i(known.shadowRays, config.shadowRays);
         if (known.casterCount >= 0) GL20.glUniform1i(known.casterCount, shadows ? Casters.count : 0);
         if (known.casters >= 0 && shadows && Casters.count > 0) {
@@ -218,6 +219,7 @@ public final class ColorLighting {
         found.viewInverse = GL20.glGetUniformLocation(program, "pr_viewToWorld");
         found.skyTint = GL20.glGetUniformLocation(program, "pr_skyTint");
         found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
+        found.shadowStyle = GL20.glGetUniformLocation(program, "pr_shadowStyle");
         found.shadowRays = GL20.glGetUniformLocation(program, "pr_shadowRays");
         found.water = GL20.glGetUniformLocation(program, "pr_water");
         found.waterConfig = GL20.glGetUniformLocation(program, "pr_waterCfg");

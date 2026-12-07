@@ -88,6 +88,17 @@ public final class AutoTest {
             mc.setScreen(null);
         } else if (step.startsWith("preset ")) {
             org.pioneers.renderer.RenderConfig.apply(org.pioneers.renderer.RenderConfig.Preset.valueOf(step.substring(7).strip()));
+        } else if (step.startsWith("set ")) {
+            String[] parts = step.substring(4).strip().split("\s+");
+            try {
+                java.lang.reflect.Field field = org.pioneers.renderer.RenderConfig.Data.class.getField(parts[0]);
+                Object data = org.pioneers.renderer.RenderConfig.settings;
+                if (field.getType() == int.class) field.setInt(data, Integer.parseInt(parts[1]));
+                else if (field.getType() == float.class) field.setFloat(data, Float.parseFloat(parts[1]));
+                else if (field.getType() == boolean.class) field.setBoolean(data, Boolean.parseBoolean(parts[1]));
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                PioneersRenderer.LOGGER.error("autotest: bad set {}", step, e);
+            }
         } else if (step.equals("fps")) {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);

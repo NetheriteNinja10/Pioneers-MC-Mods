@@ -1,0 +1,31 @@
+# A1: shadow end with several rays: smooth vs pixel grid
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 10000
+/fill 5 -60 -3 5 -54 -3 minecraft:cobblestone
+/tp @s 11 -57 -9 0 40
+wait 40
+log hide gui
+wait 20
+set shadowRays 4
+set shadowPixels 0
+wait 10
+shot a1_soft_0
+set shadowPixels 4
+wait 10
+shot a1_soft_4
+set shadowPixels 8
+wait 10
+shot a1_soft_8
+/tp @s 11 -57 -9 0 40
+wait 20
+set shadowPixels 0
+wait 10
+shot a1_soft_b_0
+set shadowPixels 8
+wait 10
+shot a1_soft_b_8
+quit

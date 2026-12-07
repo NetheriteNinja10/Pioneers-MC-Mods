@@ -43,7 +43,7 @@ vec3 pr_waveNormal(vec2 xz, float t) {
         vec2 k = K[i] * (6.2831853 / 256.0);
         slope += A[i] * k * cos(dot(k, xz) + t * W[i]);
     }
-    return normalize(vec3(-slope.x * 3.0, 1.0, -slope.y * 3.0));
+    return normalize(vec3(-slope.x * 2.0 * pr_waterCfg.z, 1.0, -slope.y * 2.0 * pr_waterCfg.z));
 }
 
 void main() {
@@ -92,7 +92,7 @@ void main() {
         vec3 horizon = u_FogColor.rgb;
         vec3 sky = reflected.y > 0.0 ? mix(horizon, pr_skyColor, clamp(pow(reflected.y, 0.45), 0.0, 1.0)) : horizon;
         sky *= mix(0.25, 1.0, skyLevel) * pr_skyTint.rgb;
-        vec3 glint = pr_skyTint.rgb * pow(max(dot(reflected, normalize(pr_sunDir.xyz)), 0.0), 500.0) * 5.0 * skyLevel;
+        vec3 glint = pr_skyTint.rgb * pow(max(dot(reflected, normalize(pr_sunDir.xyz)), 0.0), 500.0) * 4.0 * skyLevel * pr_waterCfg.z;
         float k = clamp(fresnel * pr_waterCfg.z, 0.0, 1.0);
         color.rgb = mix(color.rgb, sky, k) + glint * step(0.01, pr_skyTint.a);
         color.a = max(color.a, k);

@@ -86,12 +86,26 @@ float pr_noise(vec2 seed) {
     return fract(52.9829189 * fract(dot(seed, vec2(0.06711056, 0.00583715))));
 }
 
+uniform vec4 pr_shadowStyle;  // x: shadow texels per block (0 = smooth), y: edge softness exponent
+
 // How much of the main light reaches p (relative to the camera) on a surface facing normal: 0 shadowed, 1 lit.
+// With shadow texels on, the sample point snaps to a grid on the surface (the grid lines up with block edges), so
+// shadows get blocky pixel edges and stay put as the camera moves.
 vec3 pr_sunVisibility(vec3 p, vec3 normal, vec2 seed) {
     vec3 light = normalize(pr_sunDir.xyz);
-    float facing = smoothstep(-0.02, 0.25, dot(normal, light));
-    if (facing <= 0.0) return vec3(0.0);
-    vec3 origin = p + normal * 0.05;
+    float ndl = dot(normal, light);
+    // faces turned from the light are only partly shadowed: vanilla already shades them by direction
+    float facing = mix(0.55, 1.0, smoothstep(-0.25, 0.2, ndl));
+    float res = pr_shadowStyle.x;
+    if (res > 0.5) {
+        vec3 w = p + pr_staticOffset;
+        vec3 along = step(abs(normal), vec3(0.5));
+        vec3 snapped = (floor(w * res) + 0.5) / res;
+        p += (snapped - w) * along;
+        seed = snapped.xz * 131.0 + snapped.y * 17.0;
+    }
+    // push the start off the surface, more at grazing angles where self shadowing (acne) is worst
+    vec3 origin = p + normal * (0.03 + 0.07 * (1.0 - clamp(ndl, 0.0, 1.0)));
     int rays = max(pr_shadowRays, 1);
     if (rays == 1) return facing * pr_trace(origin, light, pr_sunDir.w);
     vec3 a = normalize(cross(light, abs(light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
@@ -122,7 +136,9 @@ vec3 pr_skyScale(vec3 p, vec3 normal, float skyLevel, vec2 seed) {
     vec3 scale = pr_skyTint.rgb;
     if (pr_skyTint.a > 0.0 && skyLevel > 0.05) {
         vec3 visible = pr_sunVisibility(p, normal, seed);
-        scale *= 1.0 - pr_skyTint.a * skyLevel * (1.0 - visible);
+        // darkness grows faster than the covered fraction, so a block only just in shadow stays near its lit brightness
+        vec3 dark = pow(clamp(1.0 - visible, 0.0, 1.0), vec3(pr_shadowStyle.y));
+        scale *= 1.0 - pr_skyTint.a * skyLevel * dark;
     }
     return scale;
 }
