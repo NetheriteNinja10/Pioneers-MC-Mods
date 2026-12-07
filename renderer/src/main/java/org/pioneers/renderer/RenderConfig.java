@@ -46,6 +46,10 @@ public final class RenderConfig {
         public boolean water = true;
         /** Reflection, ripple and glint strength: 0 is flat vanilla water, 1 is strong. */
         public float waterStrength = 0.4f;
+        /** Armor trims glow in the dark. */
+        public boolean trimGlow = true;
+        /** 0 is vanilla lighting, 1 is full brightness. */
+        public float trimGlowStrength = 0.7f;
         /** Tone mapping and colour grading. */
         public boolean grading = true;
         public float exposure = 1.0f;
