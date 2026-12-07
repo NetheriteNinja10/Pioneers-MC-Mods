@@ -3,6 +3,7 @@ package org.pioneers.renderer.compat;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
+import net.caffeinemc.mods.sodium.api.config.ConfigEntryPointForge;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
 import net.caffeinemc.mods.sodium.api.config.structure.BooleanOptionBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
@@ -19,6 +20,7 @@ import org.pioneers.renderer.RenderConfig;
  * Adds the renderer's settings to Sodium's Video Settings screen as their own tabs
  * (entrypoint "sodium:config_api_user"). Everything applies at once and is saved with the screen.
  */
+@ConfigEntryPointForge("pioneers_renderer")
 public final class SodiumConfig implements ConfigEntryPoint {
     private ConfigBuilder builder;
 

@@ -1,0 +1,36 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "pioneers_renderer"
+version = "${mod_version}"
+displayName = "Pioneers Renderer"
+authors = "Pioneers SMP"
+description = '''
+Coloured light, shadows, sky lighting and post effects, on top of Sodium or on its own. Written from scratch for Pioneers MC.
+'''
+
+[[mixins]]
+config = "pioneers_renderer.mixins.json"
+
+[[dependencies.pioneers_renderer]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.pioneers_renderer]]
+modId = "minecraft"
+type = "required"
+versionRange = "1.21.1"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.pioneers_renderer]]
+modId = "sodium"
+type = "optional"
+versionRange = "[0.8.0,)"
+ordering = "AFTER"
+side = "CLIENT"

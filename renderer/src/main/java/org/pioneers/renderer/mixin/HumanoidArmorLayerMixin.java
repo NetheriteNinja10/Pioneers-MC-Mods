@@ -11,7 +11,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /** Armor trims glow: their light is pulled towards full brightness by the trimGlow setting. */
 @Mixin(HumanoidArmorLayer.class)
 public abstract class HumanoidArmorLayerMixin {
-    @ModifyVariable(method = "renderTrim", at = @At("HEAD"), argsOnly = true)
+    private static final String TRIM_ARGS = "(Lnet/minecraft/core/Holder;Lcom/mojang/blaze3d/vertex/PoseStack;"
+            + "Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/item/armortrim/ArmorTrim;";
+
+    /** NeoForge adds a renderTrim overload taking a plain Model next to the HumanoidModel one. */
+    @ModifyVariable(method = {
+            "renderTrim" + TRIM_ARGS + "Lnet/minecraft/client/model/HumanoidModel;Z)V",
+            "renderTrim" + TRIM_ARGS + "Lnet/minecraft/client/model/Model;Z)V"
+    }, at = @At("HEAD"), argsOnly = true)
     private int pioneers$trimLight(int packedLight) {
         RenderConfig.Data config = RenderConfig.settings;
         if (PioneersRenderer.DISABLED || !config.trimGlow || config.trimGlowStrength <= 0) return packedLight;
