@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import org.pioneers.utility.core.Config;
+import org.pioneers.utility.core.ServerPolicy;
 
 /**
  * Client-side prediction only. None of this sends, drops or changes a packet; it only stops the client from waiting
@@ -80,7 +81,7 @@ public final class Optimizers {
 
     /** after the vanilla attack (packet sent, sprint reset done): hide a crystal that is about to break */
     public static void attacked(LocalPlayer player, Entity target) {
-        if (!Config.data.optimizers.crystal || !(target instanceof EndCrystal) || player.isSpectator()) return;
+        if (!Config.data.optimizers.crystal || ServerPolicy.crystalBlocked() || !(target instanceof EndCrystal) || player.isSpectator()) return;
         // weakness can reduce the hit to nothing, in which case the crystal survives
         if (player.hasEffect(MobEffects.WEAKNESS) && player.getAttributeValue(Attributes.ATTACK_DAMAGE) <= 0) return;
         CRYSTALS.add(new Crystal(target, tick + roundTrip() + 20));

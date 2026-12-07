@@ -1,0 +1,27 @@
+# server opt-out of the crystal optimizer: before, after, in the menu, and cleared by a new connection
+/kill @e[type=!player]
+/gamemode creative
+set optimizers.crystal true
+/item replace entity @s weapon.mainhand with diamond_sword
+/tp @s 600.5 -60 600.5 0 15
+/summon end_crystal 600.5 -60 603.0 {ShowBottom:0b}
+wait 40
+hit
+wait 5
+status
+optout
+wait 20
+policy
+/summon end_crystal 600.5 -60 603.0 {ShowBottom:0b}
+wait 40
+hit
+wait 5
+status
+screen menu 12
+wait 5
+shot a_optout
+screen close
+relog
+wait 20
+policy
+quit

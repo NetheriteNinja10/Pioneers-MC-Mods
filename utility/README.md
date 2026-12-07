@@ -49,13 +49,15 @@ each folder's `src/` is the per-version adapter.
 | 19 | Sound and texture replacement | Texture seen (1.21.1) | `.ogg` replacement |
 | 20 | Golden apple and armour warnings | Message seen | Warning sound |
 
-Sodium: loaded in the test runs on all three. Pioneers renderer: tried with 1.21.1 and renderer 0.3.0 only.
+Sodium: loaded in the test runs on all three. Pioneers renderer 0.4.0 with Sodium on 1.21.1: the `hud`, `view`, `fx`
+and `banner` scripts ran with no crash or mixin error, and the screenshots showed nothing broken (fire height and
+crosshair also compared with the renderer absent). The renderer was not tried with 1.21.11 or 26.3.
 The jars have not been run from a launcher instance.
 
 ## What the loosely named features do here
 
-None of them sends an extra or altered packet or automates anything. The optimizers are off by default and the menu
-says some servers disallow them.
+None of them automates anything, and the only packets the mod adds are those of the server opt-out below. The
+optimizers are off by default and the menu says some servers disallow them.
 
 - **Consumable optimizer**: the eating animation and munching stop when your eat time is up instead of waiting for the
   server, and a stale "still using" echo is ignored. Hunger and inventory still come from the server.
@@ -64,8 +66,7 @@ says some servers disallow them.
   waiting a round trip; it is restored if the server never replaces the stack. With use held, your next use packet is
   therefore sent without that wait.
 - **Crystal optimizer**: an end crystal you attack is removed on the client straight away (after the normal attack
-  packet, with a weakness check) and restored if the server does not confirm. The `marlowcrystal:opt_out` server
-  channel is **not** implemented, because registering it changes what the client sends.
+  packet, with a weakness check) and restored if the server does not confirm. A server can switch it off (below).
 - **Shield bug fix**: MC-238293 (another player's use flag arrives before the item, so their shield stays lowered),
   MC-105068 (shield sounds, 1.21.1 only; later versions play them server-side) and an optional display of the 5-tick
   raise delay.
@@ -73,6 +74,19 @@ says some servers disallow them.
   ones. On an enchanted shield the glint does not show over the banner area.
 - **No pearl interpolation**: another player's teleport that lands next to a recently seen pearl is drawn at the
   destination at once. Only the drawn model moves.
+
+## Server opt-out
+
+A server can switch the crystal optimizer off with the channel of Marlow's Crystal Optimizer
+([protocol](https://github.com/Bram1903/MarlowsCrystalOptimizer/blob/HEAD/PROTOCOL.md)): it sends an empty
+`marlowcrystal:opt_out`, the client answers with an empty `marlowcrystal:opt_out_ack`, and the optimizer stays off
+until you disconnect. The menu says so. To receive it, the client announces the channel when it joins. Their version
+and challenge messages are not sent, so a server that detects the mod through those will not see it. If Marlow's mod
+is installed, ours stays off and leaves the channel to it.
+
+Tested with `autotest/optout.txt` on all three versions: the integrated server sends the message over the real
+channel, the acknowledgement arrives, the next crystal hit is not predicted, the menu shows it, and a new connection
+clears it. Not tested: a third-party server or proxy, and running next to Marlow's mod.
 
 ## Custom files
 
@@ -85,4 +99,5 @@ says some servers disallow them.
 - `RawInput.java` is adapted from Walksy's [RawInputBuffer](https://github.com/Walksy/RawInputBuffer) (MIT).
 - Written independently after the behaviour of Walksy's VisualInputs, TotemPopChams, NoPearlInterpolation,
   Shield Fixes and Consumable Optimizer (MIT), and Marlow's Crystal Optimizer.
+- The RawInputBuffer licence notice ships in every jar as `THIRD_PARTY_NOTICES`.
 - InventoryHUD+ and Shield Banner Fix are All Rights Reserved: behaviour reference only, no code or assets used.

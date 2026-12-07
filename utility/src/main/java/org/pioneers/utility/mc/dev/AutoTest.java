@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Queue;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,8 @@ import org.pioneers.utility.core.Hud;
 import org.pioneers.utility.core.HudEditorView;
 import org.pioneers.utility.core.ItemSizeView;
 import org.pioneers.utility.core.MenuView;
+import org.pioneers.utility.core.ServerPolicy;
+import org.pioneers.utility.mc.OptOut;
 import org.pioneers.utility.mc.Ghosts;
 import org.pioneers.utility.mc.Utility;
 import org.pioneers.utility.mc.ViewScreen;
@@ -59,6 +62,8 @@ public final class AutoTest {
                 if (!line.isEmpty() && !line.startsWith("#")) STEPS.add(line);
             }
             active = true;
+            ServerPlayNetworking.registerGlobalReceiver(OptOut.Ack.TYPE,
+                    (payload, context) -> Utility.LOGGER.info("autotest: server received opt_out_ack"));
         } catch (IOException e) {
             Utility.LOGGER.error("autotest: cannot read {}", file, e);
         }
@@ -169,6 +174,20 @@ public final class AutoTest {
                     Hud.lastReach(), Fx.count(), Ghosts.count(), mc.player.isUsingItem(), mc.player.getMainHandItem(),
                     mc.player.getMainHandItem().get(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES),
                     mc.player.getHealth(), mc.getFps(), mc.getResourcePackRepository().getSelectedIds());
+            // the integrated server asks for the opt-out over the real channel
+            case "optout" -> mc.getSingleplayerServer().execute(() -> {
+                var player = mc.getSingleplayerServer().getPlayerList().getPlayers().get(0);
+                Utility.LOGGER.info("autotest: client announced opt_out={}",
+                        ServerPlayNetworking.canSend(player, OptOut.Disable.TYPE));
+                ServerPlayNetworking.send(player, OptOut.Disable.INSTANCE);
+            });
+            case "policy" -> Utility.LOGGER.info("autotest: crystalOptOut={}", ServerPolicy.crystalOptOut);
+            case "relog" -> {
+                created = false;
+                settle = 0;
+                mc.level.disconnect();
+                mc.disconnect(new TitleScreen());
+            }
             case "quit" -> mc.stop();
             default -> Utility.LOGGER.error("autotest: unknown step {}", step);
         }

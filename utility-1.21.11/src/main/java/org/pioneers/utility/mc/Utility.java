@@ -37,6 +37,7 @@ public final class Utility implements ClientModInitializer {
     public void onInitializeClient() {
         Config.load(FabricLoader.getInstance().getConfigDir().resolve(ID));
         Hud.init(GAME);
+        OptOut.register();
         AutoTest.init();
 
         ClientTickEvents.START_CLIENT_TICK.register(mc -> InputTimeline.tick());

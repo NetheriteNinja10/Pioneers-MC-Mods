@@ -124,10 +124,14 @@ public final class MenuView extends UiView {
         float h = rowHeight(row);
         c.fill(listX, y, listX + listW, y + h - 1, inside(mx, my, listX, y, listW, h) ? 0x30FFFFFF : 0x18FFFFFF);
         c.text(row.opt.value(), listX + 4, y + 5, 0xFFFFFFFF);
-        if (!row.opt.note().isEmpty()) c.text(row.opt.note(), listX + 4, y + 15, 0xFF9AA4B8);
+        String blocked = row.owner instanceof Config.Optimizers && row.field.getName().equals("crystal")
+                ? ServerPolicy.crystalReason() : null;
+        if (blocked != null) c.text(blocked, listX + 4, y + 15, 0xFFFF6060);
+        else if (!row.opt.note().isEmpty()) c.text(row.opt.note(), listX + 4, y + 15, 0xFF9AA4B8);
         float ctlW = 110, x = listX + listW - ctlW - 2;
         Object value = get(row);
         if (value instanceof Boolean on) {
+            if (blocked != null) on = false;
             c.fill(x + 70, y + 2, x + ctlW, y + 15, on ? 0xFF2E9E55 : 0xFF6A3038);
             c.text(on ? "ON" : "OFF", x + 90 - c.textWidth(on ? "ON" : "OFF") / 2f, y + 5, 0xFFFFFFFF);
         } else if (value instanceof Enum<?> e) {
