@@ -7,3 +7,6 @@ libs/
 
 # per-run logs written next to the projects
 run-*.log
+
+# Cloudflare Wrangler local state
+.wrangler/
