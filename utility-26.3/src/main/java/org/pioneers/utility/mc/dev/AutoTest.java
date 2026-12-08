@@ -1,5 +1,12 @@
 package org.pioneers.utility.mc.dev;
 
+import org.pioneers.utility.core.FilesView;
+import org.pioneers.utility.core.ImagesView;
+import org.pioneers.utility.core.Muffler;
+import org.pioneers.utility.core.PlayersView;
+import org.pioneers.utility.core.PresetView;
+import org.pioneers.utility.core.Presets;
+import org.pioneers.utility.core.SoundView;
 import org.pioneers.utility.core.ParticleView;
 import org.pioneers.utility.core.UiView;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -172,6 +179,14 @@ public final class AutoTest {
                     case "hud" -> new ViewScreen(new HudEditorView(), null);
                     case "sizes" -> new ViewScreen(new ItemSizeView(Utility.GAME), null);
                     case "crop" -> new ViewScreen(new CropView(Utility.GAME), null);
+                    case "title" -> new TitleScreen();
+                    case "images" -> new ViewScreen(view = new ImagesView(Utility.GAME), null);
+                    case "presets" -> new ViewScreen(view = new PresetView(Utility.GAME), null);
+                    case "sounds" -> new ViewScreen(view = new SoundView(Utility.GAME), null);
+                    case "players" -> new ViewScreen(view = new PlayersView(Utility.GAME), null);
+                    case "backgrounds" -> new ViewScreen(view = new FilesView(Utility.GAME, "Menu background",
+                            "backgrounds", false, () -> Config.data.background.file,
+                            name -> Config.data.background.file = name), null);
                     default -> null;
                 });
             }
@@ -195,7 +210,8 @@ public final class AutoTest {
             }
             // drive the open menu: coordinates are scaled GUI pixels
             case "click" -> {
-                view.click(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]), 0);
+                view.click(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]),
+                        parts.length > 3 ? Integer.parseInt(parts[3]) : 0);
                 view.release(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]));
             }
             case "type" -> parts[1].chars().forEach(ch -> view.typed((char) ch));
@@ -216,6 +232,26 @@ public final class AutoTest {
             case "preview" -> Utility.GAME.preview(Config.data.particles.get(Integer.parseInt(parts[1])));
             case "warnings" -> Utility.LOGGER.info("autotest: appleThreshold={} hearts={} potions={}",
                     Config.data.warnings.appleThreshold, Config.data.warnings.hearts, Utility.GAME.healingPotions());
+            // preset builtin|save|load name
+            case "preset" -> {
+                String name = step.substring(step.indexOf(parts[1]) + parts[1].length()).trim();
+                try {
+                    if (parts[1].equals("save")) Presets.save(name);
+                    else if (parts[1].equals("load")) Presets.load(name);
+                    else Presets.builtIn(name);
+                } catch (java.io.IOException e) {
+                    Utility.LOGGER.warn("autotest: preset failed", e);
+                }
+            }
+            case "picture" -> {
+                Config.HudImage picture = new Config.HudImage();
+                picture.id = "test" + Config.data.images.size();
+                picture.file = parts[1];
+                Config.data.images.add(picture);
+            }
+            case "muffle" -> Config.data.sounds.volumes.put(parts[1], Float.parseFloat(parts[2]));
+            case "volume" -> Utility.LOGGER.info("autotest: volume factor {}={}", parts[1],
+                    Muffler.factor(parts[1], mc.player.getX(), mc.player.getY(), mc.player.getZ(), false));
             case "quit" -> mc.stop();
             default -> Utility.LOGGER.error("autotest: unknown step {}", step);
         }

@@ -7,7 +7,9 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
@@ -39,24 +41,29 @@ public final class ReplacePack {
         }
         List<Path> files;
         try (Stream<Path> walk = Files.walk(source)) {
-            files = walk.filter(Files::isRegularFile).filter(p -> {
+            files = !Config.data.replacements.enabled ? List.of() : walk.filter(Files::isRegularFile).filter(p -> {
                 String n = p.getFileName().toString().toLowerCase();
                 return n.endsWith(".png") || n.endsWith(".ogg") || n.endsWith(".png.mcmeta");
             }).sorted().toList();
         }
+        Map<String, Path> panorama = panorama();
         Path pack = resourcePacks.resolve(NAME);
         StringBuilder stamp = new StringBuilder().append(packFormat).append('\n');
         for (Path f : files) {
             stamp.append(source.relativize(f)).append(' ').append(Files.size(f)).append(' ')
                     .append(Files.getLastModifiedTime(f).toMillis()).append('\n');
         }
+        for (Path f : panorama.values()) {
+            stamp.append(f).append(' ').append(Files.size(f)).append(' ').append(Files.getLastModifiedTime(f).toMillis())
+                    .append('\n');
+        }
         Path stampFile = pack.resolve("stamp.txt");
         if (Files.exists(stampFile) && Files.readString(stampFile).equals(stamp.toString())) {
-            return new Result(files.size(), false, List.of());
+            return new Result(files.size() + panorama.size(), false, List.of());
         }
         boolean existed = Files.exists(pack);
         delete(pack);
-        if (files.isEmpty()) return new Result(0, existed, List.of());
+        if (files.isEmpty() && panorama.isEmpty()) return new Result(0, existed, List.of());
         List<String> unmatched = new ArrayList<>();
         int copied = 0;
         for (Path f : files) {
@@ -71,12 +78,31 @@ public final class ReplacePack {
             Files.copy(f, out, StandardCopyOption.REPLACE_EXISTING);
             copied++;
         }
+        for (Map.Entry<String, Path> face : panorama.entrySet()) {
+            Path out = pack.resolve("assets/minecraft/" + face.getKey());
+            Files.createDirectories(out.getParent());
+            Files.copy(face.getValue(), out, StandardCopyOption.REPLACE_EXISTING);
+            copied++;
+        }
         Files.createDirectories(pack);
         Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":" + packFormat
                 + ",\"min_format\":" + packFormat + ",\"max_format\":" + packFormat
                 + ",\"description\":\"Built by Pioneers Utility from its replace folder\"}}");
         Files.writeString(stampFile, stamp.toString());
         return new Result(copied, true, unmatched);
+    }
+
+    /** the chosen menu panorama, as the asset each of its six pictures replaces */
+    private static Map<String, Path> panorama() {
+        Map<String, Path> out = new LinkedHashMap<>();
+        Path folder = Config.file("panoramas", Config.data.background.panorama);
+        if (Config.data.background.mode != Config.BackgroundMode.PANORAMA || folder == null) return out;
+        for (int i = 0; i < 6; i++) {
+            Path face = folder.resolve("panorama_" + i + ".png");
+            if (!Files.isRegularFile(face)) return new LinkedHashMap<>();
+            out.put("textures/gui/title/background/panorama_" + i + ".png", face);
+        }
+        return out;
     }
 
     static String match(String rel, Collection<String> vanilla) {

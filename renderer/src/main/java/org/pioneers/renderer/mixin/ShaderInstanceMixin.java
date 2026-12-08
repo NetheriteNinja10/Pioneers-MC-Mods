@@ -15,7 +15,9 @@ public abstract class ShaderInstanceMixin {
             int error = org.lwjgl.opengl.GL20.glGetError();
             if (error != 0) org.pioneers.renderer.PioneersRenderer.LOGGER.warn("GL error 0x{} inside vanilla apply of {}", Integer.toHexString(error), ((ShaderInstance) (Object) this).getName());
         }
-        ColorLighting.apply(((ShaderInstance) (Object) this).getId());
+        ShaderInstance shader = (ShaderInstance) (Object) this;
+        ColorLighting.apply(shader.getId());
+        org.pioneers.renderer.sky.EndPortalShader.apply(shader.getName(), shader.getId());
     }
 
     @Inject(method = "apply", at = @At("HEAD"))
@@ -30,5 +32,6 @@ public abstract class ShaderInstanceMixin {
     @Inject(method = "close", at = @At("HEAD"))
     private void pioneers$close(CallbackInfo ci) {
         ColorLighting.forget(((ShaderInstance) (Object) this).getId());
+        org.pioneers.renderer.sky.EndPortalShader.forget(((ShaderInstance) (Object) this).getId());
     }
 }

@@ -1,0 +1,23 @@
+# The HUD editor: middle click opens a scale box, a typed number may pass the scrolling range
+/gamemode survival
+wait 20
+clear
+screen hud
+wait 5
+click 213 55 2
+type 2.5
+wait 3
+shot editor_box
+press 257
+wait 5
+shot editor_scaled
+set crosshair.enabled true
+picture blink.gif
+preset save Round trip
+set crosshair.enabled false
+screen close
+preset builtin Defaults
+wait 5
+preset load Round trip
+wait 5
+quit

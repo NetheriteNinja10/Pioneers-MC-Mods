@@ -18,8 +18,15 @@ public interface Canvas {
     /** A status effect icon of the given size. */
     void effectIcon(Object effect, float x, float y, float size);
 
-    /** The part (u0,v0)-(u1,v1) of a texture registered by the host, e.g. a banner image frame. */
-    void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1);
+    /** The part (u0,v0)-(u1,v1) of a texture, multiplied by a colour (white leaves it as it is). */
+    void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1, int argb);
+
+    default void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1) {
+        image(texture, x, y, w, h, u0, v0, u1, v1, 0xFFFFFFFF);
+    }
+
+    /** the size of one screen pixel in GUI pixels */
+    float pixel();
 
     void push(float x, float y, float scale);
 

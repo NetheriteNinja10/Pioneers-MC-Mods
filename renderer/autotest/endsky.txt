@@ -1,0 +1,31 @@
+# The End sky: the black hole, its disc and the planets, plain and dramatic, at two moments
+/gamemode spectator
+/gamerule doMobSpawning false
+skytime 0
+/execute in minecraft:the_end run tp @s 24 90 24 62 -30
+wait 60
+log hide gui
+/kill @e[type=minecraft:ender_dragon]
+wait 260
+shot sky_hole
+skytime 40
+wait 10
+shot sky_hole_later
+skytime 0
+set endDramatic true
+wait 10
+shot sky_dramatic
+skytime 2
+wait 10
+shot sky_dramatic_later
+set endDramatic false
+/execute in minecraft:the_end run tp @s 24 90 24 -90 -45
+wait 40
+shot sky_planet_high
+/execute in minecraft:the_end run tp @s 24 90 24 151 -12
+wait 40
+shot sky_planet_ringed
+/execute in minecraft:the_end run tp @s 24 72 24 135 12
+wait 40
+shot sky_ground
+quit

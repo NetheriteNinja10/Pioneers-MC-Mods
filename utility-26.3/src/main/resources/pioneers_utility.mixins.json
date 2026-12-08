@@ -18,7 +18,10 @@
     "MouseHandlerMixin",
     "PlayerRendererMixin",
     "ScreenEffectMixin",
-    "ShieldRendererMixin"
+    "ScreenMixin",
+    "ShieldRendererMixin",
+    "SoundEngineMixin",
+    "TotemAnimationMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

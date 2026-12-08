@@ -14,17 +14,39 @@ import org.pioneers.renderer.post.PostProcessor;
 
 /** Draws the End's sky in place of vanilla's tiled static. Render thread only. */
 public final class EndSky {
-    /** Unit vector towards the collapsed star: ahead and above for a player arriving on the obsidian platform. */
-    public static final float[] STAR = {-0.72f, 0.58f, 0.39f};
+    /** Radians a second that the black hole circles the sky; the stars behind it take more than three times as long. */
+    private static final double ORBIT = 0.012;
+    /** Where it starts: ahead and above for a player arriving on the obsidian platform. */
+    private static final float[] HOME = {-0.72f, 0.58f, 0.39f};
+    private static final long START = System.nanoTime();
+
+    /** Unit vector towards the black hole, where the End's light comes from; see {@link #update}. */
+    public static final float[] STAR = new float[3];
+
+    /** Holds the sky's clock still at this many seconds when not negative (test scripts). */
+    public static double frozen = -1;
 
     static {
-        float length = (float) Math.sqrt(STAR[0] * STAR[0] + STAR[1] * STAR[1] + STAR[2] * STAR[2]);
-        for (int i = 0; i < 3; i++) STAR[i] /= length;
+        update();
+    }
+
+    /** Seconds on the sky's clock. */
+    public static double seconds() {
+        return frozen >= 0 ? frozen : (System.nanoTime() - START) / 1.0e9 % 36000.0;
+    }
+
+    /** Moves the black hole to where it is now. */
+    public static void update() {
+        double length = Math.sqrt(HOME[0] * HOME[0] + HOME[1] * HOME[1] + HOME[2] * HOME[2]);
+        double turn = seconds() * ORBIT, c = Math.cos(turn), s = Math.sin(turn);
+        STAR[0] = (float) ((HOME[0] * c - HOME[2] * s) / length);
+        STAR[1] = (float) (HOME[1] / length);
+        STAR[2] = (float) ((HOME[0] * s + HOME[2] * c) / length);
     }
 
     private static boolean failed;
     private static int program, vao;
-    private static int inverseProjection, viewToWorld, star, time;
+    private static int inverseProjection, viewToWorld, star, time, dramatic;
 
     private EndSky() {
     }
@@ -40,6 +62,7 @@ public final class EndSky {
                 viewToWorld = GL20.glGetUniformLocation(program, "u_ViewToWorld");
                 star = GL20.glGetUniformLocation(program, "u_Star");
                 time = GL20.glGetUniformLocation(program, "u_Time");
+                dramatic = GL20.glGetUniformLocation(program, "u_Dramatic");
             }
             Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             int oldProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
@@ -56,8 +79,10 @@ public final class EndSky {
             float[] rotation = new float[9];
             org.pioneers.renderer.Util.viewToWorld(camera).get(rotation);
             GL20.glUniformMatrix3fv(viewToWorld, false, rotation);
+            update();
             GL20.glUniform3f(star, STAR[0], STAR[1], STAR[2]);
-            GL20.glUniform1f(time, (float) (System.nanoTime() / 1.0e9 % 4000.0));
+            GL20.glUniform1f(time, (float) seconds());
+            GL20.glUniform1f(dramatic, RenderConfig.settings.endDramatic ? 1 : 0);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
             // Minecraft caches which program it last bound: leave the same one current
             GL20.glUseProgram(oldProgram);

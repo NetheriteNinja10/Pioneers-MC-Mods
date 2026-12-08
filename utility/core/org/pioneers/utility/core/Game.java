@@ -17,6 +17,12 @@ public interface Game {
     record Effect(Object handle, String name, int amplifier, int ticks, boolean infinite) {
     }
 
+    record Where(double x, double y, double z, String dimension) {
+    }
+
+    record Other(String uuid, String name) {
+    }
+
     /** helmet, chestplate, leggings, boots */
     List<Stack> armour();
 
@@ -54,11 +60,40 @@ public interface Game {
 
     void rebuildReplacements();
 
-    void editHud();
+    /** shows another of our screens; closing it comes back here */
+    void open(UiView view);
 
-    void openItemSizes();
+    /** closes the screen that is open, going back to the one before */
+    void back();
 
-    void openCrop();
+    /** registers or replaces a texture and returns the name Canvas.image takes */
+    String texture(String name, int width, int height, int[] argb);
+
+    void dropTexture(String texture);
+
+    /** the text of a game resource such as "minecraft:particles/flame.json", or null */
+    String resourceText(String id);
+
+    Set<String> soundIds();
+
+    void playSound(String id);
+
+    /** where the player is, or null outside a world */
+    Where where();
+
+    /** the account's player name */
+    String playerName();
+
+    /**
+     * Tells Mojang that this account is joining a server of the given id, which that server can then check. Blocks.
+     * Returns null on success, otherwise why it failed (an offline account always fails).
+     */
+    String joinSession(String serverId);
+
+    /** the other players in the world */
+    List<Other> players();
+
+    void runOnMain(Runnable task);
 
     void playWarning();
 
@@ -72,8 +107,6 @@ public interface Game {
     Set<String> particleIds();
 
     void particle(String id, double x, double y, double z, double vx, double vy, double vz, int argb, int argb2, float size);
-
-    void openParticles(Config.Trigger trigger);
 
     /** closes the menu and plays the effect a few blocks ahead */
     void preview(Config.Emitter emitter);

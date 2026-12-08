@@ -80,11 +80,11 @@ public final class ItemSizeView extends UiView {
         for (String id : List.copyOf(sizes.keySet())) {
             if (y >= 60) {
                 if (inside(mx, my, left + 190, y, 16, 16)) sizes.put(id, Math.max(0.1f, sizes.get(id) - 0.1f));
-                else if (inside(mx, my, left + 250, y, 16, 16)) sizes.put(id, Math.min(4f, sizes.get(id) + 0.1f));
+                else if (inside(mx, my, left + 250, y, 16, 16)) sizes.put(id, Math.max(sizes.get(id), Math.min(4f, sizes.get(id) + 0.1f)));
                 else if (inside(mx, my, left + 274, y, 26, 16)) sizes.remove(id);
                 else if (inside(mx, my, left + 209, y, 38, 16)) {
                     entry.start(id, String.format("%.2f", sizes.get(id)), text -> {
-                        Float v = Entry.number(text, 0.1f, 4);
+                        Float v = Entry.number(text, 0.1f, 100);
                         if (v != null) sizes.put(id, v);
                     });
                 }

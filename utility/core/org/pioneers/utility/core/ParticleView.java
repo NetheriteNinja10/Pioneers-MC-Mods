@@ -78,8 +78,9 @@ public final class ParticleView extends UiView {
             float y = TOP + i * LINE;
             c.fill(left, y, left + SIDE, y + LINE - 1, e == selected ? 0xFF46506A : inside(mx, my, left, y, SIDE, LINE) ? 0x60FFFFFF : 0x18FFFFFF);
             String name = (i + listScroll + 1) + ". " + shortName(e.particle);
-            while (name.length() > 4 && c.textWidth(name) > SIDE - 6) name = name.substring(0, name.length() - 1);
-            c.text(name, left + 3, y + 2, e.enabled ? 0xFFFFFFFF : 0xFF808080);
+            while (name.length() > 4 && c.textWidth(name) > SIDE - 18) name = name.substring(0, name.length() - 1);
+            ParticleIcons.draw(c, game, e.particle, left + 2, y + 1, 10, e.colour);
+            c.text(name, left + 15, y + 2, e.enabled ? 0xFFFFFFFF : 0xFF808080);
         }
         float half = (SIDE - 2) / 2f;
         button(c, left, height - 28, half, 14, "Add", mx, my);
@@ -100,11 +101,13 @@ public final class ParticleView extends UiView {
             for (int i = 0; i < searchRows() && i + searchScroll < found.size(); i++) {
                 float y = TOP + 20 + i * LINE;
                 c.fill(rx, y, rx + rw, y + LINE - 1, inside(mx, my, rx, y, rw, LINE) ? 0xFF46506A : 0xFF282C38);
-                c.text(shortName(found.get(i + searchScroll)), rx + 4, y + 2, 0xFFFFFFFF);
+                ParticleIcons.draw(c, game, found.get(i + searchScroll), rx + 3, y + 1, 10, selected.colour);
+                c.text(shortName(found.get(i + searchScroll)), rx + 17, y + 2, 0xFFFFFFFF);
             }
             return;
         }
         button(c, rx, TOP, rw, 16, "Particle: " + shortName(selected.particle) + "  (click to change)", mx, my);
+        ParticleIcons.draw(c, game, selected.particle, rx + 3, TOP + 2, 12, selected.colour);
         list.render(c, rx, TOP + 20, rw, height + 4, mx, my);
     }
 

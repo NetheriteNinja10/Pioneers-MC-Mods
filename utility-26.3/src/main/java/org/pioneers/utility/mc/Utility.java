@@ -14,6 +14,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.repository.PackRepository;
@@ -24,6 +25,7 @@ import org.pioneers.utility.core.InputTimeline;
 import org.pioneers.utility.core.MenuView;
 import org.pioneers.utility.core.RawInput;
 import org.pioneers.utility.core.ReplacePack;
+import org.pioneers.utility.core.Sync;
 import org.pioneers.utility.mc.dev.AutoTest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,7 +53,7 @@ public final class Utility implements ClientModInitializer {
         });
         LevelRenderEvents.COLLECT_SUBMITS.register(WorldFx::render);
         ScreenEvents.AFTER_INIT.register((mc, screen, width, height) -> {
-            if (screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
+            if (screen instanceof TitleScreen || screen instanceof PauseScreen pause && pause.showsPauseMenu()) {
                 Screens.getWidgets(screen).add(Button.builder(Component.literal("Pioneers Utility"),
                         b -> mc.gui.setScreen(new ViewScreen(new MenuView(GAME), screen)))
                         .bounds(6, 6, 100, 20).build());
@@ -75,6 +77,7 @@ public final class Utility implements ClientModInitializer {
             return;
         }
         Hud.tick();
+        Sync.tick(GAME);
         Tracker.tick(mc);
         Optimizers.tick(mc);
         if (Config.data.fixes.rawInput) {
@@ -87,7 +90,6 @@ public final class Utility implements ClientModInitializer {
     }
 
     public static void rebuildReplacements() {
-        if (!Config.data.replacements.enabled) return;
         Minecraft mc = Minecraft.getInstance();
         List<String> vanilla = new ArrayList<>();
         for (String root : new String[] {"textures", "sounds"}) {

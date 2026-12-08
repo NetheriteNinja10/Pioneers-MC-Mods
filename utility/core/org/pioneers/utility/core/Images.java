@@ -37,6 +37,11 @@ public final class Images {
     }
 
     public static Animation load(Path file) throws IOException {
+        return load(file, MAX_SIDE, MAX_FRAMES, Long.MAX_VALUE);
+    }
+
+    /** Shrinks to fit maxSide, and further if all frames together would pass budget pixels. */
+    public static Animation load(Path file, int maxSide, int maxFrames, long budget) throws IOException {
         if (Files.size(file) > 32L << 20) throw new IOException("image larger than 32 MB");
         try (ImageInputStream in = ImageIO.createImageInputStream(file.toFile())) {
             Iterator<ImageReader> readers = ImageIO.getImageReaders(in);
@@ -55,9 +60,10 @@ public final class Images {
                     }
                 }
                 if ((long) width * height > 4096L * 4096L) throw new IOException("image dimensions too large");
-                float shrink = Math.min(1f, MAX_SIDE / (float) Math.max(width, height));
+                int count = gif ? Math.min(reader.getNumImages(true), maxFrames) : 1;
+                float shrink = Math.min(1f, maxSide / (float) Math.max(width, height));
+                shrink = (float) Math.min(shrink, Math.sqrt(budget / ((double) width * height * count)));
                 int w = Math.max(1, Math.round(width * shrink)), h = Math.max(1, Math.round(height * shrink));
-                int count = gif ? Math.min(reader.getNumImages(true), MAX_FRAMES) : 1;
                 BufferedImage canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
                 List<Frame> frames = new ArrayList<>();
                 for (int i = 0; i < count; i++) {

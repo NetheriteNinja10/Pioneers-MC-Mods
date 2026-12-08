@@ -27,6 +27,12 @@ public final class RenderConfig {
         public boolean skyLight = true;
         /** The End gets its own sky, and a star that lights it and casts shadows. */
         public boolean endAtmosphere = true;
+        /** A larger black hole that bends the sky around it and throws out jets. */
+        public boolean endDramatic = false;
+        /** Depth, swirling light and sparks for end portals and gateways. */
+        public boolean endPortalEffect = true;
+        /** More stars, a faint band of them and far-off planets at night. */
+        public boolean nightSky = true;
         public boolean shadows = true;
         /** Entities cast shadows too (their bounding boxes). */
         public boolean entityShadows = true;

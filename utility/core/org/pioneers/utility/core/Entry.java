@@ -6,16 +6,24 @@ import java.util.function.Consumer;
 final class Entry {
     private Object key;
     private String text = "";
-    private boolean fresh;
+    private boolean fresh, free;
     private Consumer<String> done;
 
     boolean active() {
         return key != null;
     }
 
+    /** Opens the box for words, such as a name or an address; typing adds to what is there. */
+    void startText(Object key, String value, Consumer<String> done) {
+        start(key, value, done);
+        free = true;
+        fresh = false;
+    }
+
     /** Opens the box; the first character typed replaces the value. */
     void start(Object key, String value, Consumer<String> done) {
         commit();
+        free = false;
         this.key = key;
         this.text = value;
         this.done = done;
@@ -26,14 +34,16 @@ final class Entry {
         boolean editing = box.equals(key);
         c.fill(x, y, x + w, y + 13, editing ? 0xFF46506A : 0xFF202430);
         String shown = editing ? text + (System.currentTimeMillis() % 1000 < 500 ? "_" : "") : value;
+        // long text shows its end, where the typing happens
+        while (shown.length() > 1 && c.textWidth(shown) > w - 5) shown = shown.substring(1);
         c.text(shown, x + 3, y + 3, 0xFFFFFFFF);
     }
 
     void typed(char ch) {
-        if (key == null || "0123456789abcdefABCDEF.,-#".indexOf(ch) < 0) return;
+        if (key == null || (free ? ch < 32 || ch == 127 : "0123456789abcdefABCDEF.,-#".indexOf(ch) < 0)) return;
         if (fresh) text = "";
         fresh = false;
-        if (text.length() < 9) text += ch;
+        if (text.length() < (free ? 200 : 9)) text += ch;
     }
 
     /** GLFW key codes: Enter keeps the value, Escape drops it. */

@@ -2,14 +2,16 @@ package org.pioneers.utility.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /** The settings menu: pages on the left, the annotated fields of that page on the right. */
 public final class MenuView extends UiView {
-    private record Page(String name, Object section) {
+    private record Page(String name, Function<Config.Data, Object> section) {
     }
 
-    private static final int SIDE = 92, TOP = 26;
+    private static final int SIDE = 92, TOP = 26, LINE = 13;
     private static int page;
+    private static int pageScroll;
     private final Game game;
     private final List<Page> pages = new ArrayList<>();
     private final OptionList list = new OptionList();
@@ -17,46 +19,91 @@ public final class MenuView extends UiView {
 
     public MenuView(Game game) {
         this.game = game;
-        Config.Data d = Config.data;
-        add("Reach", d.reach);
-        add("View & items", d.view);
-        add("Crosshair", d.crosshair);
-        add("Inventory HUD", d.inventory);
-        add("Armour HUD", d.armour);
-        add("Potion HUD", d.potions);
-        add("Warnings", d.warnings);
-        add("Input visualizer", d.inputs);
-        add("Velocity FX", d.velocity);
-        add("Hit FX", d.hits);
-        add("Totem chams", d.chams);
-        add("Shield image", d.banner);
-        add("Optimizers", d.optimizers);
-        add("Fixes", d.fixes);
-        add("Replacements", d.replacements);
+        add("Reach", d -> d.reach);
+        add("View & items", d -> d.view);
+        add("Crosshair", d -> d.crosshair);
+        add("Inventory HUD", d -> d.inventory);
+        add("Armour HUD", d -> d.armour);
+        add("Potion HUD", d -> d.potions);
+        add("Warnings", d -> d.warnings);
+        add("Input visualizer", d -> d.inputs);
+        add("Velocity FX", d -> d.velocity);
+        add("Hit FX", d -> d.hits);
+        add("Totem chams", d -> d.chams);
+        add("Shield image", d -> d.banner);
+        add("Menu background", d -> d.background);
+        add("HUD pictures", d -> null);
+        add("Sound muffler", d -> d.sounds);
+        add("Player sync", d -> d.sync);
+        add("Presets", d -> null);
+        add("Optimizers", d -> d.optimizers);
+        add("Fixes", d -> d.fixes);
+        add("Replacements", d -> d.replacements);
         bind();
     }
 
-    private void add(String name, Object section) {
+    private void add(String name, Function<Config.Data, Object> section) {
         pages.add(new Page(name, section));
     }
 
     public void show(int index) {
+        list.commit();
         page = Math.floorMod(index, pages.size());
         bind();
     }
 
+    /** (re)reads the page's settings; also picks up settings that a preset replaced */
     private void bind() {
         List<OptionList.Action> actions = new ArrayList<>();
         switch (pages.get(page).name) {
-            case "View & items" -> actions.add(new OptionList.Action("Edit item sizes...", game::openItemSizes));
+            case "View & items" -> actions.add(new OptionList.Action("Edit item sizes...",
+                    () -> game.open(new ItemSizeView(game))));
+            case "Crosshair" -> actions.add(new OptionList.Action(
+                    Config.data.crosshair.imageFile.isEmpty() ? "Choose a crosshair image..."
+                            : "Crosshair image: " + Config.data.crosshair.imageFile,
+                    () -> game.open(new FilesView(game, "Crosshair image", "crosshairs", false,
+                            () -> Config.data.crosshair.imageFile, name -> {
+                                Config.data.crosshair.imageFile = name;
+                                Config.data.crosshair.image = true;
+                                Config.data.crosshair.enabled = true;
+                            }))));
             case "Velocity FX" -> actions.add(new OptionList.Action("Particle effects...",
-                    () -> game.openParticles(Config.Trigger.VELOCITY)));
+                    () -> game.open(new ParticleView(game, Config.Trigger.VELOCITY))));
             case "Hit FX" -> actions.add(new OptionList.Action("Particle effects...",
-                    () -> game.openParticles(Config.Trigger.HIT)));
+                    () -> game.open(new ParticleView(game, Config.Trigger.HIT))));
             case "Shield image" -> {
-                actions.add(new OptionList.Action("Choose and crop image...", game::openCrop));
+                actions.add(new OptionList.Action("Choose and crop image...", () -> game.open(new CropView(game))));
                 actions.add(new OptionList.Action("Open banner folder", () -> game.openFolder(Config.dir.resolve("banners"))));
             }
+            case "Menu background" -> {
+                actions.add(new OptionList.Action("Picture or GIF: " + named(Config.data.background.file),
+                        () -> game.open(new FilesView(game, "Background picture", "backgrounds", false,
+                                () -> Config.data.background.file, name -> {
+                                    Config.data.background.file = name;
+                                    Config.data.background.mode = Config.BackgroundMode.IMAGE;
+                                }))));
+                actions.add(new OptionList.Action("Panorama: " + named(Config.data.background.panorama),
+                        () -> game.open(new FilesView(game, "Panorama", "panoramas", true,
+                                () -> Config.data.background.panorama, name -> {
+                                    Config.data.background.panorama = name;
+                                    Config.data.background.mode = Config.BackgroundMode.PANORAMA;
+                                    game.rebuildReplacements();
+                                }))));
+                actions.add(new OptionList.Action("Apply panorama change", game::rebuildReplacements));
+            }
+            case "HUD pictures" -> actions.add(new OptionList.Action("Add and edit pictures...",
+                    () -> game.open(new ImagesView(game))));
+            case "Sound muffler" -> actions.add(new OptionList.Action("Choose sounds...",
+                    () -> game.open(new SoundView(game))));
+            case "Player sync" -> {
+                actions.add(new OptionList.Action("Publish my cosmetics", () -> Sync.publish(game, false)));
+                actions.add(new OptionList.Action("Remove my published data", () -> Sync.publish(game, true)));
+                actions.add(new OptionList.Action("Hide or show players...", () -> game.open(new PlayersView(game))));
+                if (!Sync.status().isEmpty()) actions.add(new OptionList.Action(Sync.status(), () -> {
+                }));
+            }
+            case "Presets" -> actions.add(new OptionList.Action("Save or load presets...",
+                    () -> game.open(new PresetView(game))));
             case "Replacements" -> {
                 actions.add(new OptionList.Action("Open replace folder", () -> game.openFolder(Config.dir.resolve("replace"))));
                 actions.add(new OptionList.Action("Rebuild pack now", game::rebuildReplacements));
@@ -64,27 +111,38 @@ public final class MenuView extends UiView {
             default -> {
             }
         }
-        list.bind(pages.get(page).section, name -> false, actions);
+        list.bind(pages.get(page).section.apply(Config.data), name -> false, actions);
     }
 
-    private float pageHeight() {
-        return Math.min(15, (height - TOP - 22) / pages.size());
+    private static String named(String file) {
+        return file.isEmpty() ? "choose..." : file;
+    }
+
+    private int shownPages() {
+        return Math.max(1, (int) ((height - TOP - 18) / LINE));
     }
 
     @Override
     public void render(Canvas c, int mx, int my) {
+        bind();
         float width = Math.min(c.width() - 12, 440);
         left = (c.width() - width) / 2;
         height = c.height() - 12;
         c.fill(left - 4, 4, left + width + 4, 4 + height + 4, 0xD0101218);
         c.text("Pioneers Utility", left + 2, 11, 0xFFFFD45A);
 
-        float pageH = pageHeight();
-        for (int i = 0; i < pages.size(); i++) {
-            float y = TOP + i * pageH;
-            if (i == page) c.fill(left, y, left + SIDE, y + pageH - 1, 0xFF46506A);
-            else if (inside(mx, my, left, y, SIDE, pageH)) c.fill(left, y, left + SIDE, y + pageH - 1, 0x60FFFFFF);
-            c.text(pages.get(i).name, left + 4, y + (pageH - 9) / 2 + 1, 0xFFFFFFFF);
+        pageScroll = Math.max(0, Math.min(pageScroll, pages.size() - shownPages()));
+        for (int i = 0; i < shownPages() && i + pageScroll < pages.size(); i++) {
+            int at = i + pageScroll;
+            float y = TOP + i * LINE;
+            if (at == page) c.fill(left, y, left + SIDE, y + LINE - 1, 0xFF46506A);
+            else if (inside(mx, my, left, y, SIDE, LINE)) c.fill(left, y, left + SIDE, y + LINE - 1, 0x60FFFFFF);
+            c.text(pages.get(at).name, left + 4, y + 3, 0xFFFFFFFF);
+        }
+        // arrows show that the list of pages goes on
+        if (pageScroll > 0) c.text("^", left + SIDE - 8, TOP + 3, 0xFFFFD45A);
+        if (pageScroll + shownPages() < pages.size()) {
+            c.text("v", left + SIDE - 8, TOP + (shownPages() - 1) * LINE + 3, 0xFFFFD45A);
         }
         button(c, left, height - 14, SIDE, 16, "Edit HUD layout", mx, my);
         list.render(c, left + SIDE + 6, TOP, width - SIDE - 6, height + 4, mx, my);
@@ -92,14 +150,13 @@ public final class MenuView extends UiView {
 
     @Override
     public boolean click(double mx, double my, int button) {
-        float pageH = pageHeight();
-        if (inside(mx, my, left, TOP, SIDE, pageH * pages.size())) {
-            show((int) ((my - TOP) / pageH));
+        if (inside(mx, my, left, TOP, SIDE, LINE * Math.min(shownPages(), pages.size() - pageScroll))) {
+            show((int) ((my - TOP) / LINE) + pageScroll);
             return true;
         }
         if (inside(mx, my, left, height - 14, SIDE, 16)) {
             list.commit();
-            game.editHud();
+            game.open(new HudEditorView());
             return true;
         }
         return list.click(mx, my, button);
@@ -117,7 +174,8 @@ public final class MenuView extends UiView {
 
     @Override
     public void scroll(double x, double y, double amount) {
-        list.scroll(amount);
+        if (x < left + SIDE) pageScroll -= (int) Math.signum(amount);
+        else list.scroll(amount);
     }
 
     @Override

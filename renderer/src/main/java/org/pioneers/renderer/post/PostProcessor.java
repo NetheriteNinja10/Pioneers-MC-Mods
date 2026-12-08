@@ -414,7 +414,10 @@ public final class PostProcessor {
         String path = "assets/" + PioneersRenderer.ID + "/shaders/post/" + name;
         try (InputStream in = PostProcessor.class.getClassLoader().getResourceAsStream(path)) {
             if (in == null) throw new IOException("missing " + path);
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            // shared code: a line of its own reading #include "name"
+            return java.util.regex.Pattern.compile("(?m)^#include \"([\\w.]+)\"\\s*$").matcher(text)
+                    .replaceAll(m -> java.util.regex.Matcher.quoteReplacement(source(m.group(1))));
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

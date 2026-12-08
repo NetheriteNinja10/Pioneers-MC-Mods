@@ -20,6 +20,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.core.particles.ParticleOptions;
+import org.pioneers.utility.core.Config;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** All of these run at TAIL: HEAD would still be on the network thread. Packets are only observed. */
@@ -35,6 +39,15 @@ abstract class ClientPacketListenerMixin {
         byte id = packet.getEventId();
         if (id == 35) {
             Ghosts.totemPopped(player);
+        }
+    }
+
+    /** your own totem's burst of particles, which fills the view, goes with its animation */
+    @Redirect(method = "handleEntityEvent", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/particle/ParticleEngine;createTrackingEmitter(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/particles/ParticleOptions;I)V"))
+    private void pioneers$totemBurst(ParticleEngine engine, Entity entity, ParticleOptions particle, int ticks) {
+        if (Config.data.view.totemAnimation || entity != Minecraft.getInstance().player) {
+            engine.createTrackingEmitter(entity, particle, ticks);
         }
     }
 

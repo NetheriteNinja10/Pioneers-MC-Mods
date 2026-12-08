@@ -1,0 +1,27 @@
+# Menu backgrounds: an animated GIF and a six-face panorama
+wait 20
+set background.mode IMAGE
+set background.file blink.gif
+screen title
+wait 30
+shot bg_gif_a
+wait 8
+shot bg_gif_b
+set background.mode PANORAMA
+set background.panorama test
+screen menu 12
+wait 5
+click 261 125
+wait 200
+screen title
+wait 40
+shot bg_panorama
+set background.mode VANILLA
+screen menu 12
+wait 5
+click 261 125
+wait 200
+screen title
+wait 40
+shot bg_vanilla_again
+quit

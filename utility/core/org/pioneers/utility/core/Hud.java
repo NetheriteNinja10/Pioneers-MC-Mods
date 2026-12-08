@@ -2,8 +2,10 @@ package org.pioneers.utility.core;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** All HUD elements of the mod. Each one is placed by a screen fraction and can be dragged in HudEditorView. */
 public final class Hud {
@@ -33,26 +35,39 @@ public final class Hud {
     private static Game game;
     private static double reach = -1;
     private static long reachTime;
-    private static String warned = "";
+    private static Set<String> warned = new HashSet<>();
 
     private Hud() {
     }
 
     public static void init(Game host) {
         game = host;
+        ImageStore.init(host);
+        Muffler.init(host);
         ELEMENTS.clear();
         ELEMENTS.add(new Element("reach", "Reach", 0.5f, 0.62f, Hud::reach));
         ELEMENTS.add(new Element("inventory", "Inventory", 0.99f, 0.99f, Hud::inventory));
         ELEMENTS.add(new Element("armour", "Armour", 0.01f, 0.7f, Hud::armour));
         ELEMENTS.add(new Element("potions", "Potions", 0.99f, 0.02f, Hud::potions));
-        ELEMENTS.add(new Element("warnings", "Warnings", 0.5f, 0.28f, Hud::warnings));
+        ELEMENTS.add(new Element("warn_healing", "Healing warning", 0.5f, 0.22f, (c, p) -> warnings(c, p, Kind.HEALING)));
+        ELEMENTS.add(new Element("warn_potions", "Potion warning", 0.5f, 0.28f, (c, p) -> warnings(c, p, Kind.POTIONS)));
+        ELEMENTS.add(new Element("warn_apples", "Golden apple warning", 0.5f, 0.34f, (c, p) -> warnings(c, p, Kind.APPLES)));
+        ELEMENTS.add(new Element("warn_armour", "Armour warning", 0.5f, 0.72f, (c, p) -> warnings(c, p, Kind.ARMOUR)));
         ELEMENTS.add(new Element("cooldown", "Attack cooldown", 0.5f, 0.54f, Hud::cooldown));
         ELEMENTS.add(new Element("inputs", "Input timeline", 0.01f, 0.02f, InputTimeline::draw));
         ELEMENTS.add(new Element("flushed", "Handled inputs", 0.99f, 0.45f, InputTimeline::drawFlushed));
     }
 
+    /** the fixed elements, then one for each of the user's pictures */
     static List<Element> elements() {
-        return ELEMENTS;
+        if (Config.data.images.isEmpty()) return ELEMENTS;
+        List<Element> all = new ArrayList<>(ELEMENTS);
+        int n = 0;
+        for (Config.HudImage image : Config.data.images) {
+            // down the right edge, clear of the warnings and the other displays
+            all.add(new Element("image_" + image.id, image.file, 0.99f, 0.25f + 0.2f * (n++ % 4), (c, p) -> picture(c, p, image)));
+        }
+        return all;
     }
 
     public static void hit(double distance) {
@@ -66,7 +81,7 @@ public final class Hud {
 
     /** Draws every element where it was placed. */
     public static void render(Canvas c, boolean screenOpen) {
-        for (Element e : ELEMENTS) {
+        for (Element e : elements()) {
             if (screenOpen && e.id.equals("inventory") && Config.data.inventory.hideInScreens) continue;
             draw(c, e, false);
         }
@@ -96,6 +111,10 @@ public final class Hud {
             return real.width();
         }
 
+        public float pixel() {
+            return real.pixel();
+        }
+
         public int height() {
             return real.height();
         }
@@ -116,7 +135,8 @@ public final class Hud {
         public void effectIcon(Object effect, float x, float y, float size) {
         }
 
-        public void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1) {
+        public void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1,
+                int argb) {
         }
 
         public void push(float x, float y, float scale) {
@@ -263,25 +283,41 @@ public final class Hud {
             List<String> active = game.effects().stream().map(e -> e.name() + e.amplifier()).toList();
             LONGEST.keySet().retainAll(active);
         }
-        List<String> lines = warnings();
-        String keys = String.join(",", lines).replaceAll("[0-9.]+%?", "");
-        if (keys.length() > warned.length() && Config.data.warnings.sound) game.playWarning();
-        warned = keys;
+        Set<String> now = new HashSet<>();
+        for (Warning w : warnings()) now.add(w.kind + (w.kind == Kind.ARMOUR ? w.item.id() : ""));
+        // a sound only for something that was not already being warned about
+        if (!warned.containsAll(now) && Config.data.warnings.sound) game.playWarning();
+        warned = now;
     }
 
-    private static List<String> warnings() {
+    private enum Kind { HEALING, POTIONS, APPLES, ARMOUR }
+
+    private record Warning(Kind kind, String text, Game.Stack item) {
+    }
+
+    private static Warning armourWarning(Game.Stack s, int percent) {
         Config.Warnings cfg = Config.data.warnings;
-        List<String> out = new ArrayList<>();
+        String text = cfg.armourName ? s.name() + " durability " + percent + "%"
+                : cfg.armourItem ? percent + "%" : "Armour durability " + percent + "%";
+        return new Warning(Kind.ARMOUR, text, cfg.armourItem ? s : Game.Stack.EMPTY);
+    }
+
+    private static List<Warning> warnings() {
+        Config.Warnings cfg = Config.data.warnings;
+        List<Warning> out = new ArrayList<>();
         if (cfg.healing) {
             float health = game.health();
             if (health > 0 && health <= cfg.hearts * 2) {
-                out.add("Heal! " + String.format("%.1f", health / 2) + " hearts left");
+                out.add(new Warning(Kind.HEALING, "Heal! " + String.format("%.1f", health / 2) + " hearts left", Game.Stack.EMPTY));
             }
         }
         // health is 0 in creative and spectator, where nothing needs healing
         if (cfg.potions && game.health() > 0) {
             int potions = game.healingPotions();
-            if (potions <= cfg.potionThreshold) out.add(potions == 0 ? "Out of healing potions!" : "Healing potions low: " + potions);
+            if (potions <= cfg.potionThreshold) {
+                out.add(new Warning(Kind.POTIONS, potions == 0 ? "Out of healing potions!" : "Healing potions low: " + potions,
+                        Game.Stack.EMPTY));
+            }
         }
         if (cfg.apples) {
             int apples = 0;
@@ -289,35 +325,65 @@ public final class Hud {
                 if (s.id().equals("minecraft:golden_apple")
                         || cfg.enchantedApples && s.id().equals("minecraft:enchanted_golden_apple")) apples += s.count();
             }
-            if (apples <= cfg.appleThreshold) out.add(apples == 0 ? "Out of golden apples!" : "Golden apples low: " + apples);
+            if (apples <= cfg.appleThreshold) {
+                out.add(new Warning(Kind.APPLES, apples == 0 ? "Out of golden apples!" : "Golden apples low: " + apples,
+                        Game.Stack.EMPTY));
+            }
         }
         if (cfg.armour) {
             for (Game.Stack s : game.armour()) {
                 if (s.empty() || s.maxDamage() <= 0) continue;
                 int percent = 100 * (s.maxDamage() - s.damage()) / s.maxDamage();
-                if (percent <= cfg.armourPercent) out.add(s.name() + " durability " + percent + "%");
+                if (percent <= cfg.armourPercent) out.add(armourWarning(s, percent));
             }
         }
         return out;
     }
 
-    private static Size warnings(Canvas c, boolean preview) {
-        List<String> lines = warnings();
-        if (preview && lines.isEmpty()) lines = List.of("Golden apples low: 3");
+    private static Warning sample(Kind kind) {
+        return switch (kind) {
+            case HEALING -> new Warning(kind, "Heal! 3.0 hearts left", Game.Stack.EMPTY);
+            case POTIONS -> new Warning(kind, "Healing potions low: 1", Game.Stack.EMPTY);
+            case APPLES -> new Warning(kind, "Golden apples low: 3", Game.Stack.EMPTY);
+            case ARMOUR -> armourWarning(game.stackOf("minecraft:diamond_chestplate"), 12);
+        };
+    }
+
+    private static Size warnings(Canvas c, boolean preview, Kind kind) {
+        List<Warning> lines = new ArrayList<>(warnings());
+        lines.removeIf(w -> w.kind != kind);
+        if (preview && lines.isEmpty()) lines.add(sample(kind));
         if (lines.isEmpty()) return Size.NONE;
         Config.Warnings cfg = Config.data.warnings;
         int colour = cfg.colour;
         if (cfg.pulse && System.currentTimeMillis() % 1000 > 500) colour = colour & 0xFFFFFF | 0xB0000000;
         float width = 0;
-        for (String line : lines) width = Math.max(width, c.textWidth(line) * 1.5f);
+        for (Warning w : lines) width = Math.max(width, c.textWidth(w.text) * 1.5f + (w.item.empty() ? 0 : 19));
         float y = 0;
-        for (String line : lines) {
-            c.push((width - c.textWidth(line) * 1.5f) / 2, y, 1.5f);
-            c.text(line, 0, 0, colour);
+        for (Warning w : lines) {
+            float icon = w.item.empty() ? 0 : 19, row = w.item.empty() ? 15 : 18;
+            float x = (width - c.textWidth(w.text) * 1.5f - icon) / 2;
+            if (icon > 0) c.item(w.item.handle(), x, y, false);
+            c.push(x + icon, y + (icon > 0 ? 2.5f : 0), 1.5f);
+            c.text(w.text, 0, 0, colour);
             c.pop();
-            y += 15;
+            y += row;
         }
         return new Size(width, y);
+    }
+
+    private static Size picture(Canvas c, boolean preview, Config.HudImage image) {
+        if (!preview && !image.enabled) return Size.NONE;
+        ImageStore.Loaded loaded = ImageStore.get("images", image.file, 512);
+        if (loaded == null) {
+            if (!preview) return Size.NONE;
+            c.text("missing: " + image.file, 0, 0, 0xFFFF6060);
+            return new Size(c.textWidth("missing: " + image.file), 9);
+        }
+        float w = image.width, h = w * loaded.aspect();
+        int alpha = Math.round(Math.clamp(image.opacity, 0, 1) * 255);
+        c.image(loaded.frame(image.animate), 0, 0, w, h, 0, 0, 1, 1, alpha << 24 | 0xFFFFFF);
+        return new Size(w, h);
     }
 
     private static Size cooldown(Canvas c, boolean preview) {
@@ -351,13 +417,62 @@ public final class Hud {
         }
     }
 
+    /** Draws the user's menu background over the whole screen; false when there is none to draw. */
+    public static boolean background(Canvas c) {
+        Config.Background cfg = Config.data.background;
+        if (cfg.mode != Config.BackgroundMode.IMAGE) return false;
+        ImageStore.Loaded picture = ImageStore.get("backgrounds", cfg.file, 2048);
+        if (picture == null) return false;
+        // cover the screen, cutting off whatever sticks out
+        float scale = Math.max(c.width() / (float) picture.animation().width(), c.height() / (float) picture.animation().height());
+        float w = picture.animation().width() * scale, h = picture.animation().height() * scale;
+        c.fill(0, 0, c.width(), c.height(), 0xFF000000); // behind any see-through parts
+        c.image(picture.frame(cfg.animate), (c.width() - w) / 2, (c.height() - h) / 2, w, h, 0, 0, 1, 1);
+        c.fill(0, 0, c.width(), c.height(), shade(cfg.dim));
+        return true;
+    }
+
+    private static float snap(float v, float pixel) {
+        return Math.round(v / pixel) * pixel;
+    }
+
     /** The custom crosshair stays on the screen centre, which is where the game aims. */
     public static void crosshair(Canvas c) {
         Config.Crosshair cfg = Config.data.crosshair;
         boolean reachable = cfg.interact && game.entityInReach();
         int colour = reachable && cfg.interactStyle == Config.InteractStyle.RECOLOUR ? cfg.interactColour : cfg.colour;
-        float cx = c.width() / 2f, cy = c.height() / 2f;
-        float t = cfg.thickness, h = t / 2f, gap = cfg.gap, len = cfg.length;
+        // whole screen pixels, so thin lines stay sharp and both arms are the same width
+        float p = c.pixel();
+        float t = Math.max(p, snap(cfg.thickness, p)), h = t / 2f, gap = snap(cfg.gap, p), len = snap(cfg.length, p);
+        float odd = Math.round(t / p) % 2 == 1 ? p / 2 : 0;
+        float cx = (float) Math.floor(c.width() / 2f / p) * p + odd, cy = (float) Math.floor(c.height() / 2f / p) * p + odd;
+        float extent = gap + len;
+        ImageStore.Loaded picture = cfg.image ? ImageStore.get("crosshairs", cfg.imageFile, 512) : null;
+        if (picture != null) {
+            float scale = cfg.imageSize / Math.max(picture.animation().width(), picture.animation().height());
+            float w = picture.animation().width() * scale, ph = picture.animation().height() * scale;
+            c.image(picture.frame(true), snap(c.width() / 2f - w / 2, p), snap(c.height() / 2f - ph / 2, p), w, ph, 0, 0, 1, 1,
+                    reachable && cfg.interactStyle == Config.InteractStyle.RECOLOUR ? cfg.interactColour
+                            : cfg.imageTint ? cfg.colour : 0xFFFFFFFF);
+            extent = cfg.imageSize / 2;
+        } else {
+            shape(c, cfg, cx, cy, t, gap, len, colour);
+        }
+        if (reachable && cfg.interactStyle == Config.InteractStyle.BRACKETS) {
+            float r = extent + 3;
+            for (int side = -1; side <= 1; side += 2) {
+                float outer = cx + side * r, inner = cx + side * (r - 2);
+                c.fill(outer - 0.5f, cy - 4, outer + 0.5f, cy + 4, cfg.interactColour);
+                c.fill(Math.min(outer, inner), cy - 4, Math.max(outer, inner), cy - 3, cfg.interactColour);
+                c.fill(Math.min(outer, inner), cy + 3, Math.max(outer, inner), cy + 4, cfg.interactColour);
+            }
+        } else if (reachable && cfg.interactStyle == Config.InteractStyle.DOT_BELOW) {
+            c.fill(cx - 1.5f, cy + extent + 3, cx + 1.5f, cy + extent + 6, cfg.interactColour);
+        }
+    }
+
+    private static void shape(Canvas c, Config.Crosshair cfg, float cx, float cy, float t, float gap, float len, int colour) {
+        float h = t / 2f;
         List<float[]> rects = new ArrayList<>();
         switch (cfg.shape) {
             case CROSS, T_SHAPE -> {
@@ -391,19 +506,10 @@ public final class Hud {
         }
         if (cfg.dot && cfg.shape != Config.CrosshairShape.DOT) rects.add(new float[] {cx - h, cy - h, t, t});
         if (cfg.outline) {
-            for (float[] r : rects) c.fill(r[0] - 0.5f, r[1] - 0.5f, r[0] + r[2] + 0.5f, r[1] + r[3] + 0.5f, 0xA0000000);
+            // no wider than the line it surrounds
+            float o = Math.max(c.pixel(), snap(Math.min(0.5f, t), c.pixel()));
+            for (float[] r : rects) c.fill(r[0] - o, r[1] - o, r[0] + r[2] + o, r[1] + r[3] + o, 0xA0000000);
         }
         for (float[] r : rects) c.fill(r[0], r[1], r[0] + r[2], r[1] + r[3], colour);
-        if (reachable && cfg.interactStyle == Config.InteractStyle.BRACKETS) {
-            float r = gap + len + 3;
-            for (int side = -1; side <= 1; side += 2) {
-                float outer = cx + side * r, inner = cx + side * (r - 2);
-                c.fill(outer - 0.5f, cy - 4, outer + 0.5f, cy + 4, cfg.interactColour);
-                c.fill(Math.min(outer, inner), cy - 4, Math.max(outer, inner), cy - 3, cfg.interactColour);
-                c.fill(Math.min(outer, inner), cy + 3, Math.max(outer, inner), cy + 4, cfg.interactColour);
-            }
-        } else if (reachable && cfg.interactStyle == Config.InteractStyle.DOT_BELOW) {
-            c.fill(cx - 1.5f, cy + gap + len + 3, cx + 1.5f, cy + gap + len + 6, cfg.interactColour);
-        }
     }
 }

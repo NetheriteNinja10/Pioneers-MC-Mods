@@ -26,6 +26,10 @@ public final class RenderSettingsScreen extends Screen {
         page = 1;
     }
 
+    public void showSkyPage() {
+        page = 2;
+    }
+
     private static Component label(String name, boolean on) {
         return Component.literal(name + ": " + (on ? "On" : "Off"));
     }
@@ -96,7 +100,7 @@ public final class RenderSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
                 .bounds(width / 2 - 154, rowY(row), 150, rowHeight()).build());
         addRenderableWidget(Button.builder(Component.literal(page == 0 ? "More settings..." : "Back"), button -> {
-            page = 1 - page;
+            page = page == 0 ? 1 : page - 1;
             rebuildWidgets();
         }).bounds(width / 2 - 154 + 158, rowY(row), 150, rowHeight()).build());
     }
@@ -118,8 +122,19 @@ public final class RenderSettingsScreen extends Screen {
         slider(1, 6, "Vignette", 1f, () -> d.vignette, v -> d.vignette = v);
         intSlider(0, 7, "Shadow distance", 16, 128, " blocks", () -> d.shadowDistance, v -> d.shadowDistance = v);
         slider(1, 7, "God rays", 1f, () -> d.godRayStrength, v -> d.godRayStrength = v);
-        toggle(0, 8, "End sky and light", () -> d.endAtmosphere, v -> d.endAtmosphere = v);
+        addRenderableWidget(Button.builder(Component.literal("Sky and the End..."), button -> {
+            page = 2;
+            rebuildWidgets();
+        }).bounds(width / 2 - 154, rowY(8), 150, rowHeight()).build());
         footer(9);
+    }
+
+    private void skyPage(RenderConfig.Data d) {
+        toggle(0, 0, "End sky and light", () -> d.endAtmosphere, v -> d.endAtmosphere = v);
+        toggle(1, 0, "Dramatic black hole", () -> d.endDramatic, v -> d.endDramatic = v);
+        toggle(0, 1, "End portal effect", () -> d.endPortalEffect, v -> d.endPortalEffect = v);
+        toggle(1, 1, "Night sky extras", () -> d.nightSky, v -> d.nightSky = v);
+        footer(3);
     }
 
     @Override
@@ -127,6 +142,10 @@ public final class RenderSettingsScreen extends Screen {
         RenderConfig.Data d = RenderConfig.settings;
         if (page == 1) {
             morePage(d);
+            return;
+        }
+        if (page == 2) {
+            skyPage(d);
             return;
         }
         addRenderableWidget(Button.builder(Component.literal("Preset: " + d.preset), button -> {

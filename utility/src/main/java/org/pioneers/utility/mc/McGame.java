@@ -13,7 +13,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.alchemy.PotionContents;
 import org.pioneers.utility.core.Config;
 import org.pioneers.utility.core.ParticleFx;
-import org.pioneers.utility.core.ParticleView;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,10 +33,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.HitResult;
-import org.pioneers.utility.core.CropView;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.sounds.SoundEvent;
 import org.pioneers.utility.core.Game;
-import org.pioneers.utility.core.HudEditorView;
-import org.pioneers.utility.core.ItemSizeView;
 import org.pioneers.utility.core.UiView;
 
 public final class McGame implements Game {
@@ -161,24 +160,97 @@ public final class McGame implements Game {
         Utility.rebuildReplacements();
     }
 
-    private static void open(UiView view) {
+    @Override
+    public void open(UiView view) {
         Minecraft mc = Minecraft.getInstance();
         mc.setScreen(new ViewScreen(view, mc.screen));
     }
 
     @Override
-    public void editHud() {
-        open(new HudEditorView());
+    public void back() {
+        if (Minecraft.getInstance().screen instanceof ViewScreen screen) screen.onClose();
     }
 
     @Override
-    public void openItemSizes() {
-        open(new ItemSizeView(this));
+    public String texture(String name, int width, int height, int[] argb) {
+        NativeImage image = new NativeImage(width, height, false);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int c = argb[y * width + x];
+                // NativeImage wants the bytes in the other order
+                image.setPixelRGBA(x, y, c & 0xFF00FF00 | (c & 0xFF) << 16 | c >> 16 & 0xFF);
+            }
+        }
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Utility.ID, name);
+        Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(image));
+        return id.toString();
     }
 
     @Override
-    public void openCrop() {
-        open(new CropView(this));
+    public void dropTexture(String texture) {
+        Minecraft.getInstance().getTextureManager().release(ResourceLocation.parse(texture));
+    }
+
+    @Override
+    public String resourceText(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        if (key == null) return null;
+        var found = Minecraft.getInstance().getResourceManager().getResource(key);
+        if (found.isEmpty()) return null;
+        try (java.io.BufferedReader in = found.get().openAsReader()) {
+            return in.lines().collect(Collectors.joining("\n"));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    @Override
+    public Set<String> soundIds() {
+        return Minecraft.getInstance().getSoundManager().getAvailableSounds().stream().map(ResourceLocation::toString)
+                .collect(Collectors.toSet());
+    }
+
+    @Override
+    public void playSound(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        if (key == null) return;
+        Minecraft.getInstance().getSoundManager()
+                .play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(key), 1, 1));
+    }
+
+    @Override
+    public Where where() {
+        LocalPlayer p = player();
+        return p == null ? null : new Where(p.getX(), p.getY(), p.getZ(), p.level().dimension().location().toString());
+    }
+
+    @Override
+    public String playerName() {
+        return Minecraft.getInstance().getUser().getName();
+    }
+
+    @Override
+    public String joinSession(String serverId) {
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            mc.getMinecraftSessionService().joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), serverId);
+            return null;
+        } catch (com.mojang.authlib.exceptions.AuthenticationException e) {
+            return "Mojang did not accept this account. Publishing needs a signed-in Minecraft account.";
+        }
+    }
+
+    @Override
+    public List<Other> players() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return List.of();
+        return mc.level.players().stream().filter(p -> p != mc.player)
+                .map(p -> new Other(p.getUUID().toString(), p.getGameProfile().getName())).toList();
+    }
+
+    @Override
+    public void runOnMain(Runnable task) {
+        Minecraft.getInstance().execute(task);
     }
 
     @Override
@@ -252,11 +324,6 @@ public final class McGame implements Game {
         ClientLevel level = Minecraft.getInstance().level;
         ParticleOptions options = options(id, argb, argb2, size);
         if (level != null && options != null) level.addParticle(options, x, y, z, vx, vy, vz);
-    }
-
-    @Override
-    public void openParticles(Config.Trigger trigger) {
-        open(new ParticleView(this, trigger));
     }
 
     @Override

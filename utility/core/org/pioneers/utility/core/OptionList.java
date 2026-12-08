@@ -103,6 +103,8 @@ final class OptionList {
             c.text(on ? "ON" : "OFF", cx + 90 - c.textWidth(on ? "ON" : "OFF") / 2f, y + 5, 0xFFFFFFFF);
         } else if (value instanceof Enum<?> e) {
             UiView.button(c, cx, y + 2, ctlW, 13, e.name().replace('_', ' '), mx, my);
+        } else if (value instanceof String text) {
+            entry.draw(c, row.field, text.isEmpty() ? "(click to type)" : text, cx - 40, y + 2, ctlW + 40);
         } else if (value instanceof Number n) {
             if (row.opt.colour()) {
                 int argb = (Integer) value;
@@ -175,6 +177,8 @@ final class OptionList {
         } else if (value instanceof Enum<?> e) {
             Object[] all = e.getDeclaringClass().getEnumConstants();
             set(row, all[Math.floorMod(e.ordinal() + (button == 1 ? -1 : 1), all.length)]);
+        } else if (value instanceof String text) {
+            if (mx >= controls() - 40) entry.startText(row.field, text, typed -> set(row, typed.trim()));
         } else if (mx >= controls() + (row.opt.colour() ? 0 : 110 - SLIDER)) {
             dragging = row;
             channel = Math.max(0, Math.min(3, (int) ((mx - controls()) / (94f / 4))));
@@ -185,7 +189,10 @@ final class OptionList {
                     Integer colour = Entry.colour(text, (Integer) get(row));
                     if (colour != null) set(row, colour);
                 } else {
-                    Float v = Entry.number(text, row.opt.min(), row.opt.max());
+                    // typing may go past the slider; only below a positive minimum is not meaningful
+                    float low = row.opt.min() < 0 ? -1_000_000 : row.opt.min();
+                    float high = row.opt.hard() > 0 ? row.opt.hard() : 1_000_000;
+                    Float v = Entry.number(text, low, high);
                     if (v != null) setNumber(row, v);
                 }
             });

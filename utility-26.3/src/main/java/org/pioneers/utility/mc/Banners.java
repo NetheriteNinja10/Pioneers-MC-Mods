@@ -24,6 +24,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.pioneers.utility.core.Config;
 import org.pioneers.utility.core.Images;
+import org.pioneers.utility.core.Sync;
 
 /** The banner area of a shield: full-detail patterns (the banner fix) and the player's own image. */
 public final class Banners {
@@ -80,11 +81,17 @@ public final class Banners {
         boolean patterned = !layers.layers().isEmpty() || base != null;
         boolean self = Holder.entity == null || Holder.entity == Minecraft.getInstance().player;
         Config.Banner custom = Config.data.banner;
+        // another player's own shared image comes before what we would draw on their shield
+        String theirs = !self && Holder.entity instanceof net.minecraft.world.entity.player.Player player
+                ? Sync.shield(player.getUUID().toString()) : null;
         boolean image = custom.enabled && !FRAMES.isEmpty() && custom.who.allows(self);
         boolean fix = Config.data.fixes.shieldBanner && patterned;
-        if (!image && !fix) return;
+        if (theirs == null && !image && !fix) return;
         pose.pushPose();
-        if (image) {
+        if (theirs != null) {
+            collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucent(Identifier.parse(theirs)),
+                    (at, out) -> quad(at, out, -2.02f, 0, 0, 1, 1, -1, light, overlay));
+        } else if (image) {
             int frame = custom.animate ? animation.frameAt(System.currentTimeMillis()) : 0;
             float x = custom.x, y = custom.y, x2 = custom.x + custom.w, y2 = custom.y + custom.h;
             collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucent(Identifier.parse(FRAMES.get(frame))),

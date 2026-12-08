@@ -56,6 +56,7 @@ public final class SkyState {
         if (end) {
             sunHeight = 0;
             strength = 1;
+            EndSky.update();
             for (int i = 0; i < 3; i++) {
                 TINT[i] = END_AMBIENT[i];
                 LIGHT_DIRECTION[i] = EndSky.STAR[i];

@@ -31,6 +31,9 @@ public abstract class ProgramMixin {
             target = "Lorg/apache/commons/io/IOUtils;toString(Ljava/io/InputStream;Ljava/nio/charset/Charset;)Ljava/lang/String;", remap = false))
     private static String pioneers$patch(InputStream in, Charset charset) throws java.io.IOException {
         String source = IOUtils.toString(in, charset);
-        return pioneers$type == Program.Type.VERTEX && source != null ? CoreShaders.patch(pioneers$name, source) : source;
+        if (source == null) return null;
+        String portal = org.pioneers.renderer.sky.EndPortalShader.source(pioneers$name, pioneers$type == Program.Type.FRAGMENT);
+        if (portal != null) return portal;
+        return pioneers$type == Program.Type.VERTEX ? CoreShaders.patch(pioneers$name, source) : source;
     }
 }

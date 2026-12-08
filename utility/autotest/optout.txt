@@ -17,7 +17,7 @@ wait 40
 hit
 wait 5
 status
-screen menu 12
+screen menu 17
 wait 5
 shot a_optout
 screen close

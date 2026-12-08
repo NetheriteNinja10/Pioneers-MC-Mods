@@ -78,6 +78,12 @@ public final class AutoTest {
             keepScreen = true;
             mc.options.hideGui = false;
             mc.setScreen(new org.pioneers.renderer.gui.RenderSettingsScreen(null));
+        } else if (step.equals("screen settings sky")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            var screen = new org.pioneers.renderer.gui.RenderSettingsScreen(null);
+            screen.showSkyPage();
+            mc.setScreen(screen);
         } else if (step.equals("screen settings more")) {
             keepScreen = true;
             mc.options.hideGui = false;
@@ -122,6 +128,8 @@ public final class AutoTest {
             } catch (ReflectiveOperationException | RuntimeException e) {
                 PioneersRenderer.LOGGER.error("autotest: bad set {}", step, e);
             }
+        } else if (step.startsWith("skytime ")) {
+            org.pioneers.renderer.sky.EndSky.frozen = Double.parseDouble(step.substring(8).strip());
         } else if (step.startsWith("master ")) {
             PioneersRenderer.setEnabled(Boolean.parseBoolean(step.substring(7).strip()));
         } else if (step.startsWith("perf ")) {

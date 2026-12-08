@@ -38,7 +38,13 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(bool("sky_light", "Sky light colour", "Sky light takes the colour of the time of day, weather and dimension.",
                         OptionImpact.LOW, () -> d.skyLight, v -> d.skyLight = v))
                 .addOption(bool("end_atmosphere", "End sky and light", "The End gets its own sky, and a star that lights it and casts shadows.",
-                        OptionImpact.LOW, () -> d.endAtmosphere, v -> d.endAtmosphere = v)));
+                        OptionImpact.LOW, () -> d.endAtmosphere, v -> d.endAtmosphere = v))
+                .addOption(bool("end_dramatic", "Dramatic black hole", "A larger black hole that bends the sky around it and throws out jets.",
+                        OptionImpact.LOW, () -> d.endDramatic, v -> d.endDramatic = v))
+                .addOption(bool("end_portal", "End portal effect", "End portals and gateways become a deep, moving void with rising sparks.",
+                        OptionImpact.LOW, () -> d.endPortalEffect, v -> d.endPortalEffect = v))
+                .addOption(bool("night_sky", "Night sky extras", "More stars, a faint band of them and far-off planets in the overworld at night.",
+                        OptionImpact.LOW, () -> d.nightSky, v -> d.nightSky = v)));
         lighting.addOptionGroup(group()
                 .addOption(bool("shadows", "Sun and moon shadows", "Rays are traced through the loaded blocks towards the sun or moon.",
                         OptionImpact.HIGH, () -> d.shadows, v -> d.shadows = v))

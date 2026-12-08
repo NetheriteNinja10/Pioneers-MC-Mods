@@ -1,9 +1,10 @@
 package org.pioneers.utility.core;
 
-/** Drag HUD elements around; scroll over one to scale it. */
+/** Drag HUD elements around; scroll over one to scale it, or middle click to type its scale. */
 public final class HudEditorView extends UiView {
-    private Hud.Element held;
-    private float grabX, grabY;
+    private final Entry entry = new Entry();
+    private Hud.Element held, boxed;
+    private float grabX, grabY, boxX, boxY;
     private Canvas canvas;
 
     @Override
@@ -14,8 +15,8 @@ public final class HudEditorView extends UiView {
     @Override
     public void render(Canvas c, int mx, int my) {
         canvas = c;
-        String help = "Drag to move, scroll to resize, R resets all, Esc saves";
-        c.text(help, (c.width() - c.textWidth(help)) / 2f, c.height() / 2f - 40, 0xFFFFD45A);
+        String help = "Drag to move, scroll or middle click to resize, R resets all, Esc saves";
+        c.text(help, (c.width() - c.textWidth(help)) / 2f, c.height() * 0.78f, 0xFFFFD45A);
         for (Hud.Element e : Hud.elements()) {
             float[] box = Hud.box(c, e, e.measure(c, true));
             boolean hover = inside(mx, my, box[0], box[1], box[2], box[3]);
@@ -23,6 +24,11 @@ public final class HudEditorView extends UiView {
                     e == held || hover ? 0x6055AAFF : 0x30FFFFFF);
             Hud.draw(c, e, true);
             if (hover) c.text(e.title(), mx + 8, my - 8, 0xFFFFFFFF);
+        }
+        if (entry.active()) {
+            c.fill(boxX - 2, boxY - 13, boxX + 92, boxY + 15, 0xF0101218);
+            c.text("Scale of " + boxed.title(), boxX, boxY - 10, 0xFFFFD45A);
+            entry.draw(c, "scale", "", boxX, boxY, 90);
         }
     }
 
@@ -43,7 +49,20 @@ public final class HudEditorView extends UiView {
 
     @Override
     public boolean click(double x, double y, int button) {
-        held = at(x, y);
+        entry.commit();
+        Hud.Element e = at(x, y);
+        if (button == 2) {
+            if (e == null) return false;
+            boxed = e;
+            boxX = Math.clamp((float) x, 4, canvas.width() - 96);
+            boxY = Math.clamp((float) y, 16, canvas.height() - 18);
+            entry.start("scale", String.format("%.2f", e.place().scale), text -> {
+                Float v = Entry.number(text, 0.1f, 40);
+                if (v != null) e.place().scale = v;
+            });
+            return true;
+        }
+        held = e;
         return held != null;
     }
 
@@ -65,11 +84,31 @@ public final class HudEditorView extends UiView {
     @Override
     public void scroll(double x, double y, double amount) {
         Hud.Element e = at(x, y);
-        if (e != null) e.place().scale = Math.clamp(e.place().scale + (float) amount * 0.1f, 0.5f, 3);
+        if (e == null) return;
+        float now = e.place().scale;
+        // a typed scale past the scrolling range stays until scrolled back towards it
+        e.place().scale = Math.clamp(now + (float) amount * 0.1f, Math.min(now, 0.5f), Math.max(now, 3));
+    }
+
+    @Override
+    public void typed(char ch) {
+        entry.typed(ch);
+    }
+
+    @Override
+    public boolean typing() {
+        return entry.active();
     }
 
     @Override
     public void key(int code) {
-        if (code == 'R') Config.data.hud.clear();
+        if (entry.active()) entry.key(code);
+        else if (code == 'R') Config.data.hud.clear();
+    }
+
+    @Override
+    public void closed() {
+        entry.commit();
+        super.closed();
     }
 }

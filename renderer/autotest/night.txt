@@ -1,0 +1,21 @@
+# The overworld night sky: the far-off planets, and the view with and without the additions
+/gamemode spectator
+/gamerule doMobSpawning false
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/weather clear
+/time set midnight
+/tp @s 0.5 400 0.5 119.4 -11.5
+wait 80
+log hide gui
+shot night_ringed
+/tp @s 0.5 400 0.5 -108.9 -52.7
+wait 20
+shot night_giant
+/tp @s 0.5 400 0.5 0 -45
+wait 20
+shot night_band
+set nightSky false
+wait 10
+shot night_vanilla
+quit

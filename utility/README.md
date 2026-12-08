@@ -57,6 +57,11 @@ and `banner` scripts ran with no crash or mixin error, and the screenshots showe
 crosshair also compared with the renderer absent). The renderer was not tried with 1.21.11 or 26.3.
 The jars have not been run from a launcher instance.
 
+0.3.0 (`autotest/new.txt`): seen in game on all three versions are the HUD pictures (GIF animating), PNG and thin
+crosshair, armour warning with item and name, main-menu button with a picture background and the totem animation toggle.
+On 1.21.1 only: the scale box and a preset round trip (`editor.txt`), GIF and panorama backgrounds (`background.txt`).
+Not verified: muffled sounds by ear or by area, dropping files onto the screens, sync between two real players.
+
 ## What the loosely named features do here
 
 None of them automates anything, and the only packets the mod adds are those of the server opt-out below. The
@@ -85,6 +90,26 @@ optimizers are off by default and the menu says some servers disallow them.
 count, size, repeats, speed threshold and who it shows for. **Try it** plays the chosen effect in front of you.
 They are drawn only for you and change nothing on the server.
 
+## Added in 0.3.0
+
+- **HUD editor**: every element, each warning on its own, drags separately; scroll resizes, **middle click** opens a box
+  to type the scale. The armour warning can show the worn item, its name, both or neither.
+- **Numbers** typed beside a slider may go past its end (never below a minimum above zero).
+- **Crosshair**: thickness down to a quarter of a GUI pixel, or your own PNG.
+- **HUD pictures**: PNG, JPG and GIF files placed and sized like any other element.
+- **Menu background**: a picture, GIF or six-face panorama (`panorama_0.png` to `panorama_5.png`) behind the main menu
+  and the screens outside a world. **Pioneers Utility** also opens from the main menu.
+- **Sound muffler**: turn any sound down or off, everywhere or only within an area (the idea of
+  [Extreme Sound Muffler](https://github.com/LeoBeliik/ExtremeSoundMuffler); none of its code).
+- **Presets**: built-in ones, your own saved as `.zip` with their pictures, shared by dropping the file on the screen.
+  They never change player sync, raw input or the optimizers.
+- **Totem animation** can be switched off (the spinning totem and your own burst of particles).
+- The hit/velocity particle list shows each particle.
+- **Player sync** (off by default): share your effects and shield image and see others', through a server you run
+  yourself, see [`../sync-server/`](../sync-server/README.md). Publishing needs a signed-in account.
+- Reach display now starts off. Totem chams spread farther when dispersal is on (it still starts off). Settings saved by
+  0.2.0 are moved over once.
+
 ## Server opt-out
 
 A server can switch the crystal optimizer off with the channel of Marlow's Crystal Optimizer
@@ -101,6 +126,7 @@ clears it. Not tested: a third-party server or proxy, and running next to Marlow
 ## Custom files
 
 - Shield images: `config/pioneers_utility/banners/`
+- HUD pictures, crosshairs, menu backgrounds, presets: `images/`, `crosshairs/`, `backgrounds/`, `presets/` beside it
 - Replacements: `config/pioneers_utility/replace/` (`.png` and `.ogg`, matched by the end of the vanilla asset path),
   built into `resourcepacks/PioneersReplacements`
 

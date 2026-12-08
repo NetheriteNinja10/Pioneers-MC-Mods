@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "pioneers_renderer.refmap.json",
   "client": [
+    "EndPortalBlockMixin",
     "EntityRenderDispatcherMixin",
     "GameRendererAccess",
     "GameRendererMixin",

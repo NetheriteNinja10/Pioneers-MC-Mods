@@ -7,6 +7,7 @@
     "CrossbowItemMixin",
     "EntityRenderDispatcherMixin",
     "GameModeMixin",
+    "GameRendererMixin",
     "GuiMixin",
     "ItemInHandRendererMixin",
     "ItemModelResolverMixin",
@@ -18,7 +19,9 @@
     "MouseHandlerMixin",
     "PlayerRendererMixin",
     "ScreenEffectMixin",
-    "ShieldRendererMixin"
+    "ScreenMixin",
+    "ShieldRendererMixin",
+    "SoundEngineMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

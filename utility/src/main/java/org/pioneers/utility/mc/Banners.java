@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.pioneers.utility.core.Config;
 import org.pioneers.utility.core.Images;
+import org.pioneers.utility.core.Sync;
 
 /** The banner area of a shield: full-detail patterns (the banner fix) and the player's own image. */
 public final class Banners {
@@ -77,12 +78,18 @@ public final class Banners {
         boolean patterned = !layers.layers().isEmpty() || base != null;
         boolean self = Holder.entity == null || Holder.entity == Minecraft.getInstance().player;
         Config.Banner custom = Config.data.banner;
+        // another player's own shared image comes before what we would draw on their shield
+        String theirs = !self && Holder.entity instanceof net.minecraft.world.entity.player.Player player
+                ? Sync.shield(player.getUUID().toString()) : null;
         boolean image = custom.enabled && !FRAMES.isEmpty() && custom.who.allows(self);
         boolean fix = Config.data.fixes.shieldBanner && patterned;
-        if (!image && !fix) return;
+        if (theirs == null && !image && !fix) return;
         pose.pushPose();
         pose.scale(1, -1, -1);
-        if (image) {
+        if (theirs != null) {
+            VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(ResourceLocation.parse(theirs)));
+            quad(pose, out, -2.02f, 0, 0, 1, 1, -1, light, overlay);
+        } else if (image) {
             int frame = custom.animate ? animation.frameAt(System.currentTimeMillis()) : 0;
             VertexConsumer out = buffers.getBuffer(RenderType.entityTranslucent(ResourceLocation.parse(FRAMES.get(frame))));
             quad(pose, out, -2.02f, custom.x, custom.y, custom.x + custom.w, custom.y + custom.h, -1, light, overlay);

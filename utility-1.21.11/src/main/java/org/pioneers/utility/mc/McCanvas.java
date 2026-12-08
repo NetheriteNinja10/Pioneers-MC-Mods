@@ -10,7 +10,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
 import org.pioneers.utility.core.Canvas;
 
-record McCanvas(GuiGraphics graphics) implements Canvas {
+public record McCanvas(GuiGraphics graphics) implements Canvas {
     @Override
     public int width() {
         return graphics.guiWidth();
@@ -66,13 +66,18 @@ record McCanvas(GuiGraphics graphics) implements Canvas {
     }
 
     @Override
-    public void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1) {
+    public void image(String texture, float x, float y, float w, float h, float u0, float v0, float u1, float v1, int argb) {
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(w / 1024, h / 1024);
         graphics.blit(RenderPipelines.GUI_TEXTURED, Identifier.parse(texture), 0, 0, u0 * 1024, v0 * 1024, 1024, 1024,
-                Math.round((u1 - u0) * 1024), Math.round((v1 - v0) * 1024), 1024, 1024);
+                Math.round((u1 - u0) * 1024), Math.round((v1 - v0) * 1024), 1024, 1024, argb);
         graphics.pose().popMatrix();
+    }
+
+    @Override
+    public float pixel() {
+        return (float) (1.0 / Minecraft.getInstance().getWindow().getGuiScale());
     }
 
     @Override

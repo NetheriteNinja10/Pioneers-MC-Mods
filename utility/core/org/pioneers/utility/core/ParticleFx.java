@@ -10,11 +10,13 @@ public final class ParticleFx {
     public record Spawn(double x, double y, double z, double vx, double vy, double vz) {
     }
 
-    private record Burst(int due, Config.Emitter e, double x, double y, double z, double mx, double my, double mz, double speed) {
+    /** owner is another player whose shared effect this is, held to our allowance; null for our own settings */
+    private record Burst(int due, Config.Emitter e, String owner, double x, double y, double z, double mx, double my,
+            double mz, double speed) {
     }
 
     /** the most particles started in one tick, so a heavy setup cannot stall the game */
-    private static final int BUDGET = 3000;
+    private static final int BUDGET = 8000;
     private static final List<Burst> PENDING = new ArrayList<>();
     private static final Random RANDOM = new Random();
     private static int now, used;
@@ -29,7 +31,7 @@ public final class ParticleFx {
             Burst b = it.next();
             if (b.due > now) continue;
             it.remove();
-            emit(game, b.e, b.x, b.y, b.z, b.mx, b.my, b.mz, b.speed);
+            emit(game, b.e, b.owner, b.x, b.y, b.z, b.mx, b.my, b.mz, b.speed);
         }
     }
 
@@ -42,39 +44,50 @@ public final class ParticleFx {
                 && speed >= e.minSpeed;
     }
 
-    /** once per tick per player; (mx, my, mz) is that tick's movement */
-    public static void velocity(Game game, double x, double y, double z, double mx, double my, double mz,
-            boolean self, boolean weapon) {
+    /**
+     * Once per tick per player; (mx, my, mz) is that tick's movement and other is that player's id, or null for
+     * ourselves. A player who shares their own effects is shown with those instead of ours.
+     */
+    public static void velocity(Game game, String other, double x, double y, double z, double mx, double my, double mz,
+            boolean weapon) {
         double speed = Math.sqrt(mx * mx + my * my + mz * mz);
-        for (Config.Emitter e : Config.data.particles) {
-            if (wants(e, Config.Trigger.VELOCITY, self, weapon, speed) && now % Math.max(1, e.every) == 0) {
-                emit(game, e, x, y, z, mx, my, mz, speed);
+        List<Config.Emitter> theirs = other == null ? null : Sync.effects(other);
+        for (Config.Emitter e : theirs == null ? Config.data.particles : theirs) {
+            if (wants(e, Config.Trigger.VELOCITY, other == null, weapon, speed) && now % Math.max(1, e.every) == 0) {
+                emit(game, e, theirs == null ? null : other, x, y, z, mx, my, mz, speed);
             }
         }
     }
 
-    /** (x, y, z) is the victim's feet; (mx, my, mz) the attacker's movement */
-    public static void hit(Game game, double x, double y, double z, double mx, double my, double mz, double speed,
-            boolean self, boolean weapon) {
-        for (Config.Emitter e : Config.data.particles) {
-            if (!wants(e, Config.Trigger.HIT, self, weapon, speed)) continue;
-            play(game, e, x, y, z, mx, my, mz, speed);
+    /** (x, y, z) is the victim's feet; (mx, my, mz) the attacker's movement; other as for velocity */
+    public static void hit(Game game, String other, double x, double y, double z, double mx, double my, double mz,
+            double speed, boolean weapon) {
+        List<Config.Emitter> theirs = other == null ? null : Sync.effects(other);
+        for (Config.Emitter e : theirs == null ? Config.data.particles : theirs) {
+            if (!wants(e, Config.Trigger.HIT, other == null, weapon, speed)) continue;
+            play(game, e, theirs == null ? null : other, x, y, z, mx, my, mz, speed);
         }
     }
 
     /** One effect with all its repeats, whatever its conditions. */
     public static void play(Game game, Config.Emitter e, double x, double y, double z, double mx, double my, double mz,
             double speed) {
-        emit(game, e, x, y, z, mx, my, mz, speed);
+        play(game, e, null, x, y, z, mx, my, mz, speed);
+    }
+
+    private static void play(Game game, Config.Emitter e, String owner, double x, double y, double z, double mx, double my,
+            double mz, double speed) {
+        emit(game, e, owner, x, y, z, mx, my, mz, speed);
         for (int i = 1; i < e.repeats && PENDING.size() < 400; i++) {
-            PENDING.add(new Burst(now + i * Math.max(1, e.delay), e, x, y, z, mx, my, mz, speed));
+            PENDING.add(new Burst(now + i * Math.max(1, e.delay), e, owner, x, y, z, mx, my, mz, speed));
         }
     }
 
-    private static void emit(Game game, Config.Emitter e, double x, double y, double z, double mx, double my, double mz,
-            double speed) {
+    private static void emit(Game game, Config.Emitter e, String owner, double x, double y, double z, double mx, double my,
+            double mz, double speed) {
         for (Spawn s : plan(e, x, y, z, mx, my, mz, speed, now, RANDOM)) {
-            if (used++ >= BUDGET) return;
+            if (used >= BUDGET || owner != null && !Sync.allow(owner)) return;
+            used++;
             game.particle(e.particle, s.x, s.y, s.z, s.vx, s.vy, s.vz, e.colour, e.colour2, e.size);
         }
     }
@@ -84,7 +97,7 @@ public final class ParticleFx {
             int tick, Random r) {
         int n = e.count;
         if (e.scale) n = (int) Math.round(n * Math.max(0.5, Math.min(3, speed)));
-        n = Math.max(1, Math.min(600, n));
+        n = Math.max(1, Math.min(5000, n));
         y += e.offsetY;
         double len = Math.sqrt(mx * mx + my * my + mz * mz);
         double fx = len < 1e-6 ? 0 : mx / len, fy = len < 1e-6 ? 1 : my / len, fz = len < 1e-6 ? 0 : mz / len;

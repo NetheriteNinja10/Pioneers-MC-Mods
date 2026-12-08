@@ -41,6 +41,8 @@ public final class PioneersRenderer {
     private static Path configDirectory;
     private static boolean autotest;
     private static boolean shadersStale;
+    /** whether the loaded end portal shader is ours; null until the first tick */
+    private static Boolean portalLoaded;
 
     /** The master switch: false means no shader replaced, no extra pass, no volume built, nothing hooked doing work. */
     public static boolean enabled() {
@@ -86,6 +88,9 @@ public final class PioneersRenderer {
     /** End of every client tick. */
     public static void tick(Minecraft minecraft) {
         if (autotest) org.pioneers.renderer.dev.AutoTest.tick(minecraft);
+        boolean portal = org.pioneers.renderer.sky.EndPortalShader.wanted();
+        if (portalLoaded != null && portalLoaded != portal) shadersStale = true;
+        portalLoaded = portal;
         if (shadersStale) {
             shadersStale = false;
             reloadShaders(minecraft);

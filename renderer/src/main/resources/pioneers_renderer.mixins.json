@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "plugin": "org.pioneers.renderer.mixin.RendererMixinPlugin",
   "client": [
+    "EndPortalBlockMixin",
     "EntityRenderDispatcherMixin",
     "GameRendererAccess",
     "GameRendererMixin",

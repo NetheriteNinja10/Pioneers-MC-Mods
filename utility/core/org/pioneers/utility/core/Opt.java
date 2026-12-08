@@ -20,4 +20,7 @@ public @interface Opt {
     boolean colour() default false;
 
     String note() default "";
+
+    /** the largest value that can be typed, past the slider's max; 0 means no practical limit */
+    float hard() default 0;
 }

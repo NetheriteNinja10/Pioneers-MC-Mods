@@ -70,8 +70,8 @@ public final class Tracker {
             // keeps the fastest recent speed so a hit that stops the fall still counts
             SPEED.merge(p.getId(), v.length(), (old, now) -> Math.max(now, old * 0.7));
             boolean self = p == mc.player;
-            ParticleFx.velocity(Utility.GAME, p.getX(), p.getY(), p.getZ(), v.x, v.y, v.z, self,
-                    isMace(p.getMainHandItem()) || isSpear(p.getMainHandItem()));
+            ParticleFx.velocity(Utility.GAME, self ? null : p.getUUID().toString(), p.getX(), p.getY(), p.getZ(),
+                    v.x, v.y, v.z, isMace(p.getMainHandItem()) || isSpear(p.getMainHandItem()));
             if (isMace(p.getMainHandItem()) && Config.data.velocity.mace
                     || isSpear(p.getMainHandItem()) && Config.data.velocity.spear) {
                 Fx.velocity(p.getX(), p.getY(), p.getZ(), v.x, v.y, v.z, self, (int) tick);
@@ -106,8 +106,8 @@ public final class Tracker {
     public static void hit(Player attacker, Entity victim) {
         boolean weapon = isMace(attacker.getMainHandItem()) || isSpear(attacker.getMainHandItem());
         Vec3 motion = moved(attacker);
-        ParticleFx.hit(Utility.GAME, victim.getX(), victim.getY(), victim.getZ(), motion.x, motion.y, motion.z,
-                speed(attacker), attacker == Minecraft.getInstance().player, weapon);
+        ParticleFx.hit(Utility.GAME, attacker == Minecraft.getInstance().player ? null : attacker.getUUID().toString(),
+                victim.getX(), victim.getY(), victim.getZ(), motion.x, motion.y, motion.z, speed(attacker), weapon);
         if (!weapon) return;
         Fx.hit(victim.getX(), victim.getY(), victim.getZ(), victim.getBbHeight(), speed(attacker),
                 attacker == Minecraft.getInstance().player);
