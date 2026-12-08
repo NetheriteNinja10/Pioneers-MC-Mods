@@ -57,8 +57,9 @@ public final class ViewScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
+        boolean typing = view.typing();
         view.key(e.key());
-        return super.keyPressed(e);
+        return typing || super.keyPressed(e);
     }
 
     @Override

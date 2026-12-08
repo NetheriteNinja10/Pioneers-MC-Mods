@@ -1,0 +1,63 @@
+/gamerule doMobSpawning false
+/gamerule doDaylightCycle false
+/time set 6000
+/kill @e[type=!player]
+/tp @s 0.5 -60 0.5 0 10
+set warnings.healing true
+set warnings.potions true
+set warnings.sound false
+/gamemode survival
+/give @s splash_potion[potion_contents={potion:"minecraft:strong_healing"}] 1
+/damage @s 14 minecraft:magic
+wait 20
+warnings
+clear
+shot heal_warning
+screen menu 6
+wait 5
+shot menu_warnings
+# the box left of the apple threshold slider
+click 320 49
+type 12
+shot menu_typing
+press 257
+wait 2
+warnings
+screen particles HIT
+wait 3
+shot particles_empty
+screen close
+/gamemode creative
+emitter HIT minecraft:flame SPHERE OUTWARD 120
+emitter HIT minecraft:dust SPIRAL NONE 120
+screen particles HIT
+wait 3
+shot particles_screen
+screen close
+/tp @s 0.5 -60 0.5 0 20
+wait 5
+preview 0
+preview 1
+wait 4
+clear
+shot particles_preview
+wait 40
+/item replace entity @s weapon.mainhand with mace
+/summon zombie 0.5 -60 3.5 {NoAI:1b,Silent:1b}
+wait 20
+/tp @s 0.5 -60 1.2 0 20
+wait 10
+hit
+wait 4
+clear
+shot particles_hit
+emitters
+# velocity effects while falling
+/kill @e[type=!player]
+emitter VELOCITY minecraft:end_rod FACING_RING NONE 24
+camera THIRD_PERSON_BACK
+/tp @s 0.5 -35 20.5 0 25
+wait 14
+clear
+shot particles_velocity
+quit

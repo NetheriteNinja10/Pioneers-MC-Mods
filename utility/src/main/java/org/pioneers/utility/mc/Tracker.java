@@ -15,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.pioneers.utility.core.Config;
 import org.pioneers.utility.core.Fx;
+import org.pioneers.utility.core.ParticleFx;
 import org.pioneers.utility.mc.mixin.LivingEntityAccessor;
 
 /** Per-tick observation of the other entities: speeds for the effects, pearls, and other players' shields. */
@@ -36,6 +37,7 @@ public final class Tracker {
         PEARLS.clear();
         Ghosts.clear();
         Fx.clear();
+        ParticleFx.clear();
     }
 
     static boolean isMace(ItemStack stack) {
@@ -48,6 +50,7 @@ public final class Tracker {
 
     static void tick(Minecraft mc) {
         tick++;
+        ParticleFx.tick(Utility.GAME);
         for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof ThrownEnderpearl) {
                 PEARLS.put(e.getId(), new Seen(e.position(), tick));
@@ -61,6 +64,8 @@ public final class Tracker {
             // keeps the fastest recent speed so a hit that stops the fall still counts
             SPEED.merge(p.getId(), v.length(), (old, now) -> Math.max(now, old * 0.7));
             boolean self = p == mc.player;
+            ParticleFx.velocity(Utility.GAME, p.getX(), p.getY(), p.getZ(), v.x, v.y, v.z, self,
+                    isMace(p.getMainHandItem()));
             if (isMace(p.getMainHandItem()) && Config.data.velocity.mace) {
                 Fx.velocity(p.getX(), p.getY(), p.getZ(), v.x, v.y, v.z, self, (int) tick);
             }
@@ -92,7 +97,11 @@ public final class Tracker {
     }
 
     public static void hit(Player attacker, Entity victim) {
-        if (!isMace(attacker.getMainHandItem())) return;
+        boolean weapon = isMace(attacker.getMainHandItem());
+        Vec3 motion = moved(attacker);
+        ParticleFx.hit(Utility.GAME, victim.getX(), victim.getY(), victim.getZ(), motion.x, motion.y, motion.z,
+                speed(attacker), attacker == Minecraft.getInstance().player, weapon);
+        if (!weapon) return;
         Fx.hit(victim.getX(), victim.getY(), victim.getZ(), victim.getBbHeight(), speed(attacker),
                 attacker == Minecraft.getInstance().player);
     }

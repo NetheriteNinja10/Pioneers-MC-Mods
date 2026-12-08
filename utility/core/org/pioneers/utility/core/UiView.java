@@ -30,6 +30,11 @@ public abstract class UiView {
     public void dropped(List<Path> files) {
     }
 
+    /** true while a text box is open, so Escape closes the box and not the screen */
+    public boolean typing() {
+        return false;
+    }
+
     /** true when the world should stay visible without a dim background */
     public boolean transparent() {
         return false;

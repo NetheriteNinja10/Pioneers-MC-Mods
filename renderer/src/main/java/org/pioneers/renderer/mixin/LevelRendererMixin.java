@@ -24,6 +24,11 @@ public abstract class LevelRendererMixin {
         org.pioneers.renderer.PioneersRenderer.glCheck("after ColorLighting.frameStart");
     }
 
+    @Inject(method = "renderEndSky", at = @At("HEAD"), cancellable = true)
+    private void pioneers$endSky(CallbackInfo ci) {
+        if (org.pioneers.renderer.sky.EndSky.draw()) ci.cancel();
+    }
+
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void pioneers$frameEnd(CallbackInfo ci) {
         org.pioneers.renderer.PioneersRenderer.glCheck("level end");

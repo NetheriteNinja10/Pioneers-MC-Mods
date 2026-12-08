@@ -7,7 +7,8 @@ import org.pioneers.renderer.RenderConfig;
 /**
  * What the sky is doing this frame, as numbers the shaders can use: the colour of sky light by time of day and
  * weather, and the direction and strength of the main light (the sun by day, the moon by night).
- * Dimensions without a sky get a neutral tint and no shadows.
+ * The End is lit by its collapsed star (see {@link EndSky}); other dimensions without a sky get a neutral tint and
+ * no shadows.
  */
 public final class SkyState {
     /** Multiplier for the sky part of the light map. */
@@ -19,14 +20,26 @@ public final class SkyState {
     /** Sun elevation, -1 to 1, for effects that follow the sun. */
     public static float sunHeight;
     public static boolean hasSky;
+    /** In the End with its light on. */
+    public static boolean end;
+    /** Extra light on surfaces that face the main light, used in the End only. */
+    public static final float[] KEY = {0, 0, 0};
     /** The colour of the sky overhead, for reflections. */
     public static final float[] SKY_COLOR = {0.5f, 0.7f, 1f};
 
     private static final float[] NOON = {1.00f, 0.98f, 0.93f};
     private static final float[] HORIZON = {1.00f, 0.62f, 0.38f};
     private static final float[] MOON = {0.62f, 0.74f, 1.00f};
+    // the End's own light is flat and greenish: dim and cool it, and give back brightness from the star's side
+    private static final float[] END_AMBIENT = {0.56f, 0.50f, 0.82f};
+    private static final float[] END_KEY = {0.80f, 0.70f, 0.56f};
 
     private SkyState() {
+    }
+
+    /** Whether the main light casts shadows right now. */
+    public static boolean casts() {
+        return (hasSky || end) && strength > 0.01f;
     }
 
     public static void update(ClientLevel level, net.minecraft.world.phys.Vec3 camera, float partialTick) {
@@ -37,6 +50,18 @@ public final class SkyState {
         hasSky = level.dimensionType().hasSkyLight() && !level.dimensionType().hasFixedTime();
         TINT[0] = TINT[1] = TINT[2] = 1;
         strength = 0;
+        end = RenderConfig.settings.endAtmosphere
+                && level.effects().skyType() == net.minecraft.client.renderer.DimensionSpecialEffects.SkyType.END;
+        for (int i = 0; i < 3; i++) KEY[i] = end ? END_KEY[i] : 0;
+        if (end) {
+            sunHeight = 0;
+            strength = 1;
+            for (int i = 0; i < 3; i++) {
+                TINT[i] = END_AMBIENT[i];
+                LIGHT_DIRECTION[i] = EndSky.STAR[i];
+            }
+            return;
+        }
         if (!hasSky) return;
         double angle = level.getTimeOfDay(partialTick) * Math.PI * 2;
         float sx = (float) -Math.sin(angle), sy = (float) Math.cos(angle);

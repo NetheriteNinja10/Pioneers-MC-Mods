@@ -77,6 +77,15 @@ public final class PostProcessor {
         PROJECTION.set(projection);
     }
 
+    public static Matrix4f projection() {
+        return PROJECTION;
+    }
+
+    /** A program drawing one full screen triangle with a fragment shader from shaders/post. */
+    public static int link(String fragment) {
+        return program(fragment).id;
+    }
+
     public static boolean wanted() {
         RenderConfig.Data c = RenderConfig.settings;
         return PioneersRenderer.enabled() && !failed && (c.bloom || c.godRays || c.lensFlare || c.fog || c.grading

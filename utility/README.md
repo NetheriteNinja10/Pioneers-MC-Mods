@@ -48,6 +48,9 @@ each folder's `src/` is the per-version adapter.
 | 18 | Crystal optimizer (off) | Prediction fires in single player | Benefit and rollback need latency |
 | 19 | Sound and texture replacement | Texture seen (1.21.1) | `.ogg` replacement |
 | 20 | Golden apple and armour warnings | Message seen | Warning sound |
+| 21 | Healing warning (low health, optionally few healing potions) | Messages seen | |
+| 22 | Custom vanilla-particle effects for movement and hits | Both triggers and the editor seen | Effects on other players |
+| 23 | A text box beside every slider (hex for colours) | Number entry seen | Hex and item-size entry |
 
 Sodium: loaded in the test runs on all three. Pioneers renderer 0.4.0 with Sodium on 1.21.1: the `hud`, `view`, `fx`
 and `banner` scripts ran with no crash or mixin error, and the screenshots showed nothing broken (fire height and
@@ -74,6 +77,13 @@ optimizers are off by default and the menu says some servers disallow them.
   ones. On an enchanted shield the glint does not show over the banner area.
 - **No pearl interpolation**: another player's teleport that lands next to a recently seen pearl is drawn at the
   destination at once. Only the drawn model moves.
+
+## Particle effects
+
+*Velocity FX* and *Hit FX* each have **Particle effects...**: any number of effects, each with its own vanilla particle
+(including dust in any colour), shape (sphere, ball, ring, disc, column, spiral, cone, trail, box, point), motion,
+count, size, repeats, speed threshold and who it shows for. **Try it** plays the chosen effect in front of you.
+They are drawn only for you and change nothing on the server.
 
 ## Server opt-out
 

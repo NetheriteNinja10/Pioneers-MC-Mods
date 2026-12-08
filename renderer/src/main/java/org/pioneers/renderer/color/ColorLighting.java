@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft;
         int[] samplers;
     }
 
@@ -86,7 +86,7 @@ public final class ColorLighting {
         movingLight.frame(current, camera, partialTick, ColorConfig.settings.movingLights);
         RenderConfig.Data config = RenderConfig.settings;
         Casters.update(current, cameraObject, partialTick, config.shadowDistance,
-                config.shadows && config.entityShadows && SkyState.hasSky && SkyState.strength > 0.01f);
+                config.shadows && config.entityShadows && SkyState.casts());
 
         bind(FIRST_UNIT, fixedLight.light.id);
         bind(FIRST_UNIT + 1, movingLight.texture.id);
@@ -171,7 +171,10 @@ public final class ColorLighting {
         if (known.strength >= 0) GL20.glUniform1f(known.strength, ColorConfig.settings.strength);
         if (known.viewInverse >= 0) GL20.glUniformMatrix3fv(known.viewInverse, false, VIEW_TO_WORLD);
         RenderConfig.Data config = RenderConfig.settings;
-        boolean shadows = config.shadows && SkyState.hasSky && SkyState.strength > 0.01f;
+        boolean shadows = config.shadows && SkyState.casts();
+        if (known.end >= 0) {
+            GL20.glUniform4f(known.end, SkyState.KEY[0], SkyState.KEY[1], SkyState.KEY[2], SkyState.end ? 1 : 0);
+        }
         if (known.skyTint >= 0) {
             GL20.glUniform4f(known.skyTint, SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2],
                     shadows ? config.shadowStrength * SkyState.strength : 0);
@@ -245,6 +248,7 @@ public final class ColorLighting {
         found.strength = GL20.glGetUniformLocation(program, "pr_strength");
         found.viewInverse = GL20.glGetUniformLocation(program, "pr_viewToWorld");
         found.skyTint = GL20.glGetUniformLocation(program, "pr_skyTint");
+        found.end = GL20.glGetUniformLocation(program, "pr_end");
         found.sunDirection = GL20.glGetUniformLocation(program, "pr_sunDir");
         found.shadowStyle = GL20.glGetUniformLocation(program, "pr_shadowStyle");
         found.shadowSoft = GL20.glGetUniformLocation(program, "pr_shadowSoft");

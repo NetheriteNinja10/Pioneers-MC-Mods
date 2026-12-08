@@ -1,5 +1,19 @@
 package org.pioneers.utility.mc;
 
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.alchemy.PotionContents;
+import org.pioneers.utility.core.Config;
+import org.pioneers.utility.core.ParticleFx;
+import org.pioneers.utility.core.ParticleView;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -171,5 +185,85 @@ public final class McGame implements Game {
     public void playWarning() {
         Minecraft.getInstance().getSoundManager()
                 .play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.7f, 0.8f));
+    }
+
+    @Override
+    public float health() {
+        LocalPlayer p = player();
+        return p == null || p.isCreative() || p.isSpectator() ? 0 : p.getHealth();
+    }
+
+    @Override
+    public int healingPotions() {
+        LocalPlayer p = player();
+        if (p == null) return 0;
+        int found = 0;
+        for (int slot = 0; slot < p.getInventory().getContainerSize(); slot++) {
+            ItemStack stack = p.getInventory().getItem(slot);
+            PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+            // tipped arrows carry the same contents but are not for healing yourself
+            if (contents == null || stack.is(Items.TIPPED_ARROW)) continue;
+            for (MobEffectInstance effect : contents.getAllEffects()) {
+                if (effect.getEffect().value() == MobEffects.INSTANT_HEALTH.value()) {
+                    found += stack.getCount();
+                    break;
+                }
+            }
+        }
+        return found;
+    }
+
+    @Override
+    public Set<String> particleIds() {
+        Set<String> ids = new java.util.HashSet<>(List.of("minecraft:dust", "minecraft:dust_color_transition",
+                "minecraft:entity_effect"));
+        for (ParticleType<?> type : BuiltInRegistries.PARTICLE_TYPE) {
+            if (type instanceof SimpleParticleType) ids.add(String.valueOf(BuiltInRegistries.PARTICLE_TYPE.getKey(type)));
+        }
+        return ids;
+    }
+
+    private static ParticleOptions options(String id, int argb, int argb2, float size) {
+        switch (id) {
+            case "minecraft:dust" -> {
+                return new DustParticleOptions(argb & 0xFFFFFF, size);
+            }
+            case "minecraft:dust_color_transition" -> {
+                return new DustColorTransitionOptions(argb & 0xFFFFFF, argb2 & 0xFFFFFF, size);
+            }
+            case "minecraft:entity_effect" -> {
+                return ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, argb);
+            }
+            default -> {
+                Identifier key = Identifier.tryParse(id);
+                Object type = key == null ? null : BuiltInRegistries.PARTICLE_TYPE.getValue(key);
+                return type instanceof SimpleParticleType simple ? simple : null;
+            }
+        }
+    }
+
+    @Override
+    public void particle(String id, double x, double y, double z, double vx, double vy, double vz, int argb, int argb2,
+            float size) {
+        ClientLevel level = Minecraft.getInstance().level;
+        ParticleOptions options = options(id, argb, argb2, size);
+        if (level != null && options != null) level.addParticle(options, x, y, z, vx, vy, vz);
+    }
+
+    @Override
+    public void openParticles(Config.Trigger trigger) {
+        open(new ParticleView(this, trigger));
+    }
+
+    @Override
+    public void preview(Config.Emitter emitter) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = player();
+        if (p == null) return;
+        Config.save();
+        mc.setScreen(null);
+        double yaw = Math.toRadians(p.getYRot());
+        double dx = -Math.sin(yaw), dz = Math.cos(yaw);
+        ParticleFx.play(this, emitter, p.getX() + dx * 4, p.getY(), p.getZ() + dz * 4, dx, 0, dz, 1);
     }
 }

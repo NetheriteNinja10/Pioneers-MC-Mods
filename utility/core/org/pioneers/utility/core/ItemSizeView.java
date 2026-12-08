@@ -10,6 +10,7 @@ public final class ItemSizeView extends UiView {
     private String query = "";
     private float scroll;
     private float left;
+    private final Entry entry = new Entry();
 
     public ItemSizeView(Game game) {
         this.game = game;
@@ -47,7 +48,7 @@ public final class ItemSizeView extends UiView {
                 c.item(game.stackOf(e.getKey()).handle(), left, y + 1, false);
                 c.text(e.getKey().replace("minecraft:", ""), left + 20, y + 5, 0xFFFFFFFF);
                 button(c, left + 190, y, 16, 16, "-", mx, my);
-                c.text(String.format("%.2fx", e.getValue()), left + 212, y + 4, 0xFFFFFFFF);
+                entry.draw(c, e.getKey(), String.format("%.2f", e.getValue()), left + 209, y + 1, 38);
                 button(c, left + 250, y, 16, 16, "+", mx, my);
                 button(c, left + 274, y, 26, 16, "del", mx, my);
             }
@@ -58,6 +59,7 @@ public final class ItemSizeView extends UiView {
     @Override
     public boolean click(double mx, double my, int button) {
         Map<String, Float> sizes = Config.data.view.sizes;
+        entry.commit();
         if (inside(mx, my, left, 44, 145, 14)) {
             Game.Stack held = game.mainHand();
             if (!held.empty()) sizes.putIfAbsent(held.id(), 1f);
@@ -80,6 +82,12 @@ public final class ItemSizeView extends UiView {
                 if (inside(mx, my, left + 190, y, 16, 16)) sizes.put(id, Math.max(0.1f, sizes.get(id) - 0.1f));
                 else if (inside(mx, my, left + 250, y, 16, 16)) sizes.put(id, Math.min(4f, sizes.get(id) + 0.1f));
                 else if (inside(mx, my, left + 274, y, 26, 16)) sizes.remove(id);
+                else if (inside(mx, my, left + 209, y, 38, 16)) {
+                    entry.start(id, String.format("%.2f", sizes.get(id)), text -> {
+                        Float v = Entry.number(text, 0.1f, 4);
+                        if (v != null) sizes.put(id, v);
+                    });
+                }
             }
             y += 20;
         }
@@ -93,12 +101,31 @@ public final class ItemSizeView extends UiView {
 
     @Override
     public void typed(char ch) {
+        if (entry.active()) {
+            entry.typed(ch);
+            return;
+        }
         if (Character.isLetterOrDigit(ch) || ch == '_' || ch == ':') query += Character.toLowerCase(ch);
         else if (ch == ' ') query += '_';
     }
 
     @Override
+    public boolean typing() {
+        return entry.active();
+    }
+
+    @Override
+    public void closed() {
+        entry.commit();
+        super.closed();
+    }
+
+    @Override
     public void key(int code) {
+        if (entry.active()) {
+            entry.key(code);
+            return;
+        }
         if (code == 259 && !query.isEmpty()) query = query.substring(0, query.length() - 1);
     }
 }

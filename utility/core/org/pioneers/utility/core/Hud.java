@@ -264,7 +264,7 @@ public final class Hud {
             LONGEST.keySet().retainAll(active);
         }
         List<String> lines = warnings();
-        String keys = String.join(",", lines).replaceAll("[0-9]+%?", "");
+        String keys = String.join(",", lines).replaceAll("[0-9.]+%?", "");
         if (keys.length() > warned.length() && Config.data.warnings.sound) game.playWarning();
         warned = keys;
     }
@@ -272,6 +272,17 @@ public final class Hud {
     private static List<String> warnings() {
         Config.Warnings cfg = Config.data.warnings;
         List<String> out = new ArrayList<>();
+        if (cfg.healing) {
+            float health = game.health();
+            if (health > 0 && health <= cfg.hearts * 2) {
+                out.add("Heal! " + String.format("%.1f", health / 2) + " hearts left");
+            }
+        }
+        // health is 0 in creative and spectator, where nothing needs healing
+        if (cfg.potions && game.health() > 0) {
+            int potions = game.healingPotions();
+            if (potions <= cfg.potionThreshold) out.add(potions == 0 ? "Out of healing potions!" : "Healing potions low: " + potions);
+        }
         if (cfg.apples) {
             int apples = 0;
             for (Game.Stack s : game.carried()) {

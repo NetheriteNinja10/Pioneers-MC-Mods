@@ -5,6 +5,8 @@ import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -91,6 +93,10 @@ public final class Config {
         @Opt("Warning sound") public boolean sound = true;
         @Opt("Pulse the message") public boolean pulse = true;
         @Opt(value = "Colour", colour = true) public int colour = 0xFFFF5555;
+        @Opt("Healing warning (low health)") public boolean healing = false;
+        @Opt(value = "Warn at this many hearts or fewer", min = 0.5f, max = 20, step = 0.5f) public float hearts = 5;
+        @Opt("Low healing potion warning") public boolean potions = false;
+        @Opt(value = "Warn at this many potions or fewer", min = 0, max = 36, step = 1) public int potionThreshold = 2;
     }
 
     public static final class Crosshair {
@@ -199,6 +205,45 @@ public final class Config {
         public boolean enabled = true;
     }
 
+    public enum Trigger { HIT, VELOCITY }
+
+    public enum Holding { MACE_OR_SPEAR, ANYTHING }
+
+    public enum Shape { POINT, SPHERE, BALL, RING, FACING_RING, DISC, COLUMN, SPIRAL, CONE, TRAIL, BOX }
+
+    public enum Motion { NONE, OUTWARD, INWARD, UP, DOWN, FORWARD, BACKWARD, SWIRL, RANDOM }
+
+    /** One vanilla-particle effect. */
+    public static final class Emitter {
+        public Trigger trigger = Trigger.HIT;
+        public String particle = "minecraft:flame";
+        @Opt("Enabled") public boolean enabled = true;
+        @Opt("Shown for") public Who who = Who.EVERYONE;
+        @Opt("While holding") public Holding holding = Holding.MACE_OR_SPEAR;
+        @Opt(value = "Only above speed (blocks/tick)", min = 0, max = 3, step = 0.05f) public float minSpeed = 0;
+        @Opt("Shape") public Shape shape = Shape.SPHERE;
+        @Opt(value = "Particles", min = 1, max = 200, step = 1) public int count = 30;
+        @Opt("More when faster") public boolean scale = false;
+        @Opt(value = "Radius (blocks)", min = 0, max = 8, step = 0.1f) public float radius = 1;
+        @Opt(value = "Height / length", min = 0, max = 10, step = 0.1f) public float height = 2;
+        @Opt(value = "Raise from feet", min = -3, max = 5, step = 0.1f) public float offsetY = 1;
+        @Opt("Motion") public Motion motion = Motion.OUTWARD;
+        @Opt(value = "Particle speed", min = 0, max = 2, step = 0.01f) public float speed = 0.15f;
+        @Opt(value = "Random spread", min = 0, max = 3, step = 0.05f) public float spread = 0;
+        @Opt(value = "Turn per tick (degrees)", min = 0, max = 90, step = 1) public float spin = 0;
+        @Opt(value = "Spiral turns", min = 0.5f, max = 10, step = 0.5f) public float turns = 3;
+        @Opt(value = "Every N ticks", min = 1, max = 40, step = 1) public int every = 1;
+        @Opt(value = "Bursts per hit", min = 1, max = 20, step = 1) public int repeats = 1;
+        @Opt(value = "Ticks between bursts", min = 1, max = 20, step = 1) public int delay = 3;
+        @Opt(value = "Dust / spell colour", colour = true) public int colour = 0xFFFF4040;
+        @Opt(value = "Dust fades to", colour = true) public int colour2 = 0xFFFFD040;
+        @Opt(value = "Dust size", min = 0.1f, max = 4, step = 0.1f) public float size = 1;
+
+        public Emitter copy() {
+            return GSON.fromJson(GSON.toJson(this), Emitter.class);
+        }
+    }
+
     /** HUD element placement: x and y are fractions of the screen for the element's own anchor point. */
     public static final class Place {
         public float x, y, scale = 1;
@@ -228,6 +273,7 @@ public final class Config {
         public Optimizers optimizers = new Optimizers();
         public Fixes fixes = new Fixes();
         public Replacements replacements = new Replacements();
+        public List<Emitter> particles = new ArrayList<>();
         public Map<String, Place> hud = new LinkedHashMap<>();
     }
 

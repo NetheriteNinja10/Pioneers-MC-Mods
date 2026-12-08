@@ -30,13 +30,13 @@ public final class RenderSettingsScreen extends Screen {
         return Component.literal(name + ": " + (on ? "On" : "Off"));
     }
 
-    /** Compact on small windows so all nine rows and Done fit. */
+    /** Compact on small windows so all ten rows and Done fit. */
     private boolean compact() {
-        return height < 300;
+        return height < 330;
     }
 
     private int top() {
-        return compact() ? 28 : height / 6;
+        return compact() ? 26 : height / 6;
     }
 
     private int rowHeight() {
@@ -44,7 +44,7 @@ public final class RenderSettingsScreen extends Screen {
     }
 
     private int rowY(int row) {
-        return top() + (compact() ? 24 + row * 20 : 30 + row * 24);
+        return top() + (compact() ? 22 + row * 19 : 30 + row * 24);
     }
 
     private static Component pixelLabel(int pixels) {
@@ -118,7 +118,8 @@ public final class RenderSettingsScreen extends Screen {
         slider(1, 6, "Vignette", 1f, () -> d.vignette, v -> d.vignette = v);
         intSlider(0, 7, "Shadow distance", 16, 128, " blocks", () -> d.shadowDistance, v -> d.shadowDistance = v);
         slider(1, 7, "God rays", 1f, () -> d.godRayStrength, v -> d.godRayStrength = v);
-        footer(8);
+        toggle(0, 8, "End sky and light", () -> d.endAtmosphere, v -> d.endAtmosphere = v);
+        footer(9);
     }
 
     @Override

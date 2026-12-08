@@ -61,4 +61,20 @@ public interface Game {
     void openCrop();
 
     void playWarning();
+
+    /** health points, two to a heart */
+    float health();
+
+    /** drinkable, splash and lingering healing potions carried */
+    int healingPotions();
+
+    /** the particles an effect can use */
+    Set<String> particleIds();
+
+    void particle(String id, double x, double y, double z, double vx, double vy, double vz, int argb, int argb2, float size);
+
+    void openParticles(Config.Trigger trigger);
+
+    /** closes the menu and plays the effect a few blocks ahead */
+    void preview(Config.Emitter emitter);
 }

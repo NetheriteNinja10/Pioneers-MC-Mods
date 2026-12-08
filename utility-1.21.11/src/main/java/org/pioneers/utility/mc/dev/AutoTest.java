@@ -1,5 +1,7 @@
 package org.pioneers.utility.mc.dev;
 
+import org.pioneers.utility.core.ParticleView;
+import org.pioneers.utility.core.UiView;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -99,6 +101,8 @@ public final class AutoTest {
         }
     }
 
+    private static UiView view;
+
     private static void run(Minecraft mc, String step) throws Exception {
         String[] parts = step.split("\\s+");
         if (step.startsWith("/")) {
@@ -160,9 +164,12 @@ public final class AutoTest {
                     case "pause" -> new PauseScreen(true);
                     case "menu" -> {
                         MenuView menu = new MenuView(Utility.GAME);
+                        view = menu;
                         menu.show(parts.length > 2 ? Integer.parseInt(parts[2]) : 0);
                         yield new ViewScreen(menu, null);
                     }
+                    case "particles" -> new ViewScreen(view = new ParticleView(Utility.GAME,
+                            Config.Trigger.valueOf(parts[2])), null);
                     case "hud" -> new ViewScreen(new HudEditorView(), null);
                     case "sizes" -> new ViewScreen(new ItemSizeView(Utility.GAME), null);
                     case "crop" -> new ViewScreen(new CropView(Utility.GAME), null);
@@ -187,6 +194,29 @@ public final class AutoTest {
                 settle = 0;
                 mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("relog"));
             }
+            // drive the open menu: coordinates are scaled GUI pixels
+            case "click" -> {
+                view.click(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]), 0);
+                view.release(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]));
+            }
+            case "type" -> parts[1].chars().forEach(ch -> view.typed((char) ch));
+            case "press" -> view.key(Integer.parseInt(parts[1]));
+            // emitter HIT|VELOCITY particle shape motion count
+            case "emitter" -> {
+                Config.Emitter e = new Config.Emitter();
+                e.trigger = Config.Trigger.valueOf(parts[1]);
+                e.particle = parts[2];
+                e.shape = Config.Shape.valueOf(parts[3]);
+                e.motion = Config.Motion.valueOf(parts[4]);
+                e.count = Integer.parseInt(parts[5]);
+                e.holding = Config.Holding.ANYTHING;
+                Config.data.particles.add(e);
+            }
+            case "emitters" -> Utility.LOGGER.info("autotest: particles={} first={}", Config.data.particles.size(),
+                    Config.data.particles.isEmpty() ? "" : Config.data.particles.get(0).particle);
+            case "preview" -> Utility.GAME.preview(Config.data.particles.get(Integer.parseInt(parts[1])));
+            case "warnings" -> Utility.LOGGER.info("autotest: appleThreshold={} hearts={} potions={}",
+                    Config.data.warnings.appleThreshold, Config.data.warnings.hearts, Utility.GAME.healingPotions());
             case "quit" -> mc.stop();
             default -> Utility.LOGGER.error("autotest: unknown step {}", step);
         }

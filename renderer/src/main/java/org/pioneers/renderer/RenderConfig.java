@@ -25,6 +25,8 @@ public final class RenderConfig {
         public String preset = "MEDIUM";
         /** Time of day, weather and dimension aware colour of the sky light. */
         public boolean skyLight = true;
+        /** The End gets its own sky, and a star that lights it and casts shadows. */
+        public boolean endAtmosphere = true;
         public boolean shadows = true;
         /** Entities cast shadows too (their bounding boxes). */
         public boolean entityShadows = true;

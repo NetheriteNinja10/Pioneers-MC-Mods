@@ -196,18 +196,30 @@ vec3 pr_combine(vec3 full, vec3 zero, vec4 tint, vec3 skyScale) {
     return zero * skyScale + pr_blockColour(max(full - zero, vec3(0.0)), tint);
 }
 
+uniform vec4 pr_end;          // rgb: extra light on faces turned to the End's star, a: 1 in the End
+
+// How much the main light is blocked at a surface, per colour: 0 is open, 1 is fully shadowed.
+vec3 pr_shadowDark(vec3 p, vec3 normal, int rays, bool solid) {
+    // shadows fade out with distance, and cost nothing past it
+    float fade = 1.0 - smoothstep(pr_shadowStyle.z, pr_shadowStyle.w, length(p));
+    if (fade <= 0.0) return vec3(0.0);
+    vec3 visible = pr_sunVisibility(p, normal, rays, solid);
+    // darkness grows faster than the covered fraction, so a block only just in shadow stays near its lit brightness
+    return pow(clamp(1.0 - visible, 0.0, 1.0), vec3(pr_shadowStyle.y)) * fade;
+}
+
 // Sky light scale for a surface: tint, darkened where the main light is blocked. skyLevel is 0..1.
 vec3 pr_skyScale(vec3 p, vec3 normal, float skyLevel, int rays, bool solid) {
     vec3 scale = pr_skyTint.rgb;
+    if (pr_end.a > 0.5) {
+        // the End has no sky light: its star lights what faces it, unless something is in the way
+        float facing = max(dot(normal, pr_sunDir.xyz), 0.0);
+        if (facing <= 0.0) return scale;
+        vec3 dark = pr_skyTint.a > 0.0 ? pr_shadowDark(p, normal, rays, solid) : vec3(0.0);
+        return scale + pr_end.rgb * facing * (1.0 - min(1.0, pr_skyTint.a * 1.8) * dark);
+    }
     if (pr_skyTint.a > 0.0 && skyLevel > 0.05) {
-        // shadows fade out with distance, and cost nothing past it
-        float fade = 1.0 - smoothstep(pr_shadowStyle.z, pr_shadowStyle.w, length(p));
-        if (fade > 0.0) {
-            vec3 visible = pr_sunVisibility(p, normal, rays, solid);
-            // darkness grows faster than the covered fraction, so a block only just in shadow stays near its lit brightness
-            vec3 dark = pow(clamp(1.0 - visible, 0.0, 1.0), vec3(pr_shadowStyle.y));
-            scale *= 1.0 - pr_skyTint.a * skyLevel * dark * fade;
-        }
+        scale *= 1.0 - pr_skyTint.a * skyLevel * pr_shadowDark(p, normal, rays, solid);
     }
     return scale;
 }
@@ -228,7 +240,7 @@ vec4 pr_lightmap(sampler2D map, ivec2 uv2, vec3 position, vec3 normal) {
     }
     vec3 zero = texelFetch(map, ivec2(0, uv2.y / 16), 0).rgb;
     vec3 n = hand ? pr_viewToWorld * normal : normal;
-    vec3 skyScale = hand ? pr_skyTint.rgb : pr_skyScale(p, n, float(uv2.y) / 240.0, 1, false); // per vertex: one ray
+    vec3 skyScale = hand ? pr_skyTint.rgb + pr_end.rgb * 0.5 : pr_skyScale(p, n, float(uv2.y) / 240.0, 1, false); // per vertex: one ray
     full.rgb = pr_combine(full.rgb, zero, tint, skyScale);
     return full;
 }

@@ -28,6 +28,7 @@ the other files for light colours).
 | Sky light by time of day, weather, dimension | `SkyState` tints the sky part of the light map; neutral where there is no sky | verified, M3 |
 | Sun and moon shadows | Rays traced through the shade volume, exact near blocks, striding by a distance field elsewhere (see Shadows below); 2 rays by default; entities cast their model shape | verified, M3 + 0.4 (per pixel with Sodium) |
 | Haze, bloom, god rays, lens flare, tone mapping, grading | One post pass between world and interface | verified, M4 |
+| The End (0.5) | Its own sky (nebulae, stars, a collapsed star) in place of vanilla's; the star lights surfaces that face it and casts shadows, over a cooler ambient light (`endAtmosphere`) | verified by screenshot on Fabric, NeoForge and Forge 1.20.1 (`autotest/end.txt`) |
 | Water | Ripple normals, fresnel sky reflection, sun/moon glints; default strength lowered, slider `waterStrength` | verified, M5 + A6 (no refraction, no screen-space reflection of terrain) |
 | Pixelated shadows | Shadow rays sample on a snapped texel grid (`shadowPixels`, 0 = smooth, default 16 per block on a fresh install and in every preset; 0.4 moves saved 4s, and 8s from the old Low preset, to 16) | verified: `docs/screenshots/a1_pixel_shadow_0_4_8.png` |
 | Shadow quality | Grazing-angle bias, soft penumbra floor (`shadowEdge`) so barely shadowed surfaces stay light | verified by screenshots: no acne in any shadow shot; the "lift floor" tuning is by eye |
