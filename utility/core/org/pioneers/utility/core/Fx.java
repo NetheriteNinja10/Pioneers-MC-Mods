@@ -59,7 +59,7 @@ public final class Fx {
         double dx = vx / speed, dy = vy / speed, dz = vz / speed;
         // for yourself in first person, keep clear of the camera
         double near = self ? 1.0 : 0.55;
-        if (cfg.lightning && cfg.lightningWho.allows(self)) {
+        if (cfg.lightning && self) {
             for (int bolt = 0; bolt < 3; bolt++) {
                 double a = RANDOM.nextDouble() * Math.PI * 2;
                 double r = near + RANDOM.nextDouble() * 0.4;
@@ -78,7 +78,7 @@ public final class Fx {
                 lines(160, lines);
             }
         }
-        if (cfg.breeze && cfg.breezeWho.allows(self)) {
+        if (cfg.breeze && self) {
             List<Line> lines = new ArrayList<>();
             for (int i = 0; i < 6; i++) {
                 double a = RANDOM.nextDouble() * Math.PI * 2;
@@ -90,7 +90,7 @@ public final class Fx {
             }
             lines(260, lines);
         }
-        if (cfg.spiral && cfg.spiralWho.allows(self)) {
+        if (cfg.spiral && self) {
             List<Line> lines = new ArrayList<>();
             for (int strand = 0; strand < 2; strand++) {
                 for (int i = 0; i < 6; i++) {
@@ -103,7 +103,7 @@ public final class Fx {
             }
             lines(500, lines);
         }
-        if (cfg.rings && cfg.ringsWho.allows(self) && tick % 3 == 0) {
+        if (cfg.rings && self && tick % 3 == 0) {
             ring(x, y + 0.9, z, dx, dy, dz, near * 0.8, near * 1.9, 450, 0.05f, cfg.ringsColour);
         }
     }
@@ -138,11 +138,11 @@ public final class Fx {
         Config.Hits cfg = Config.data.hits;
         if (!cfg.enabled || speed < cfg.minSpeed) return;
         double s = cfg.size;
-        if (cfg.shockwave && cfg.shockwaveWho.allows(self)) {
+        if (cfg.shockwave && self) {
             ring(x, y + 0.08, z, 0, 1, 0, 0.3 * s, 4.5 * s, 520, 0.16f, cfg.shockwaveColour);
             ring(x, y + 0.08, z, 0, 1, 0, 0.1 * s, 2.8 * s, 420, 0.07f, cfg.shockwaveColour);
         }
-        if (cfg.shards && cfg.shardsWho.allows(self)) {
+        if (cfg.shards && self) {
             double cy = y + height * 0.6;
             double[][] rays = new double[26][];
             for (int i = 0; i < rays.length; i++) {
@@ -159,7 +159,7 @@ public final class Fx {
                 }
             });
         }
-        if (cfg.pillar && cfg.pillarWho.allows(self)) {
+        if (cfg.pillar && self) {
             int colour = cfg.pillarColour;
             add(600, (sink, age) -> {
                 double r = 0.5 * s * (1 - age);

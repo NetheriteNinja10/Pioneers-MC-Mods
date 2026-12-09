@@ -1,0 +1,31 @@
+name: Pin client
+
+# When a utility or renderer release is published, point client-pins.json at it. The launcher reads that file, so
+# players get the new mod on their next launch without a new launcher.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  pin:
+    if: startsWith(github.event.release.tag_name, 'utility-') || startsWith(github.event.release.tag_name, 'renderer-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Update client-pins.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/pin-client.py "${{ github.event.release.tag_name }}"
+      - name: Commit
+        run: |
+          if git diff --quiet client-pins.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add client-pins.json
+          git commit -m "Client list: ${{ github.event.release.tag_name }}"
+          git push origin main

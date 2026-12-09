@@ -35,7 +35,7 @@ abstract class ItemModelResolverMixin {
             if (context == ItemDisplayContext.GROUND) {
                 if (!view.sizesDropped) return 1;
             } else if (!view.sizesThirdPerson || holder == null
-                    || !view.sizesWho.allows(holder == Minecraft.getInstance().player)) {
+                    || holder != Minecraft.getInstance().player) {
                 return 1;
             }
         }

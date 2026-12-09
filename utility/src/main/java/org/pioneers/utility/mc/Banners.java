@@ -81,7 +81,7 @@ public final class Banners {
         // another player's own shared image comes before what we would draw on their shield
         String theirs = !self && Holder.entity instanceof net.minecraft.world.entity.player.Player player
                 ? Sync.shield(player.getUUID().toString()) : null;
-        boolean image = custom.enabled && !FRAMES.isEmpty() && custom.who.allows(self);
+        boolean image = custom.enabled && !FRAMES.isEmpty() && self;
         boolean fix = Config.data.fixes.shieldBanner && patterned;
         if (theirs == null && !image && !fix) return;
         pose.pushPose();

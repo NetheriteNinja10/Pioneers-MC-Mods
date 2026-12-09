@@ -46,12 +46,13 @@ public final class ParticleFx {
 
     /**
      * Once per tick per player; (mx, my, mz) is that tick's movement and other is that player's id, or null for
-     * ourselves. A player who shares their own effects is shown with those instead of ours.
+     * ourselves. Another player is shown with the effects they share, or none: ours are shown on us alone.
      */
     public static void velocity(Game game, String other, double x, double y, double z, double mx, double my, double mz,
             boolean weapon) {
         double speed = Math.sqrt(mx * mx + my * my + mz * mz);
         List<Config.Emitter> theirs = other == null ? null : Sync.effects(other);
+        if (other != null && theirs == null) return; // your own effects are shown on you alone
         for (Config.Emitter e : theirs == null ? Config.data.particles : theirs) {
             if (wants(e, Config.Trigger.VELOCITY, other == null, weapon, speed) && now % Math.max(1, e.every) == 0) {
                 emit(game, e, theirs == null ? null : other, x, y, z, mx, my, mz, speed);
@@ -63,6 +64,7 @@ public final class ParticleFx {
     public static void hit(Game game, String other, double x, double y, double z, double mx, double my, double mz,
             double speed, boolean weapon) {
         List<Config.Emitter> theirs = other == null ? null : Sync.effects(other);
+        if (other != null && theirs == null) return; // your own effects are shown on you alone
         for (Config.Emitter e : theirs == null ? Config.data.particles : theirs) {
             if (!wants(e, Config.Trigger.HIT, other == null, weapon, speed)) continue;
             play(game, e, theirs == null ? null : other, x, y, z, mx, my, mz, speed);

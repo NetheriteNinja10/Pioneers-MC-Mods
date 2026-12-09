@@ -46,7 +46,6 @@ public final class Config {
         @Opt("Show your totem pop animation") public boolean totemAnimation = true;
         @Opt("Custom item sizes") public boolean itemSizes = true;
         @Opt("Item sizes apply in third person") public boolean sizesThirdPerson = false;
-        @Opt(value = "Item sizes shown for", note = "third person and dropped items") public Who sizesWho = Who.SELF;
         @Opt("Item sizes apply to dropped items") public boolean sizesDropped = false;
         /** item id to scale, edited on its own screen */
         public Map<String, Float> sizes = new LinkedHashMap<>();
@@ -142,7 +141,6 @@ public final class Config {
 
     public static final class Banner {
         @Opt("Custom shield image") public boolean enabled = false;
-        @Opt("Shown on shields of") public Who who = Who.SELF;
         @Opt("Animate GIFs") public boolean animate = true;
         public String file = "";
         /** crop rectangle in image fractions */
@@ -155,16 +153,12 @@ public final class Config {
         @Opt("With mace") public boolean mace = true;
         @Opt("With spear") public boolean spear = true;
         @Opt("Lightning arcs") public boolean lightning = true;
-        @Opt("Lightning shown for") public Who lightningWho = Who.EVERYONE;
         @Opt(value = "Lightning colour", colour = true) public int lightningColour = 0xFF8FD8FF;
         @Opt("Breeze dash lines") public boolean breeze = true;
-        @Opt("Dash lines shown for") public Who breezeWho = Who.EVERYONE;
         @Opt(value = "Dash line colour", colour = true) public int breezeColour = 0xFFFFFFFF;
         @Opt("Ember spiral") public boolean spiral = false;
-        @Opt("Spiral shown for") public Who spiralWho = Who.EVERYONE;
         @Opt(value = "Spiral colour", colour = true) public int spiralColour = 0xFFFFA030;
         @Opt("Wake rings") public boolean rings = false;
-        @Opt("Rings shown for") public Who ringsWho = Who.EVERYONE;
         @Opt(value = "Ring colour", colour = true) public int ringsColour = 0xFFB080FF;
     }
 
@@ -173,13 +167,10 @@ public final class Config {
         @Opt(value = "Only above speed (blocks/tick)", min = 0, max = 3, step = 0.05f) public float minSpeed = 0.5f;
         @Opt(value = "Effect size", min = 0.3f, max = 3, step = 0.1f, hard = 50) public float size = 1;
         @Opt("Shockwave") public boolean shockwave = true;
-        @Opt("Shockwave shown for") public Who shockwaveWho = Who.EVERYONE;
         @Opt(value = "Shockwave colour", colour = true) public int shockwaveColour = 0xFFE8F4FF;
         @Opt("Shard burst") public boolean shards = true;
-        @Opt("Burst shown for") public Who shardsWho = Who.EVERYONE;
         @Opt(value = "Burst colour", colour = true) public int shardsColour = 0xFFFFD860;
         @Opt("Skyfall pillar") public boolean pillar = false;
-        @Opt("Pillar shown for") public Who pillarWho = Who.EVERYONE;
         @Opt(value = "Pillar colour", colour = true) public int pillarColour = 0xFFFF6070;
         @Opt(value = "Impact frames", note = "FLASHES THE SCREEN; off by default") public boolean impact = false;
         @Opt(value = "Impact intensity", min = 0.1f, max = 1, step = 0.05f, hard = 1) public float impactIntensity = 0.4f;
@@ -225,7 +216,8 @@ public final class Config {
         public Trigger trigger = Trigger.HIT;
         public String particle = "minecraft:flame";
         @Opt("Enabled") public boolean enabled = true;
-        @Opt("Shown for") public Who who = Who.EVERYONE;
+        /** only an effect another player shares reaches other players: yours is shown on you alone */
+        public Who who = Who.EVERYONE;
         @Opt("While holding") public Holding holding = Holding.MACE_OR_SPEAR;
         @Opt(value = "Only above speed (blocks/tick)", min = 0, max = 3, step = 0.05f) public float minSpeed = 0;
         @Opt("Shape") public Shape shape = Shape.SPHERE;

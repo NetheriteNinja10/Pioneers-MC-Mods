@@ -28,7 +28,7 @@ abstract class ItemRendererMixin {
             if (context == ItemDisplayContext.GROUND) {
                 if (!view.sizesDropped) return;
             } else if (!view.sizesThirdPerson || Holder.entity == null
-                    || !view.sizesWho.allows(Holder.entity == Minecraft.getInstance().player)) {
+                    || Holder.entity != Minecraft.getInstance().player) {
                 return;
             }
         }

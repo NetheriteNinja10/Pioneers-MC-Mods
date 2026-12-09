@@ -39,7 +39,7 @@ each folder's `src/` is the per-version adapter.
 | 8 | Shield bug fix | Implemented | Needs a second player |
 | 9 | Shield banner fix | Seen | Appearance on an enchanted shield |
 | 10 | Mace and spear velocity and hit effects, impact frames (off) | Seen | |
-| 11 | Self / others / everyone per effect | Self seen | Effects on other players |
+| 11 | Effects are shown on yourself only (others see what they share) | Self seen | Effects on other players |
 | 12 | Crossbow optimizer (off) | Prediction fires in single player | Benefit and rollback need latency |
 | 13 | Custom shield image (PNG, JPG, GIF) with crop tool | PNG seen on the shield; crop screen on 1.21.1 | GIF timing, cropping by hand |
 | 14 | Tick input visualizer | Seen | Fine timing against real hardware input |
