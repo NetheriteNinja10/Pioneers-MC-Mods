@@ -120,7 +120,9 @@ public final class MainMenu {
             if (cfg.ping && ServerAddress.isValidAddress(server.address)) {
                 ServerData data = new ServerData(item.label(), server.address, ServerData.Type.OTHER);
                 SERVERS.put(button, data);
-                // looking the name up can take a while, so not on the game's thread
+                // looking the name up can take a while, so not on the game's thread; and not on the common pool, whose
+                // threads do not see the game's classes: the first lookup there broke the game's own server
+                // name resolver for good (a ServiceLoader error), so no server could be pinged or joined
                 CompletableFuture.runAsync(() -> {
                     try {
                         PINGER.pingServer(data, () -> {
@@ -129,7 +131,7 @@ public final class MainMenu {
                     } catch (Exception e) {
                         // unknown or unreachable: the button keeps just the name
                     }
-                });
+                }, PING);
             }
         }
         if (cfg.style == Config.ButtonStyle.FLAT) {
@@ -141,6 +143,14 @@ public final class MainMenu {
             }
         }
     }
+
+    /** a thread of the game's class loader (the common pool's is the system one, which cannot load services the game's way) */
+    private static final java.util.concurrent.Executor PING = task -> {
+        Thread thread = new Thread(task, "pioneers-menu-ping");
+        thread.setDaemon(true);
+        thread.setContextClassLoader(MainMenu.class.getClassLoader());
+        thread.start();
+    };
 
     private static void join(Screen from, String name, String address) {
         Minecraft mc = Minecraft.getInstance();
