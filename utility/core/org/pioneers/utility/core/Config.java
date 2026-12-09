@@ -150,7 +150,7 @@ public final class Config {
     }
 
     public static final class Velocity {
-        @Opt("Velocity effects") public boolean enabled = true;
+        @Opt("Velocity effects") public boolean enabled = false;
         @Opt(value = "Minimum speed (blocks/tick)", min = 0.2f, max = 3, step = 0.05f) public float minSpeed = 0.7f;
         @Opt("With mace") public boolean mace = true;
         @Opt("With spear") public boolean spear = true;
@@ -169,7 +169,7 @@ public final class Config {
     }
 
     public static final class Hits {
-        @Opt("Mace and spear hit effects") public boolean enabled = true;
+        @Opt("Mace and spear hit effects") public boolean enabled = false;
         @Opt(value = "Only above speed (blocks/tick)", min = 0, max = 3, step = 0.05f) public float minSpeed = 0.5f;
         @Opt(value = "Effect size", min = 0.3f, max = 3, step = 0.1f, hard = 50) public float size = 1;
         @Opt("Shockwave") public boolean shockwave = true;
@@ -197,7 +197,7 @@ public final class Config {
     }
 
     public static final class Chams {
-        @Opt("Totem pop chams") public boolean enabled = true;
+        @Opt("Totem pop chams") public boolean enabled = false;
         @Opt("Shown for") public Who who = Who.OTHERS;
         @Opt(value = "Colour", colour = true) public int colour = 0x9955FF99;
         @Opt(value = "Seconds", min = 0.2f, max = 5, step = 0.1f) public float seconds = 1.5f;
@@ -524,7 +524,7 @@ public final class Config {
     }
 
     static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     public static Data data = new Data();
     public static Path dir;
 
@@ -561,6 +561,12 @@ public final class Config {
                     d.hud.put(kinds[i], p);
                 }
             }
+        }
+        if (d.version < 3) {
+            // cosmetic effects now start off; turning one on again is remembered
+            d.velocity.enabled = false;
+            d.hits.enabled = false;
+            d.chams.enabled = false;
         }
         d.version = VERSION;
         return d;

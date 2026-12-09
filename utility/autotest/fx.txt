@@ -3,6 +3,9 @@
 /time set 13000
 /kill @e[type=!player]
 /gamemode survival
+set velocity.enabled true
+set hits.enabled true
+set chams.enabled true
 set velocity.spiral true
 set velocity.rings true
 set hits.pillar true

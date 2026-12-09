@@ -111,6 +111,11 @@ They are drawn only for you and change nothing on the server.
 - Reach display now starts off. Totem chams spread farther when dispersal is on (it still starts off). Settings saved by
   0.2.0 are moved over once.
 
+## Changed in 0.4.1
+
+- Velocity effects, mace and spear hit effects and totem chams now start off. Settings saved by an older version are
+  switched off once; turn them on again in the menu.
+
 ## Added in 0.4.0
 
 - **Shulker preview** (on by default): the box under the mouse shows its contents instead of its tooltip, either slot by
