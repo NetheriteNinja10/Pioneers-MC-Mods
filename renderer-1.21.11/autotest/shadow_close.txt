@@ -1,0 +1,31 @@
+# A1/A2: close-up of a pillar shadow at different pixel grids, and a barely shadowed edge
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/time set 8000
+/fill 5 -60 -3 5 -54 -3 minecraft:cobblestone
+/fill 8 -55 1 12 -55 5 minecraft:stone
+/fill 8 -60 1 8 -56 1 minecraft:cobblestone
+/tp @s 2 -56 -6 -60 40
+wait 40
+log hide gui
+wait 20
+set shadowPixels 0
+wait 10
+shot a1_pixels_0
+set shadowPixels 2
+wait 10
+shot a1_pixels_2
+set shadowPixels 4
+wait 10
+shot a1_pixels_4
+set shadowPixels 8
+wait 10
+shot a1_pixels_8
+set shadowPixels 4
+/tp @s 14 -57 3 -140 50
+wait 20
+shot a2_roof_edge
+quit

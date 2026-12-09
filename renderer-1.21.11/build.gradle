@@ -1,0 +1,58 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version '1.19.4'
+}
+
+version = "${mod_version}+mc${minecraft_version}"
+group = mod_group_id
+
+base { archivesName = 'pioneers-renderer' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+loom {
+    runs {
+        client {
+            // the dev window uses its own game directory so test worlds never touch a real instance
+            runDir 'run'
+            def res = (project.findProperty('res') ?: '1280x720').split('x')
+            programArgs '--width', res[0], '--height', res[1]
+            // ./gradlew runClient -Pautotest=autotest/colour.txt runs a scripted session (see dev/AutoTest.java)
+            if (project.hasProperty('autotest')) {
+                property 'pioneers.renderer.autotest', file(project.property('autotest')).absolutePath
+            }
+            if (project.hasProperty('glcheck')) property 'pioneers.renderer.glcheck', 'true'
+            if (project.hasProperty('disable')) property 'pioneers.renderer.disable', 'true'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // Sodium is reached through mixins and a handful of its classes; it is not bundled.
+    // ./gradlew runClient -Pnosodium runs without it (the vanilla terrain path).
+    modCompileOnly "maven.modrinth:sodium:${sodium_version}"
+    if (!project.hasProperty('nosodium')) modLocalRuntime "maven.modrinth:sodium:${sodium_version}"
+
+    // The rest of the Pioneers client set, only to test compatibility in the dev client.
+    // Entity Culling does not load in the Loom dev environment (its bundled libraries are not picked up), so it is
+    // only checked in a real launcher instance.
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_version: mod_version, minecraft_version: minecraft_version, loader_version: loader_version]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

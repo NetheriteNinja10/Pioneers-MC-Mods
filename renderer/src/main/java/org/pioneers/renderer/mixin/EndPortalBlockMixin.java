@@ -6,6 +6,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.EndPortalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import org.pioneers.renderer.RenderConfig;
 import org.pioneers.renderer.sky.EndPortalShader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,6 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(EndPortalBlock.class)
 public abstract class EndPortalBlockMixin {
+    /** Skips the share of ticks the particle setting asks for, which thins vanilla's smoke and our sparks alike. */
+    @Inject(method = "animateTick", at = @At("HEAD"), cancellable = true)
+    private void pioneers$fewer(BlockState state, Level level, BlockPos pos, RandomSource random, CallbackInfo ci) {
+        float share = RenderConfig.settings.endPortalParticles;
+        if (share < 1f && random.nextFloat() >= share) ci.cancel();
+    }
+
     /** Sparks drawn up out of the portal, on top of vanilla's smoke. */
     @Inject(method = "animateTick", at = @At("TAIL"))
     private void pioneers$sparks(BlockState state, Level level, BlockPos pos, RandomSource random, CallbackInfo ci) {

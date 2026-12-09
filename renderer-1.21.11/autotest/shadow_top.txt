@@ -1,0 +1,22 @@
+# A1: shadow of a pillar from above, to see the pixel grid
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/time set 10000
+/fill 5 -60 -3 5 -54 -3 minecraft:cobblestone
+/tp @s 8 -50 -3 0 90
+wait 40
+log hide gui
+wait 20
+set shadowPixels 0
+wait 10
+shot a1_top_0
+set shadowPixels 4
+wait 10
+shot a1_top_4
+set shadowPixels 8
+wait 10
+shot a1_top_8
+quit

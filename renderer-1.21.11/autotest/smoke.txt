@@ -1,0 +1,25 @@
+# Quick check that a build starts, lights, shades and draws the post pass
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/time set 8000
+/tp @s 0 -57 0 -90 15
+/fill 9 -60 -3 9 -50 -3 minecraft:oak_log
+/fill 7 -54 -5 11 -52 5 minecraft:oak_leaves
+/fill 5 -60 -3 5 -54 -3 minecraft:cobblestone
+/setblock 3 -60 -2 minecraft:sea_lantern
+/setblock 3 -60 2 minecraft:redstone_lamp[lit=true]
+/summon minecraft:armor_stand 2 -60 0
+wait 40
+log hide gui
+wait 20
+shot smoke_day
+/time set 18000
+wait 30
+shot smoke_night
+screen settings
+wait 20
+shot smoke_settings
+quit

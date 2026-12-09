@@ -8,6 +8,7 @@
   "license": "GPL-3.0",
   "environment": "client",
   "entrypoints": { "client": ["org.pioneers.utility.mc.Utility"] },
+  "accessWidener": "pioneers_utility.accesswidener",
   "mixins": ["pioneers_utility.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.0",

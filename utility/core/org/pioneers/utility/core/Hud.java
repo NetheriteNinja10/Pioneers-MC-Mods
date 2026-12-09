@@ -43,6 +43,7 @@ public final class Hud {
     public static void init(Game host) {
         game = host;
         ImageStore.init(host);
+        TooltipArt.init(host);
         Muffler.init(host);
         ELEMENTS.clear();
         ELEMENTS.add(new Element("reach", "Reach", 0.5f, 0.62f, Hud::reach));

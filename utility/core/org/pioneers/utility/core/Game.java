@@ -6,16 +6,24 @@ import java.util.Set;
 
 /** What the core needs to know from the running game. */
 public interface Game {
-    record Stack(Object handle, String id, String name, int count, int damage, int maxDamage) {
+    /** colour: of the item's name, 0xRRGGBB */
+    record Stack(Object handle, String id, String name, int count, int damage, int maxDamage, int colour) {
         public boolean empty() {
             return handle == null;
         }
 
-        public static final Stack EMPTY = new Stack(null, "", "", 0, 0, 0);
+        public static final Stack EMPTY = new Stack(null, "", "", 0, 0, 0, 0xFFFFFF);
     }
 
     record Effect(Object handle, String name, int amplifier, int ticks, boolean infinite) {
     }
+
+    /** something on the main menu, where the game would put it */
+    record MenuItem(String key, String label, float x, float y, float w, float h) {
+    }
+
+    /** what was on the main menu when it was last shown */
+    List<MenuItem> menuItems();
 
     record Where(double x, double y, double z, String dimension) {
     }
@@ -94,6 +102,15 @@ public interface Game {
     List<Other> players();
 
     void runOnMain(Runnable task);
+
+    /** which way the player faces, as the game counts it */
+    float yaw();
+
+    /**
+     * Renders the six pictures of a panorama around the player, the first looking towards yaw, into
+     * directory/screenshots/panorama_0.png to _5.png. They may be written after this returns; size is a wish.
+     */
+    void capturePanorama(Path directory, float yaw, int size);
 
     void playWarning();
 

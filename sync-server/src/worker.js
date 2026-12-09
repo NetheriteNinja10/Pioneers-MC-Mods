@@ -33,6 +33,17 @@ const REAL = {
 const within = (value, [least, most]) =>
   Number.isFinite(value) ? Math.max(least, Math.min(most, value)) : least;
 
+const GLINT_COLOURS = ['ONE', 'TWO', 'RAINBOW'];
+const GLINT_BRIGHTNESS = [0.2, 1.5];
+
+/** A clean copy of an enchant glint's colours, or null when there is none. */
+export function glint(from) {
+  if (!from || typeof from !== 'object' || !GLINT_COLOURS.includes(from.colours)) return null;
+  const colour = value => (Number.isInteger(value) ? value & 0xFFFFFF : 0xFFFFFF);
+  return { colours: from.colours, colour: colour(from.colour), colour2: colour(from.colour2),
+    brightness: within(from.brightness, GLINT_BRIGHTNESS) };
+}
+
 /** A clean copy of one effect holding only known fields, or null when it may not be shared. */
 export function effect(from) {
   if (!from || typeof from !== 'object' || typeof from.particle !== 'string') return null;
@@ -127,11 +138,13 @@ async function publish(request, env, ask) {
   await env.PROFILES.put('r:' + uuid, '1', { expirationTtl: WAIT_SECONDS });
   if (picture) await env.PROFILES.put('s:' + uuid, picture.png);
   else await env.PROFILES.delete('s:' + uuid);
-  if (!effects.length && !picture) {
+  const shimmer = glint(profile.glint);
+  if (!effects.length && !picture && !shimmer) {
     await env.PROFILES.delete('p:' + uuid);
     return text('removed', 200);
   }
   const saved = { fx: effects };
+  if (shimmer) saved.glint = shimmer;
   if (picture) saved.shield = { id: await sha256(picture.png), delays: picture.delays };
   await env.PROFILES.put('p:' + uuid, JSON.stringify(saved));
   return text('published', 200);

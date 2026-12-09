@@ -1,0 +1,12 @@
+# Ctrl+V into a text box (needs a build whose key events carry modifiers: 1.21.11 and later)
+outside
+wait 40
+screen servers
+wait 10
+click 60 44
+wait 5
+click 230 42
+paste play.example.net:25570
+wait 5
+shot paste_server
+quit

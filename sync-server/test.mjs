@@ -77,3 +77,18 @@ test('refuses strangers, banned accounts and bad pictures', async () => {
   const huge = new Request('https://sync.test/v1/publish', { method: 'POST', body: 'x'.repeat(500 * 1024) });
   assert.equal((await handle(huge, env, mojang)).status, 413);
 });
+
+test('an enchant glint alone is kept, and held to the limits', async () => {
+  const env = store();
+  const loud = { colours: 'TWO', colour: -1, colour2: 0x40e0ff, brightness: 99, extra: 'x' };
+  assert.equal((await publish(env, { glint: loud })).status, 200);
+  const saved = await (await get(env, '/v1/players/' + UUID)).json();
+  assert.deepEqual(saved.glint, { colours: 'TWO', colour: 0xffffff, colour2: 0x40e0ff, brightness: 1.5 });
+  assert.deepEqual(saved.fx, []);
+});
+
+test('an unknown glint is dropped', async () => {
+  const env = store();
+  assert.equal((await publish(env, { glint: { colours: 'STROBE' } })).status, 200);
+  assert.equal((await get(env, '/v1/players/' + UUID)).status, 404);
+});

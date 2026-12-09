@@ -1,0 +1,51 @@
+# Seams between full blocks in shadows: a flat stone floor and walls, low and high sun, softness 0 / default / max.
+/gamemode spectator
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/kill @e[type=!player]
+/fill -12 -61 -10 12 -61 10 minecraft:smooth_stone
+/fill 4 -60 -3 4 -57 3 minecraft:smooth_stone
+/fill -2 -60 -6 4 -57 -6 minecraft:smooth_stone
+/fill -2 -56 -6 4 -56 -4 minecraft:smooth_stone
+/setblock -1 -60 3 minecraft:smooth_stone
+/setblock -3 -58 1 minecraft:smooth_stone
+/tp @s -4 -56 2 -112 38
+/time set 1500
+set shadowRays 1
+set shadowPixels 16
+set shadowSoftness 0.0
+wait 60
+log hide gui
+wait 40
+shot seam_low_s0
+set shadowSoftness 0.04
+wait 20
+shot seam_low_s4
+set shadowSoftness 0.1
+wait 20
+shot seam_low_s10
+set shadowRays 2
+set shadowSoftness 0.04
+wait 20
+shot seam_low_r2
+/time set 5000
+set shadowRays 1
+set shadowSoftness 0.0
+wait 40
+shot seam_high_s0
+set shadowSoftness 0.1
+wait 20
+shot seam_high_s10
+/time set 800
+/tp @s -1 -58 -1 180 8
+set shadowSoftness 0.1
+wait 60
+shot seam_wall_s10
+set shadowSoftness 0.0
+wait 20
+shot seam_wall_s0
+set shadowSoftness 0.04
+set shadowRays 2
+quit

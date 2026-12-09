@@ -1,0 +1,31 @@
+{
+  "required": true,
+  "package": "org.pioneers.renderer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "org.pioneers.renderer.mixin.RendererMixinPlugin",
+  "client": [
+    "EndPortalBlockMixin",
+    "EntityRenderDispatcherMixin",
+    "EntityRenderStateMixin",
+    "ModelFeatureRendererMixin",
+    "ModelPartMixin",
+    "NetherPortalBlockMixin",
+    "EquipmentLayerRendererMixin",
+    "GameRendererMixin",
+        "LevelChunkMixin",
+    "LevelRendererMixin",
+        "GlCommandEncoderMixin",
+    "GlDeviceMixin",
+    "GlProgramMixin",
+    "GlRenderPassAccessor",
+    "SkyRendererMixin",
+    "SodiumGlProgramMixin",
+    "SpriteContentsAccessor",
+    "SodiumChunkRendererMixin",
+    "SodiumShaderLoaderMixin",
+    "VideoSettingsScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

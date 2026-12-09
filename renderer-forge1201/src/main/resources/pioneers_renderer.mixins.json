@@ -13,6 +13,7 @@
     "LevelChunkMixin",
     "LevelRendererMixin",
     "ModelPartMixin",
+    "NetherPortalBlockMixin",
     "ProgramMixin",
     "ShaderInstanceMixin",
     "SpriteContentsAccessor"

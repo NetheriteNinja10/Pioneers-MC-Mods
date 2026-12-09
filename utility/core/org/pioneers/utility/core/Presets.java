@@ -22,7 +22,7 @@ public final class Presets {
     public static final String FOLDER = "presets";
     /** what a preset may write, relative to the config folder; names cannot start with a dot or leave their folder */
     private static final Pattern FILE = Pattern.compile(
-            "(banners|images|crosshairs|backgrounds)/[^./\\\\:][^/\\\\:]*|panoramas/[^./\\\\:][^/\\\\:]*/panorama_[0-5]\\.png");
+            "(banners|images|crosshairs|backgrounds|tooltips)/[^./\\\\:][^/\\\\:]*|panoramas/[^./\\\\:][^/\\\\:]*/panorama_[0-5]\\.png");
     private static final long MOST_BYTES = 128L << 20;
 
     private Presets() {
@@ -57,6 +57,8 @@ public final class Presets {
         add(out, "crosshairs", d.crosshair.imageFile);
         add(out, "backgrounds", d.background.file);
         for (Config.HudImage image : d.images) add(out, "images", image.file);
+        add(out, "tooltips", d.tooltips.style.picture);
+        for (Config.TooltipRule rule : d.tooltips.rules) add(out, "tooltips", rule.style.picture);
         Path panorama = Config.file("panoramas", d.background.panorama);
         for (int i = 0; panorama != null && i < 6; i++) {
             Path face = panorama.resolve("panorama_" + i + ".png");
@@ -112,6 +114,10 @@ public final class Presets {
             next.background.panorama = names.getOrDefault("panoramas/" + next.background.panorama, next.background.panorama);
             for (Config.HudImage image : next.images) {
                 image.file = names.getOrDefault("images/" + image.file, image.file);
+            }
+            next.tooltips.style.picture = names.getOrDefault("tooltips/" + next.tooltips.style.picture, next.tooltips.style.picture);
+            for (Config.TooltipRule rule : next.tooltips.rules) {
+                rule.style.picture = names.getOrDefault("tooltips/" + rule.style.picture, rule.style.picture);
             }
             apply(next);
         } catch (RuntimeException bad) {

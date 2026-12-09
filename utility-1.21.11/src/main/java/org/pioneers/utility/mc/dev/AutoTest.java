@@ -57,7 +57,7 @@ public final class AutoTest {
     private static String retry;
     private static int hitTries;
     private static int settle;
-    private static boolean keepScreen;
+    private static boolean keepScreen, outside;
 
     private AutoTest() {
     }
@@ -81,14 +81,18 @@ public final class AutoTest {
     public static void tick(Minecraft mc) {
         if (!active) return;
         mc.options.pauseOnLostFocus = false;
-        if (mc.level == null || mc.player == null) {
+        if ("outside".equals(STEPS.peek()) && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
+            STEPS.poll();
+            outside = true;
+        }
+        if (!outside && (mc.level == null || mc.player == null)) {
             if (!created && mc.screen instanceof TitleScreen && mc.getOverlay() == null) {
                 created = true;
                 create(mc);
             }
             return;
         }
-        if (mc.screen != null && !keepScreen) mc.setScreen(null);
+        if (!outside && mc.screen != null && !keepScreen) mc.setScreen(null);
         if (settle < 120) {
             settle++;
             return;
@@ -121,6 +125,8 @@ public final class AutoTest {
             case "shot" -> Screenshot.grab(mc.gameDirectory, parts[1] + ".png", mc.getMainRenderTarget(), 1,
                     msg -> Utility.LOGGER.info("autotest: {}", msg.getString()));
             case "set" -> set(parts[1], parts[2]);
+            case "friend" -> friend(mc);
+            case "hover" -> hover(mc, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
             case "size" -> Config.data.view.sizes.put(parts[1], Float.parseFloat(parts[2]));
             case "clear" -> {
                 mc.gui.getChat().clearMessages(true);
@@ -175,12 +181,26 @@ public final class AutoTest {
                         menu.show(parts.length > 2 ? Integer.parseInt(parts[2]) : 0);
                         yield new ViewScreen(menu, null);
                     }
+                    case "style" -> new ViewScreen(view = switch (parts[2]) {
+                        case "borders" -> new org.pioneers.utility.core.StyleView(Utility.GAME, "Global border style",
+                                Config.data.borders.style, null);
+                        case "egg" -> new org.pioneers.utility.core.StyleView(Utility.GAME, "minecraft:dragon_egg",
+                                Config.data.tooltips.rules.get(0).style, Config.data.tooltips.rules.get(0));
+                        default -> new org.pioneers.utility.core.StyleView(Utility.GAME, "Global tooltip style",
+                                Config.data.tooltips.style, null);
+                    }, null);
+                    case "rules" -> new ViewScreen(view = parts[2].equals("borders")
+                            ? org.pioneers.utility.core.RulesView.borders(Utility.GAME)
+                            : org.pioneers.utility.core.RulesView.tooltips(Utility.GAME), null);
                     case "particles" -> new ViewScreen(view = new ParticleView(Utility.GAME,
                             Config.Trigger.valueOf(parts[2])), null);
                     case "hud" -> new ViewScreen(new HudEditorView(), null);
                     case "sizes" -> new ViewScreen(new ItemSizeView(Utility.GAME), null);
                     case "crop" -> new ViewScreen(new CropView(Utility.GAME), null);
                     case "title" -> new TitleScreen();
+                    case "inventory" -> new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player);
+                    case "layout" -> new ViewScreen(view = new org.pioneers.utility.core.MenuLayoutView(Utility.GAME), null);
+                    case "servers" -> new ViewScreen(view = new org.pioneers.utility.core.ServersView(Utility.GAME), null);
                     case "images" -> new ViewScreen(view = new ImagesView(Utility.GAME), null);
                     case "presets" -> new ViewScreen(view = new PresetView(Utility.GAME), null);
                     case "sounds" -> new ViewScreen(view = new SoundView(Utility.GAME), null);
@@ -253,16 +273,68 @@ public final class AutoTest {
             case "muffle" -> Config.data.sounds.volumes.put(parts[1], Float.parseFloat(parts[2]));
             case "volume" -> Utility.LOGGER.info("autotest: volume factor {}={}", parts[1],
                     Muffler.factor(parts[1], mc.player.getX(), mc.player.getY(), mc.player.getZ(), false));
+            case "shulker" -> org.pioneers.utility.mc.Shulkers.forced = Integer.parseInt(parts[1]);
+            case "panorama" -> org.pioneers.utility.core.Panorama.take(Utility.GAME);
+            case "panostatus" -> Utility.LOGGER.info("autotest: panorama {}", org.pioneers.utility.core.Panorama.status());
+            case "drag" -> {
+                view.click(Float.parseFloat(parts[1]), Float.parseFloat(parts[2]), 0);
+                view.drag(Float.parseFloat(parts[3]), Float.parseFloat(parts[4]), 0, 0);
+                view.release(Float.parseFloat(parts[3]), Float.parseFloat(parts[4]));
+            }
+            case "server" -> {
+                Config.Server server = new Config.Server();
+                server.name = parts[1];
+                server.address = parts[2];
+                Config.data.menu.servers.add(server);
+            }
+            case "paste" -> {
+                String before = mc.keyboardHandler.getClipboard();
+                mc.keyboardHandler.setClipboard(parts[1]);
+                mc.screen.keyPressed(new net.minecraft.client.input.KeyEvent(86, 47, 2));
+                mc.keyboardHandler.setClipboard(before);
+            }
             case "quit" -> mc.stop();
             default -> Utility.LOGGER.error("autotest: unknown step {}", step);
         }
     }
 
     /** set page.field value */
+    /** puts the mouse at a point of the screen without moving the real one */
+    private static void hover(Minecraft mc, int x, int y) {
+        double scale = mc.getWindow().getGuiScale();
+        org.pioneers.utility.mc.mixin.MouseAccessor mouse = (org.pioneers.utility.mc.mixin.MouseAccessor) mc.mouseHandler;
+        mouse.pioneers$x(x * scale);
+        mouse.pioneers$y(y * scale);
+    }
+
+    /** a second player standing in front of us in enchanted things, for the synced glint */
+    private static void friend(Minecraft mc) {
+        var profile = new com.mojang.authlib.GameProfile(
+                java.util.UUID.fromString("11111111-2222-3333-4444-555555555555"), "Friend");
+        var friend = new net.minecraft.client.player.RemotePlayer(mc.level, profile);
+        friend.setId(987654);
+        float yaw = mc.player.getYRot();
+        var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(2.5);
+        var side = net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw + 90).scale(1.2);
+        friend.setPos(mc.player.position().add(ahead).add(side));
+        friend.setYRot(yaw + 180);
+        friend.yHeadRot = friend.yBodyRot = yaw + 180;
+        var slots = java.util.Map.of(net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.item.Items.DIAMOND_SWORD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.item.Items.IRON_CHESTPLATE,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.item.Items.IRON_LEGGINGS);
+        slots.forEach((slot, item) -> {
+            var stack = new net.minecraft.world.item.ItemStack(item);
+            stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+            friend.setItemSlot(slot, stack);
+        });
+        mc.level.addEntity(friend);
+    }
+
     private static void set(String path, String value) throws ReflectiveOperationException {
         String[] names = path.split("\\.");
-        Object section = Config.Data.class.getField(names[0]).get(Config.data);
-        Field field = section.getClass().getField(names[1]);
+        Object section = Config.data;
+        for (int i = 0; i < names.length - 1; i++) section = section.getClass().getField(names[i]).get(section);
+        Field field = section.getClass().getField(names[names.length - 1]);
         Class<?> type = field.getType();
         if (type == boolean.class) field.setBoolean(section, Boolean.parseBoolean(value));
         else if (type == int.class) field.setInt(section, (int) Long.decode(value).longValue());

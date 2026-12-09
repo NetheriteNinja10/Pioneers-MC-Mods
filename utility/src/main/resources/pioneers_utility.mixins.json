@@ -4,15 +4,24 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ClientPacketListenerMixin",
+    "ContainerScreenMixin",
     "CrossbowItemMixin",
+    "CubeMapMixin",
     "EntityRenderDispatcherMixin",
     "GameModeMixin",
     "GameRendererMixin",
     "GuiMixin",
+    "MouseAccessor",
+    "BufferSourceAccessor",
+    "GuiItemGlintMixin",
+    "RenderTypeGlintMixin",
+    "ItemTooltipMixin",
+    "TooltipRenderUtilMixin",
     "ItemInHandRendererMixin",
     "ItemRendererMixin",
     "KeyMappingMixin",
     "LivingEntityAccessor",
+    "LogoRendererMixin",
     "LivingEntityMixin",
     "LocalPlayerMixin",
     "MouseHandlerMixin",
@@ -20,7 +29,8 @@
     "ScreenEffectMixin",
     "ScreenMixin",
     "ShieldRendererMixin",
-    "SoundEngineMixin"
+    "SoundEngineMixin",
+    "SplashRendererMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

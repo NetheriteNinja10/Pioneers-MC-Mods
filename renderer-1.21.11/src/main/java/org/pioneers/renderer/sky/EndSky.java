@@ -1,0 +1,95 @@
+package org.pioneers.renderer.sky;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.pioneers.renderer.GlSnapshot;
+import org.pioneers.renderer.PioneersRenderer;
+import org.pioneers.renderer.RenderConfig;
+import org.pioneers.renderer.post.PostProcessor;
+
+/** Draws the End's sky in place of vanilla's tiled static. Render thread only. */
+public final class EndSky {
+    /** Radians a second that the black hole circles the sky; the stars behind it take more than three times as long. */
+    private static final double ORBIT = 0.012;
+    /** Where it starts: ahead and above for a player arriving on the obsidian platform. */
+    private static final float[] HOME = {-0.72f, 0.58f, 0.39f};
+    private static final long START = System.nanoTime();
+
+    /** Unit vector towards the black hole, where the End's light comes from; see {@link #update}. */
+    public static final float[] STAR = new float[3];
+
+    /** Holds the sky's clock still at this many seconds when not negative (test scripts). */
+    public static double frozen = -1;
+
+    static {
+        update();
+    }
+
+    /** Seconds on the sky's clock. */
+    public static double seconds() {
+        return frozen >= 0 ? frozen : (System.nanoTime() - START) / 1.0e9 % 36000.0;
+    }
+
+    /** Moves the black hole to where it is now. */
+    public static void update() {
+        double length = Math.sqrt(HOME[0] * HOME[0] + HOME[1] * HOME[1] + HOME[2] * HOME[2]);
+        double turn = seconds() * ORBIT, c = Math.cos(turn), s = Math.sin(turn);
+        STAR[0] = (float) ((HOME[0] * c - HOME[2] * s) / length);
+        STAR[1] = (float) (HOME[1] / length);
+        STAR[2] = (float) ((HOME[0] * s + HOME[2] * c) / length);
+    }
+
+    private static boolean failed;
+    private static int program, vao;
+    private static int inverseProjection, viewToWorld, star, time, dramatic;
+
+    private EndSky() {
+    }
+
+    /** False when the vanilla sky should be drawn instead. */
+    public static boolean draw() {
+        if (failed || !PioneersRenderer.enabled() || !RenderConfig.settings.endAtmosphere) return false;
+        try {
+            if (program == 0) {
+                program = PostProcessor.link("end_sky.fsh");
+                vao = GL30.glGenVertexArrays();
+                inverseProjection = GL20.glGetUniformLocation(program, "u_InvProj");
+                viewToWorld = GL20.glGetUniformLocation(program, "u_ViewToWorld");
+                star = GL20.glGetUniformLocation(program, "u_Star");
+                time = GL20.glGetUniformLocation(program, "u_Time");
+                dramatic = GL20.glGetUniformLocation(program, "u_Dramatic");
+            }
+            Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            GlSnapshot state = new GlSnapshot();
+            GlStateManager._disableBlend();
+            PostProcessor.bindMain();
+            GlStateManager._disableDepthTest();
+            GlStateManager._disableCull();
+            GlStateManager._depthMask(false);
+            GL30.glBindVertexArray(vao);
+            GlStateManager._glUseProgram(program);
+            float[] matrix = new float[16];
+            new Matrix4f(PostProcessor.projection()).invert().get(matrix);
+            GL20.glUniformMatrix4fv(inverseProjection, false, matrix);
+            float[] rotation = new float[9];
+            org.pioneers.renderer.Util.viewToWorld(camera).get(rotation);
+            GL20.glUniformMatrix3fv(viewToWorld, false, rotation);
+            update();
+            GL20.glUniform3f(star, STAR[0], STAR[1], STAR[2]);
+            GL20.glUniform1f(time, (float) seconds());
+            GL20.glUniform1f(dramatic, RenderConfig.settings.endDramatic ? 1 : 0);
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
+            state.close();
+            return true;
+        } catch (RuntimeException e) {
+            failed = true;
+            PioneersRenderer.LOGGER.error("The End sky could not be drawn and is turned off for this session", e);
+            return false;
+        }
+    }
+}

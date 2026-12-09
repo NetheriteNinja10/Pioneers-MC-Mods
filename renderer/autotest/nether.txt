@@ -1,0 +1,29 @@
+# Nether portal: the effect in its frame, from the front, at a slant, at night, and the vanilla look for comparison
+/gamemode spectator
+/gamerule doMobSpawning false
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/weather clear
+/time set noon
+/fill 0 -61 6 5 -55 6 minecraft:obsidian
+/fill 1 -60 6 4 -56 6 minecraft:nether_portal[axis=x]
+/fill 12 -61 3 12 -56 8 minecraft:obsidian
+/fill 12 -60 4 12 -57 7 minecraft:nether_portal[axis=z]
+/tp @s 3.0 -59.5 1.0 0 4
+wait 60
+log hide gui
+wait 20
+shot nether_front
+wait 25
+shot nether_front_later
+/tp @s 7.5 -58.8 2.8 55 6
+wait 30
+shot nether_slant
+/time set midnight
+/tp @s 3.0 -59.5 1.0 0 4
+wait 60
+shot nether_night
+set netherPortalEffect false
+wait 20
+shot nether_vanilla
+quit

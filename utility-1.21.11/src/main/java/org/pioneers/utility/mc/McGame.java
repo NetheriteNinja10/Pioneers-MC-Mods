@@ -1,5 +1,8 @@
 package org.pioneers.utility.mc;
 
+import java.util.Optional;
+import net.minecraft.network.chat.Style;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ColorParticleOption;
@@ -48,7 +51,25 @@ public final class McGame implements Game {
         if (item.isEmpty()) return Stack.EMPTY;
         return new Stack(item, BuiltInRegistries.ITEM.getKey(item.getItem()).toString(), item.getHoverName().getString(),
                 item.getCount(), item.isDamageableItem() ? item.getDamageValue() : 0,
-                item.isDamageableItem() ? item.getMaxDamage() : 0);
+                item.isDamageableItem() ? item.getMaxDamage() : 0, nameColour(item));
+    }
+
+    /** the colour the item's name is shown in: its own, or the one its rarity gives it */
+    private static int nameColour(ItemStack item) {
+        ChatFormatting rarity = item.getRarity().color();
+        int fallback = rarity.getColor() == null ? 0xFFFFFF : rarity.getColor();
+        return item.getHoverName().visit((style, text) -> {
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c == '§' && i + 1 < text.length()) {
+                    ChatFormatting code = ChatFormatting.getByCode(text.charAt(++i));
+                    if (code != null && code.isColor()) return Optional.of(code.getColor());
+                } else if (!Character.isWhitespace(c)) {
+                    return Optional.of(style.getColor() == null ? fallback : style.getColor().getValue());
+                }
+            }
+            return Optional.<Integer>empty();
+        }, Style.EMPTY).orElse(fallback);
     }
 
     @Override
@@ -247,6 +268,33 @@ public final class McGame implements Game {
     @Override
     public void runOnMain(Runnable task) {
         Minecraft.getInstance().execute(task);
+    }
+
+    @Override
+    public java.util.List<MenuItem> menuItems() {
+        return MainMenu.items();
+    }
+
+    @Override
+    public float yaw() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return player == null ? 0 : player.getYRot();
+    }
+
+    @Override
+    public void capturePanorama(java.nio.file.Path directory, float yaw, int size) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null) throw new IllegalStateException("not in a world");
+        float before = mc.player.getYRot();
+        mc.player.setYRot(yaw);
+        try {
+            java.nio.file.Files.createDirectories(directory.resolve("screenshots"));
+            mc.grabPanoramixScreenshot(directory.toFile());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } finally {
+            mc.player.setYRot(before);
+        }
     }
 
     @Override

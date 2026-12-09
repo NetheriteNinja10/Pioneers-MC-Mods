@@ -275,6 +275,64 @@ public final class Config {
         @Opt(value = "Darken", min = 0, max = 0.9f, hard = 1) public float dim = 0;
         public String file = "";
         public String panorama = "";
+        @Opt(value = "Panorama: spin speed", min = 0, max = 5, step = 0.25f) public float spin = 1;
+        @Opt(value = "Panorama: view angle", min = -180, max = 180, step = 5) public float viewAngle = 0;
+        @Opt(value = "Panorama: tilt", min = -90, max = 90, step = 1, note = "positive looks down") public float tilt = 10;
+        @Opt("Take it facing") public Facing facing = Facing.WHERE_I_LOOK;
+        @Opt(value = "Take it turned by", min = -180, max = 180, step = 5) public float captureTurn = 0;
+        @Opt("Take it at size") public FaceSize size = FaceSize.MEDIUM;
+    }
+
+    public static final class Shulker {
+        @Opt("Preview shulker boxes") public boolean enabled = true;
+        @Opt("Show") public ShulkerShow show = ShulkerShow.EVERY_SLOT;
+        @Opt(value = "Totals as stacks + extra", note = "1×64+11 instead of 75") public boolean stacks = false;
+    }
+
+    public enum ShulkerShow { EVERY_SLOT, TOTALS }
+
+    public static final class MainMenu {
+        @Opt("Customise the main menu") public boolean enabled = false;
+        @Opt("Buttons") public ButtonStyle style = ButtonStyle.VANILLA;
+        @Opt(value = "Flat button colour", colour = true) public int colour = 0xC0101218;
+        @Opt(value = "Flat button text", colour = true) public int textColour = 0xFFFFFFFF;
+        @Opt("Logo") public Logo logo = Logo.VANILLA;
+        @Opt("Logo text") public String title = "Pioneers";
+        @Opt(value = "Logo size", min = 0.3f, max = 3, step = 0.1f, hard = 8) public float logoSize = 1;
+        @Opt("Splash text") public boolean splash = true;
+        @Opt("Show who is on your servers") public boolean ping = true;
+        public String logoFile = "";
+        public Map<String, Placement> places = new LinkedHashMap<>();
+        public List<Server> servers = new ArrayList<>();
+    }
+
+    public static final class Placement {
+        /** centre, as a share of the screen; used once moved */
+        public float x, y;
+        public boolean moved, hidden;
+        /** 0 keeps the usual width */
+        public float width;
+    }
+
+    public static final class Server {
+        public String name = "";
+        public String address = "";
+    }
+
+    public enum ButtonStyle { VANILLA, FLAT }
+
+    public enum Logo { VANILLA, PICTURE, TEXT, HIDDEN }
+
+    public enum Facing { WHERE_I_LOOK, NORTH, EAST, SOUTH, WEST }
+
+    public enum FaceSize {
+        SMALL(512), MEDIUM(1024), LARGE(2048);
+
+        public final int pixels;
+
+        FaceSize(int pixels) {
+            this.pixels = pixels;
+        }
     }
 
     /** A picture of the player's own on the HUD. */
@@ -288,16 +346,32 @@ public final class Config {
     }
 
     /** Sharing cosmetics with other players through a sync server. */
+    public enum GlintColours { ONE, TWO, RAINBOW }
+
+    /** the enchantment shimmer on your own things; what you see on others' comes from player sync */
+    public static final class Glint {
+        @Opt(value = "Colour my enchant glint", note = "others see it with player sync") public boolean enabled = false;
+        @Opt("Colours") public GlintColours colours = GlintColours.ONE;
+        @Opt(value = "Colour", colour = true) public int colour = 0xFF40E0FF;
+        @Opt(value = "Second", colour = true, note = "used by TWO") public int colour2 = 0xFFFF40B0;
+        @Opt(value = "Brightness", min = 0.2f, max = 2, step = 0.05f) public float brightness = 1;
+        @Opt("In inventories and hotbar") public boolean inventories = true;
+        @Opt("On items in hand") public boolean held = true;
+        @Opt("On worn armour and elytra") public boolean armour = true;
+    }
+
     public static final class Sync {
         @Opt(value = "Player sync", note = "needs a server address") public boolean enabled = false;
         @Opt("Server") public String server = "";
         @Opt("Show others' particle effects") public boolean showFx = true;
         @Opt("Show others' shield images") public boolean showShields = true;
+        @Opt("Show others' enchant glint") public boolean showGlints = true;
         @Opt(value = "Most particles/s from one", min = 0, max = 600, step = 10, hard = 2000) public int perPlayer = 150;
         @Opt(value = "Most particles/s from all", min = 0, max = 3000, step = 50, hard = 8000) public int total = 600;
         @Opt(value = "Most effects per player", min = 0, max = 8, step = 1, hard = 8) public int effects = 4;
         @Opt("Share my particle effects") public boolean shareFx = true;
         @Opt("Share my shield image") public boolean shareShield = true;
+        @Opt("Share my enchant glint") public boolean shareGlint = true;
         /** player ids whose cosmetics are never shown */
         public List<String> hidden = new ArrayList<>();
     }
@@ -315,11 +389,119 @@ public final class Config {
         }
     }
 
+    /** What a rule for item borders or tooltips looks at. The most particular wins: item, then name, then colour. */
+    public enum MatchBy { ITEM, NAME, COLOUR }
+
+    public enum ColourFrom { ITEM_NAME, CUSTOM, RAINBOW }
+
+    public enum BorderShape { FRAME, ROUNDED, DOUBLE, CORNERS, GLOW, UNDERLINE }
+
+    public enum BorderAnim { NONE, PULSE, CHASE }
+
+    public static final class BorderStyle {
+        @Opt("Show a border") public boolean show = true;
+        @Opt("Shape") public BorderShape shape = BorderShape.FRAME;
+        @Opt("Colour from") public ColourFrom colourFrom = ColourFrom.ITEM_NAME;
+        @Opt(value = "Colour", colour = true) public int colour = 0xFFFFD45A;
+        @Opt(value = "Fade into", colour = true, note = "alpha 0: one colour") public int colour2 = 0;
+        @Opt(value = "Opacity", min = 0.1f, max = 1) public float opacity = 0.9f;
+        @Opt(value = "Thickness", min = 0.25f, max = 3, step = 0.25f) public float thickness = 1;
+        @Opt(value = "Tinted background", min = 0, max = 1) public float fill = 0.15f;
+        @Opt("Animation") public BorderAnim animation = BorderAnim.NONE;
+        @Opt(value = "Animation speed", min = 0.1f, max = 4, step = 0.1f) public float speed = 1;
+        @Opt("Also on plain white names") public boolean white = true;
+    }
+
+    public enum TooltipBackground { PANEL, VOID, PICTURE }
+
+    public enum PictureFit { COVER, STRETCH, TILE }
+
+    public enum TooltipFrame { LINE, DOUBLE, ORNATE, GLOW, NONE }
+
+    public enum NameLook { PLAIN, GRADIENT, RAINBOW, SHINE }
+
+    public enum IconPlace { BESIDE, CROWN, NONE }
+
+    public enum TooltipEffect { SWEEP, SPARKLES, EMBERS, END_MOTES, NONE }
+
+    public static final class TooltipStyle {
+        @Opt("Style this tooltip") public boolean show = true;
+        @Opt("Background") public TooltipBackground background = TooltipBackground.PANEL;
+        @Opt(value = "Top shade", colour = true) public int top = 0xF01A1A2C;
+        @Opt(value = "Low shade", colour = true) public int bottom = 0xF00A0A14;
+        @Opt("Picture: how it fits") public PictureFit fit = PictureFit.COVER;
+        @Opt(value = "Picture: darken", min = 0, max = 0.9f, hard = 1) public float dim = 0.35f;
+        public String picture = "";
+        @Opt("Border") public TooltipFrame frame = TooltipFrame.DOUBLE;
+        @Opt("Border colour from") public ColourFrom colourFrom = ColourFrom.ITEM_NAME;
+        @Opt(value = "Edge colour", colour = true) public int colour = 0xFFFFD45A;
+        @Opt(value = "Fade into", colour = true, note = "alpha 0: a darker shade") public int colour2 = 0;
+        @Opt("Name") public NameLook name = NameLook.PLAIN;
+        @Opt("Line under the name") public boolean divider = true;
+        @Opt("Show the item") public IconPlace icon = IconPlace.BESIDE;
+        @Opt("Effect") public TooltipEffect effect = TooltipEffect.SWEEP;
+        @Opt(value = "Effect amount", min = 0.2f, max = 3, step = 0.1f) public float amount = 1;
+        @Opt(value = "Animation speed", min = 0, max = 4, step = 0.1f) public float speed = 1;
+        @Opt("Extra line under the name") public String subtitle = "";
+    }
+
+    public static class Rule {
+        public MatchBy by = MatchBy.ITEM;
+        /** an item id, part of a name, or a name colour as RRGGBB */
+        public String match = "";
+    }
+
+    public static final class BorderRule extends Rule {
+        public BorderStyle style = new BorderStyle();
+    }
+
+    public static final class TooltipRule extends Rule {
+        public TooltipStyle style = new TooltipStyle();
+    }
+
+    public static final class Borders {
+        @Opt("Item borders") public boolean enabled = false;
+        @Opt("In inventories and chests") public boolean inventories = true;
+        @Opt("On the hotbar") public boolean hotbar = true;
+        public BorderStyle style = new BorderStyle();
+        public List<BorderRule> rules = new ArrayList<>();
+    }
+
+    public static final class Tooltips {
+        @Opt("Fancy item tooltips") public boolean enabled = false;
+        public TooltipStyle style = new TooltipStyle();
+        public List<TooltipRule> rules = new ArrayList<>(List.of(dragonEgg()));
+    }
+
+    /** The one rule that comes ready made; it can be changed or removed like any other. */
+    static TooltipRule dragonEgg() {
+        TooltipRule rule = new TooltipRule();
+        rule.match = "minecraft:dragon_egg";
+        TooltipStyle s = rule.style;
+        s.background = TooltipBackground.VOID;
+        s.top = 0xF61B0632;
+        s.bottom = 0xF6030108;
+        s.frame = TooltipFrame.ORNATE;
+        s.colourFrom = ColourFrom.CUSTOM;
+        s.colour = 0xFFF08CFF;
+        s.colour2 = 0xFF6A33E0;
+        s.name = NameLook.SHINE;
+        s.icon = IconPlace.CROWN;
+        s.effect = TooltipEffect.END_MOTES;
+        s.subtitle = "The last of the dragon's line";
+        return rule;
+    }
+
     public static final class Data {
         /** settings layout, so changed defaults can be moved on once in an existing file */
         public int version;
         public Muffler sounds = new Muffler();
         public Background background = new Background();
+        public Shulker shulker = new Shulker();
+        public Borders borders = new Borders();
+        public Tooltips tooltips = new Tooltips();
+        public Glint glint = new Glint();
+        public MainMenu menu = new MainMenu();
         public Sync sync = new Sync();
         public List<HudImage> images = new ArrayList<>();
         public Reach reach = new Reach();

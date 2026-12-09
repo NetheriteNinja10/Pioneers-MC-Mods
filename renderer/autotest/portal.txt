@@ -21,4 +21,14 @@ shot portal_off
 set endPortalEffect true
 wait 40
 shot portal_back
+/tp @s 6.5 -59.0 0.0 0 10
+wait 40
+shot particles_all
+set endPortalParticles 0.25
+wait 60
+shot particles_quarter
+set endPortalParticles 0
+wait 60
+shot particles_none
+set endPortalParticles 1
 quit

@@ -1,5 +1,11 @@
 package org.pioneers.utility.mc.mixin;
 
+import net.minecraft.client.renderer.state.CameraRenderState;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.pioneers.utility.mc.GlintLooks;
+import org.pioneers.utility.mc.GlintTag;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
@@ -22,5 +28,17 @@ abstract class EntityRenderDispatcherMixin {
         state.x += offset.x;
         state.y += offset.y;
         state.z += offset.z;
+    }
+
+    @Inject(method = "submit", at = @At("HEAD"))
+    private <S extends EntityRenderState> void pioneers$glintOn(S state, CameraRenderState camera, double x, double y,
+            double z, PoseStack pose, SubmitNodeCollector collector, CallbackInfo ci) {
+        GlintLooks.begin(((GlintTag) state).pioneers$glint());
+    }
+
+    @Inject(method = "submit", at = @At("RETURN"))
+    private <S extends EntityRenderState> void pioneers$glintOff(S state, CameraRenderState camera, double x, double y,
+            double z, PoseStack pose, SubmitNodeCollector collector, CallbackInfo ci) {
+        GlintLooks.end();
     }
 }

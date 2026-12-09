@@ -1,0 +1,32 @@
+# Shulker preview (every slot, totals, stacks) and a panorama taken in the world
+wait 20
+/gamemode survival
+/item replace entity @s hotbar.0 with shulker_box[container=[{slot:0,item:{id:"stone",count:64}},{slot:1,item:{id:"stone",count:11}},{slot:5,item:{id:"diamond_sword",count:1}},{slot:9,item:{id:"ender_pearl",count:16}},{slot:10,item:{id:"ender_pearl",count:5}},{slot:26,item:{id:"golden_apple",count:7}}]]
+wait 20
+screen inventory
+shulker 36
+wait 20
+shot shulker_slots
+set shulker.show TOTALS
+wait 10
+shot shulker_totals
+set shulker.stacks true
+wait 10
+shot shulker_stacks
+shulker -1
+screen close
+set background.facing NORTH
+set background.size SMALL
+/tp @s 0.5 -60 0.5 120 10
+/setblock 0 -60 -5 minecraft:red_wool
+/setblock 5 -60 0 minecraft:blue_wool
+wait 40
+panorama
+wait 100
+panostatus
+set background.spin 0
+set background.tilt 25
+screen title
+wait 200
+shot panorama_title
+quit

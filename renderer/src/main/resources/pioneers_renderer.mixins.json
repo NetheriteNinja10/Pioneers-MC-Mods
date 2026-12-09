@@ -12,6 +12,7 @@
     "LevelChunkMixin",
     "LevelRendererMixin",
     "ModelPartMixin",
+    "NetherPortalBlockMixin",
     "ProgramMixin",
     "ShaderInstanceMixin",
     "SodiumGlProgramMixin",

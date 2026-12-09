@@ -58,6 +58,7 @@ public final class Utility implements ClientModInitializer {
                         b -> mc.setScreen(new ViewScreen(new MenuView(GAME), screen)))
                         .bounds(6, 6, 100, 20).build());
             }
+            if (screen instanceof TitleScreen) MainMenu.setup(screen);
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(mc -> {
             try {
@@ -78,6 +79,7 @@ public final class Utility implements ClientModInitializer {
         }
         Hud.tick();
         Sync.tick(GAME);
+        org.pioneers.utility.core.Panorama.tick(GAME);
         Tracker.tick(mc);
         Optimizers.tick(mc);
         if (Config.data.fixes.rawInput) {

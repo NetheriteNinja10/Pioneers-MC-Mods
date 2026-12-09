@@ -1,6 +1,6 @@
 # Pioneers cosmetics sync
 
-Lets players see each other's hit and velocity effects and custom shield images. A Cloudflare Worker with one KV
+Lets players see each other's hit and velocity effects, custom shield images and enchant glint colours. A Cloudflare Worker with one KV
 namespace; the free plan is enough for a small community. `src/worker.js` is the whole service, `node --test` its tests.
 
 Why not GitHub: writing to a repository needs a token, and a token shipped inside a mod is a token anyone can take.
@@ -12,9 +12,10 @@ Why not GitHub: writing to a repository needs a token, and a token shipped insid
 - To publish, the game proves the account the same way it does when joining a server. Mojang tells the Worker which
   account it was; the session token goes only to Mojang. Offline accounts can look at others but cannot publish.
 - Limits, enforced by the Worker and again by every mod that receives them: 8 effects, 60 particles and 4 repeats each,
-  no screen-filling particles, one 64x128 shield image of up to 32 frames and 256 KB.
+  no screen-filling particles, one 64x128 shield image of up to 32 frames and 256 KB, one glint look (one or two colours
+  or a rainbow, brightness 0.2 to 1.5).
 - Each viewer can cap what others play on their screen (particles a second from one player and from everyone, effects
-  per player), turn effects or shields off, or hide particular players.
+  per player), turn effects, shields or glint colours off, or hide particular players.
 
 ## Deploy (about five minutes)
 
@@ -35,3 +36,8 @@ a day. The mod looks each player up at most once every 10 minutes. Past a limit,
 ## Not yet tried
 
 The tests stand in for Mojang and KV. The service has not been deployed or called with a real account.
+
+## Updating
+
+If you deployed the Worker before enchant glint colours existed, deploy it again (`npx wrangler deploy`); the old one
+drops the colours.

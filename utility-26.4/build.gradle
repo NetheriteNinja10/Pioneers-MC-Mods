@@ -1,0 +1,49 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.7'
+}
+
+version = "${mod_version}+mc${minecraft_version}"
+group = mod_group_id
+
+base { archivesName = 'pioneers-utility' }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// version-neutral sources shared by every utility* build
+sourceSets.main.java.srcDir '../utility/core'
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+loom {
+    accessWidenerPath = file("src/main/resources/pioneers_utility.accesswidener")
+    runs {
+        client {
+            runDir 'run'
+            programArgs '--width', '1280', '--height', '720'
+            if (project.hasProperty('autotest')) {
+                property 'pioneers.utility.autotest', file(project.property('autotest')).absolutePath
+            }
+        }
+    }
+}
+
+dependencies {
+    // 26.x ships unobfuscated, so there is nothing to map or remap
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    if (!project.hasProperty('nosodium')) localRuntime "maven.modrinth:sodium:${sodium_version}"
+}
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [mod_version: mod_version, minecraft_version: minecraft_version]
+    inputs.properties props
+    filesMatching('fabric.mod.json') { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

@@ -50,6 +50,7 @@ public final class Sync {
         long fetched;
         List<Config.Emitter> effects = List.of();
         ImageStore.Loaded shield;
+        Glints.Look glint;
     }
 
     private static final Map<String, Profile> PROFILES = new HashMap<>();
@@ -171,6 +172,15 @@ public final class Sync {
         return p == null || p.shield == null || cfg.hidden.contains(id) ? null : p.shield.frame(true);
     }
 
+    /** another player's enchant glint, or null for the game's */
+    public static Glints.Look glint(String uuid) {
+        Config.Sync cfg = Config.data.sync;
+        if (!cfg.enabled || !cfg.showGlints) return null;
+        String id = uuid.replace("-", "").toLowerCase();
+        Profile p = PROFILES.get(id);
+        return p == null || cfg.hidden.contains(id) ? null : p.glint;
+    }
+
     /** whether one more particle of another player's may be started */
     static boolean allow(String uuid) {
         Config.Sync cfg = Config.data.sync;
@@ -205,6 +215,7 @@ public final class Sync {
             if (c.getResponseCode() == 404) {
                 game.runOnMain(() -> {
                     profile.effects = List.of();
+                    profile.glint = null;
                     ImageStore.release(profile.shield);
                     profile.shield = null;
                 });
@@ -213,6 +224,7 @@ public final class Sync {
             JsonObject json = JsonParser.parseString(new String(read(c, MOST_PROFILE), StandardCharsets.UTF_8))
                     .getAsJsonObject();
             List<Config.Emitter> effects = effectsIn(json);
+            Glints.Look glint = Glints.shared(json.get("glint"));
             Images.Animation picture = null;
             if (shields && json.has("shield") && json.get("shield").isJsonObject()) {
                 JsonObject shield = json.getAsJsonObject("shield");
@@ -225,6 +237,7 @@ public final class Sync {
             Images.Animation image = picture;
             game.runOnMain(() -> {
                 profile.effects = effects;
+                profile.glint = glint;
                 ImageStore.release(profile.shield);
                 profile.shield = image == null ? null : ImageStore.register(image);
             });
@@ -311,6 +324,7 @@ public final class Sync {
             }
         }
         profile.add("fx", effects);
+        if (cfg.shareGlint && Glints.own() != null) profile.add("glint", Glints.share(Glints.own()));
         Config.Banner banner = Config.data.banner;
         var file = Config.file("banners", banner.file);
         if (cfg.shareShield && banner.enabled && file != null && java.nio.file.Files.isRegularFile(file)) {

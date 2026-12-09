@@ -74,8 +74,10 @@ public record McCanvas(GuiGraphics graphics) implements Canvas {
         graphics.pose().pushPose();
         graphics.pose().translate(x, y, 0);
         graphics.pose().scale(w / 1024, h / 1024, 1);
-        RenderSystem.enableBlend();
         graphics.setColor((argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f);
+        // after setColor, which draws what is waiting and leaves blending off behind it
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         graphics.blit(ResourceLocation.parse(texture), 0, 0, 1024, 1024, u0 * 1024, v0 * 1024,
                 Math.round((u1 - u0) * 1024), Math.round((v1 - v0) * 1024), 1024, 1024);
         graphics.setColor(1, 1, 1, 1);

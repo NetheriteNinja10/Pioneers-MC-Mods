@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin;
         int[] samplers;
     }
 
@@ -190,6 +190,16 @@ public final class ColorLighting {
                     config.waterStrength, config.waterDetile ? 1 : 0);
         }
         if (known.waterOrigin >= 0) GL20.glUniform2f(known.waterOrigin, (float) wrap(camera.x, 1024), (float) wrap(camera.z, 1024));
+        if (known.portal >= 0) {
+            float[] box = portalUv();
+            GL20.glUniform4f(known.portal, box[0], box[1], box[2], box[3]);
+        }
+        if (known.portalConfig >= 0) {
+            GL20.glUniform2f(known.portalConfig, config.netherPortalEffect ? 1 : 0, (float) (System.nanoTime() / 1.0e9 % 4000.0));
+        }
+        if (known.portalOrigin >= 0) {
+            GL20.glUniform3f(known.portalOrigin, (float) wrap(camera.x, 1024), (float) wrap(camera.y, 1024), (float) wrap(camera.z, 1024));
+        }
         if (known.skyColor >= 0) GL20.glUniform3f(known.skyColor, SkyState.SKY_COLOR[0], SkyState.SKY_COLOR[1], SkyState.SKY_COLOR[2]);
         if (known.shadowStyle >= 0) {
             float end = Math.min(config.shadowFade, fixedLight.reachXz());
@@ -220,6 +230,19 @@ public final class ColorLighting {
             }
         }
         return waterBounds;
+    }
+
+    private static float[] portalBounds;
+
+    /** Where the nether portal sprite sits in the block atlas. */
+    private static float[] portalUv() {
+        if (portalBounds == null) {
+            var sprite = Minecraft.getInstance().getModelManager()
+                    .getAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS)
+                    .getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/nether_portal"));
+            portalBounds = new float[] {sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1()};
+        }
+        return portalBounds;
     }
 
     private static double wrap(double value, int size) {
@@ -256,6 +279,9 @@ public final class ColorLighting {
         found.water = GL20.glGetUniformLocation(program, "pr_water");
         found.waterConfig = GL20.glGetUniformLocation(program, "pr_waterCfg");
         found.waterOrigin = GL20.glGetUniformLocation(program, "pr_waterOrigin");
+        found.portal = GL20.glGetUniformLocation(program, "pr_portal");
+        found.portalConfig = GL20.glGetUniformLocation(program, "pr_portalCfg");
+        found.portalOrigin = GL20.glGetUniformLocation(program, "pr_portalOrigin");
         found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");
         found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         found.casterU = GL20.glGetUniformLocation(program, "pr_casterU");
@@ -287,6 +313,7 @@ public final class ColorLighting {
     /** The colours or levels changed. */
     public static void refresh() {
         waterBounds = null;
+        portalBounds = null;
         LightProps.invalidate();
         cells.forgetStates();
         if (fixedLight != null) fixedLight.refresh();

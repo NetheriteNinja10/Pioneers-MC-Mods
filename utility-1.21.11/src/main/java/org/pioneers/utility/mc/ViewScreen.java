@@ -23,6 +23,8 @@ public final class ViewScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // with no world behind, the last frame would stay and smear
+        if (minecraft.level == null) renderPanorama(graphics, delta);
         if (!view.transparent()) renderTransparentBackground(graphics);
     }
 
@@ -58,6 +60,10 @@ public final class ViewScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent e) {
         boolean typing = view.typing();
+        if (typing && e.isPaste()) {
+            minecraft.keyboardHandler.getClipboard().strip().chars().forEach(ch -> view.typed((char) ch));
+            return true;
+        }
         view.key(e.key());
         return typing || super.keyPressed(e);
     }

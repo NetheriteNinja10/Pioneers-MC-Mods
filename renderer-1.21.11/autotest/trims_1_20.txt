@@ -1,0 +1,24 @@
+# A3 for Minecraft 1.20.1 (NBT item format): armor trim glow at night, off versus on
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/time set 18000
+/summon minecraft:armor_stand 0 -60 -2 {ShowArms:1b,Rotation:[180f],ArmorItems:[{id:"minecraft:iron_boots",Count:1b,tag:{Trim:{material:"minecraft:emerald",pattern:"minecraft:coast"}}},{id:"minecraft:iron_leggings",Count:1b,tag:{Trim:{material:"minecraft:redstone",pattern:"minecraft:sentry"}}},{id:"minecraft:iron_chestplate",Count:1b,tag:{Trim:{material:"minecraft:gold",pattern:"minecraft:eye"}}},{id:"minecraft:iron_helmet",Count:1b,tag:{Trim:{material:"minecraft:diamond",pattern:"minecraft:rib"}}}]}
+/summon minecraft:armor_stand 2 -60 -2 {ShowArms:1b,Rotation:[180f],ArmorItems:[{id:"minecraft:netherite_boots",Count:1b,tag:{Trim:{material:"minecraft:amethyst",pattern:"minecraft:wild"}}},{id:"minecraft:netherite_leggings",Count:1b,tag:{Trim:{material:"minecraft:quartz",pattern:"minecraft:vex"}}},{id:"minecraft:netherite_chestplate",Count:1b,tag:{Trim:{material:"minecraft:copper",pattern:"minecraft:silence"}}},{id:"minecraft:netherite_helmet",Count:1b,tag:{Trim:{material:"minecraft:lapis",pattern:"minecraft:wayfinder"}}}]}
+/tp @s 1 -59 -6 0 5
+wait 60
+log hide gui
+wait 20
+set trimGlow false
+wait 10
+shot a3_trim_off
+set trimGlow true
+set trimGlowStrength 0.7
+wait 10
+shot a3_trim_on
+set trimGlowStrength 1.0
+wait 10
+shot a3_trim_full
+quit

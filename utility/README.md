@@ -7,13 +7,14 @@ The non-rendering half of the Pioneers client. Client-side only, Fabric, GPL-3.0
 | `utility/` (also holds the shared `core/`) | 1.21.1 | 21 |
 | `utility-1.21.11/` | 1.21.11 | 21 |
 | `utility-26.3/` | 26.3 | 25 |
+| `utility-26.4/` | 26.4 | 25 |
 
 Needs Fabric API. Open the menu with the **Pioneers Utility** button on the in-world pause screen.
 Settings are in `config/pioneers_utility/config.json`. NeoForge and Forge are not ported yet.
 
 ## Build and test
 
-In any of the three folders, with `JAVA_HOME` unset so Gradle runs on Java 25:
+In any of the four folders, with `JAVA_HOME` unset so Gradle runs on Java 25:
 
     ./gradlew build
     ./gradlew runClient -Pautotest=autotest/<script>.txt
@@ -109,6 +110,27 @@ They are drawn only for you and change nothing on the server.
   yourself, see [`../sync-server/`](../sync-server/README.md). Publishing needs a signed-in account.
 - Reach display now starts off. Totem chams spread farther when dispersal is on (it still starts off). Settings saved by
   0.2.0 are moved over once.
+
+## Added in 0.4.0
+
+- **Shulker preview** (on by default): the box under the mouse shows its contents instead of its tooltip, either slot by
+  slot or as a total of each item, optionally as stacks plus the rest.
+- **Main menu** (off by default): flat or vanilla buttons, a logo picture or text, buttons dragged, resized or hidden,
+  and up to 12 buttons that join a server straight away, with its player count.
+- **Panorama**: "Take a panorama where I stand" on the Menu background page, with the facing, size, spin, tilt and
+  starting angle to choose.
+- Ctrl+V pastes into the menu's text boxes. The HUD editor no longer smears when opened from the main menu.
+- **Item borders** (off by default): a border on items in inventories, chests and the hotbar, in the colour of the item's
+  name unless you pick another. Shape, thickness, fill, animation and colours are all settings.
+- **Item tooltips** (off by default): own background, border, name effect, item picture, particles and an extra line.
+  A background can be your own picture: put it in `config/pioneers_utility/tooltips/`. The dragon egg comes with a
+  rule of its own, which you can change or remove.
+- Both have a global style plus rules for one item, part of a name, or a name colour (rarity). An item rule beats a name
+  rule, which beats a colour rule.
+- **Enchant glint** (off by default): one colour, two, or a rainbow, on your items and armour. With player sync on,
+  others who use it see your colours and you see theirs; dropped items and mobs keep the vanilla glint. The sync
+  server has to be redeployed from this version for that.
+- Minecraft 26.4. On 26.x, typing and the Enter, Escape, Backspace and arrow keys now reach the menu.
 
 ## Server opt-out
 

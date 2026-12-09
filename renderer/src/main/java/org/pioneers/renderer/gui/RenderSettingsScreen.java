@@ -134,7 +134,9 @@ public final class RenderSettingsScreen extends Screen {
         toggle(1, 0, "Dramatic black hole", () -> d.endDramatic, v -> d.endDramatic = v);
         toggle(0, 1, "End portal effect", () -> d.endPortalEffect, v -> d.endPortalEffect = v);
         toggle(1, 1, "Night sky extras", () -> d.nightSky, v -> d.nightSky = v);
-        footer(3);
+        toggle(0, 2, "Nether portal effect", () -> d.netherPortalEffect, v -> d.netherPortalEffect = v);
+        slider(1, 2, "End portal particles", 1f, () -> d.endPortalParticles, v -> d.endPortalParticles = v);
+        footer(4);
     }
 
     @Override

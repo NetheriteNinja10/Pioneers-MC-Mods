@@ -28,13 +28,13 @@ shot new_crosshair_image
 screen particles HIT
 wait 10
 shot new_particle_list
-screen menu 12
+screen menu 13
 wait 5
 shot new_menu_background
-screen menu 14
+screen menu 19
 wait 5
 shot new_menu_muffler
-screen menu 15
+screen menu 20
 wait 5
 shot new_menu_sync
 screen presets

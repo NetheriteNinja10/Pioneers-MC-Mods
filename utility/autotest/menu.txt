@@ -1,0 +1,35 @@
+# Main menu layout, logo, flat buttons, server buttons and the editor on the main menu
+outside
+wait 40
+server Hypixel mc.hypixel.net
+server Local 127.0.0.1:1
+set menu.enabled true
+set menu.ping false
+screen title
+wait 40
+shot menu_default
+set menu.style FLAT
+set menu.logo TEXT
+screen layout
+wait 10
+shot menu_editor_a
+drag 213 100 80 150
+drag 213 124 80 176
+wait 5
+shot menu_editor_b
+screen title
+wait 40
+shot menu_moved
+screen servers
+wait 10
+shot menu_servers
+screen hud
+wait 30
+shot hud_outside_a
+click 10 10
+wait 30
+shot hud_outside_b
+screen menu 0
+wait 20
+shot menu_outside
+quit

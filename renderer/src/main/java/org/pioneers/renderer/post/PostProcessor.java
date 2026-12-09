@@ -93,6 +93,8 @@ public final class PostProcessor {
     }
 
     public static void render(Minecraft mc, Camera camera) {
+        // a panorama is drawn into pictures of its own, which this pass does not reach
+        if (mc.gameRenderer.isPanoramicMode()) return;
         if (!wanted() || mc.level == null) {
             if (width != 0) release(); // switched off: give the textures back
             return;
@@ -110,7 +112,7 @@ public final class PostProcessor {
 
     /** Called just before the hand is drawn, which clears the depth buffer. */
     public static void captureDepth(Minecraft mc) {
-        if (!wanted() || mc.level == null || failed) return;
+        if (!wanted() || mc.level == null || failed || mc.gameRenderer.isPanoramicMode()) return;
         try {
             RenderTarget target = mc.getMainRenderTarget();
             if (target.width < 16 || target.height < 16 || !ensure(target)) return;

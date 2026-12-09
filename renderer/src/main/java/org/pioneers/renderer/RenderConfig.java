@@ -31,6 +31,10 @@ public final class RenderConfig {
         public boolean endDramatic = false;
         /** Depth, swirling light and sparks for end portals and gateways. */
         public boolean endPortalEffect = true;
+        /** How many of the particles above an end portal are made: 1 all of them (smoke and sparks), 0 none. */
+        public float endPortalParticles = 1f;
+        /** Nether portals become a swirling violet depth with a glowing rim. */
+        public boolean netherPortalEffect = true;
         /** More stars, a faint band of them and far-off planets at night. */
         public boolean nightSky = true;
         public boolean shadows = true;

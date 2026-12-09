@@ -1,0 +1,53 @@
+# items.txt for 1.21.11 and 26.x, which write custom names differently
+wait 20
+/gamemode survival
+/clear @s
+/give @s diamond_sword
+/give @s nether_star
+/give @s enchanted_golden_apple
+/give @s dragon_egg
+/give @s golden_apple 12
+/give @s cobblestone 64
+/give @s iron_pickaxe[custom_name={text:"Excalibur",color:"gold"}]
+/give @s elytra
+set borders.enabled true
+set tooltips.enabled true
+wait 30
+clear
+shot items_hotbar
+screen inventory
+hover 20 20
+wait 10
+shot items_inventory
+hover 195 187
+wait 25
+shot items_tip_egg
+hover 141 187
+wait 17
+shot items_tip_sword
+hover 249 187
+wait 13
+shot items_tip_named
+set tooltips.style.frame GLOW
+set tooltips.style.name RAINBOW
+set tooltips.style.effect SPARKLES
+set borders.style.shape CORNERS
+set borders.style.animation CHASE
+hover 177 187
+wait 15
+shot items_tip_glow
+hover 20 20
+screen close
+screen menu 15
+wait 5
+shot items_menu_borders
+screen style borders
+wait 10
+shot items_style_borders
+screen style egg
+wait 20
+shot items_style_egg
+screen rules tooltips
+wait 10
+shot items_rules
+quit

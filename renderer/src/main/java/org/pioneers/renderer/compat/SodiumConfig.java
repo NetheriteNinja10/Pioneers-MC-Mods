@@ -43,6 +43,10 @@ public final class SodiumConfig implements ConfigEntryPoint {
                         OptionImpact.LOW, () -> d.endDramatic, v -> d.endDramatic = v))
                 .addOption(bool("end_portal", "End portal effect", "End portals and gateways become a deep, moving void with rising sparks.",
                         OptionImpact.LOW, () -> d.endPortalEffect, v -> d.endPortalEffect = v))
+                .addOption(percent("end_portal_particles", "End portal particles", "Smoke and sparks above end portals. 0% turns them off.",
+                        OptionImpact.LOW, 100, () -> d.endPortalParticles, v -> d.endPortalParticles = v))
+                .addOption(bool("nether_portal", "Nether portal effect", "Nether portals become a swirling violet depth with a glowing rim.",
+                        OptionImpact.LOW, () -> d.netherPortalEffect, v -> d.netherPortalEffect = v))
                 .addOption(bool("night_sky", "Night sky extras", "More stars, a faint band of them and far-off planets in the overworld at night.",
                         OptionImpact.LOW, () -> d.nightSky, v -> d.nightSky = v)));
         lighting.addOptionGroup(group()

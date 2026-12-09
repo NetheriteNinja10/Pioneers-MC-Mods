@@ -1,0 +1,54 @@
+# Enchant glint colours: your own (inventory, hand, armour) and another player's through player sync.
+# The sync part needs a server on 127.0.0.1:8787 that answers /v1/players/<id> with a glint.
+wait 20
+/gamemode creative
+/time set noon
+/clear @s
+/give @s diamond_sword[enchantment_glint_override=true]
+/give @s enchanted_golden_apple
+/item replace entity @s armor.head with iron_helmet[enchantment_glint_override=true]
+/item replace entity @s armor.chest with iron_chestplate[enchantment_glint_override=true]
+/item replace entity @s armor.legs with iron_leggings[enchantment_glint_override=true]
+/gamemode survival
+look 0 10
+wait 30
+clear
+screen inventory
+wait 10
+shot glint_vanilla
+screen close
+set glint.enabled true
+set glint.brightness 1.4
+set glint.colour 0xFFFF2020
+wait 10
+screen inventory
+wait 10
+shot glint_cyan_inventory
+screen close
+camera THIRD_PERSON_FRONT
+wait 20
+shot glint_cyan_worn
+camera FIRST_PERSON
+set glint.colours RAINBOW
+wait 20
+shot glint_rainbow_hand
+screen inventory
+wait 10
+shot glint_rainbow_inventory
+screen close
+set sync.server http://127.0.0.1:8787
+set sync.enabled true
+friend
+wait 100
+shot glint_friend
+wait 70
+shot glint_friend_b
+wait 70
+shot glint_friend_c
+wait 70
+shot glint_friend_d
+screen menu 17
+wait 5
+shot glint_menu
+screen close
+quit

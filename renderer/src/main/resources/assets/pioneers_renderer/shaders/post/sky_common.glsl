@@ -59,16 +59,100 @@ vec3 planetSurface(int i, vec3 s, float latitude) {
         float band = fbm(vec3(latitude * 5.0 + fbm(s * 2.5) * 1.4, 0.0, 0.0) + s * 0.6);
         return mix(vec3(0.10, 0.30, 0.42), vec3(0.56, 0.72, 0.80), smoothstep(0.35, 0.68, band));
     }
-    if (i == 1) { // the ringed one
-        float band = fbm(vec3(latitude * 7.0 + fbm(s * 3.0) * 0.7, 3.0, 0.0));
-        return mix(vec3(0.46, 0.24, 0.20), vec3(0.95, 0.72, 0.48), smoothstep(0.32, 0.66, band));
-    }
     if (i == 2) { // bare rock, cratered
         float rock = fbm(s * 4.0), pits = smoothstep(0.66, 0.74, noise(s * 9.0));
         return mix(vec3(0.20, 0.17, 0.24), vec3(0.55, 0.50, 0.58), smoothstep(0.30, 0.70, rock)) * (1.0 - 0.35 * pits);
     }
     float cracks = 1.0 - smoothstep(0.0, 0.07, abs(fbm(s * 3.5) - 0.5)); // ice
     return mix(vec3(0.72, 0.86, 0.95), vec3(0.30, 0.46, 0.76), cracks);
+}
+
+// How much of the light Saturn's rings stop, r planet radii out: the faint C ring, the broad bright B ring, the gap of
+// the Cassini division, the A ring with the thin Encke gap in it, and the thread of the F ring.
+float ringBand(float r, float from, float to, float soft) {
+    return smoothstep(from - soft, from + soft, r) * smoothstep(to + soft, to - soft, r);
+}
+
+float saturnRings(float r, float soft) {
+    float d = 0.07 * ringBand(r, 1.11, 1.23, soft)
+            + 0.30 * ringBand(r, 1.24, 1.52, soft)
+            + 0.96 * ringBand(r, 1.52, 1.95, soft)
+            + 0.08 * ringBand(r, 1.95, 2.03, soft)
+            + 0.76 * ringBand(r, 2.03, 2.27, soft) * (1.0 - 0.85 * ringBand(r, 2.195, 2.225, soft * 0.5))
+            + 0.30 * ringBand(r, 2.320, 2.345, soft);
+    float ringlets = 0.62 + 0.55 * noise(vec3(r * 34.0, 2.0, 5.0)) + 0.22 * noise(vec3(r * 93.0, 7.0, 1.0));
+    return clamp(d * ringlets, 0.0, 1.0);
+}
+
+// The ringed world, drawn as it stands in space: a flattened globe and a flat disc, each throwing its shadow on the
+// other. p: where the pixel is, in planet radii right and up of the middle. light: towards what lights it.
+vec4 saturn(vec2 p, vec3 centre, vec3 right, vec3 up, float edge, float time, vec3 light) {
+    const float TILT = 0.42, ROLL = 0.40, FLAT = 0.90; // how far the rings open, how they lean, pole to equator width
+    vec3 lean = up * cos(ROLL) + right * sin(ROLL);
+    vec3 axis = normalize(lean * cos(TILT) - centre * sin(TILT));
+    // stretching along the axis makes the flattened globe a ball again
+    float stretch = 1.0 / FLAT - 1.0;
+    vec3 from = right * p.x + up * p.y - centre * 8.0;
+    vec3 o = from + axis * dot(from, axis) * stretch;
+    vec3 v = centre + axis * dot(centre, axis) * stretch;
+    float a = dot(v, v), b = dot(o, v), c = dot(o, o) - 1.0;
+    float miss = sqrt(max(dot(o, o) - b * b / a, 0.0)); // how close the ray passes to the middle
+    float cover = smoothstep(1.0 + edge, 1.0 - edge, miss);
+    float globeAt = 1e9;
+    vec3 colour = vec3(0.0);
+
+    if (cover > 0.0) {
+        float t = (-b - sqrt(max(b * b - a * c, 0.0))) / a;
+        globeAt = t;
+        vec3 at = from + centre * t;
+        vec3 n = normalize(at + axis * dot(at, axis) * (1.0 / (FLAT * FLAT) - 1.0));
+        vec3 s = turned(n, axis, time * 0.05);
+        float latitude = dot(n, axis);
+        float wobble = (fbm(s * 3.0) - 0.5) * 0.045;
+        float broad = noise(vec3((latitude + wobble) * 9.0, 1.7, 0.3));
+        float fine = noise(vec3((latitude + wobble) * 26.0, 5.1, 2.2));
+        vec3 surface = mix(vec3(0.72, 0.55, 0.33), vec3(0.95, 0.83, 0.56), smoothstep(0.22, 0.78, broad));
+        surface = mix(surface, vec3(1.0, 0.94, 0.74), smoothstep(0.55, 0.85, fine) * 0.55);
+        surface = mix(surface, vec3(0.98, 0.89, 0.64), exp(-latitude * latitude * 45.0) * 0.65); // bright equator
+        surface *= 1.0 - 0.18 * smoothstep(0.55, 0.75, noise(vec3(latitude * 15.0, 9.0, 4.0)));
+        surface = mix(surface, vec3(0.50, 0.50, 0.44), smoothstep(0.68, 0.93, abs(latitude))); // greyer at the poles
+
+        float shade = 1.0; // what the rings leave of the light
+        float down = dot(light, axis);
+        if (abs(down) > 1e-3) {
+            float s_ = -dot(at, axis) / down;
+            if (s_ > 0.0) shade = 1.0 - 0.80 * saturnRings(length(at + light * s_), 0.02);
+        }
+        float day = smoothstep(-0.18, 0.72, dot(n, light)) * shade;
+        float facing = max(dot(n, -centre), 0.0);
+        colour = surface * (0.12 + 0.95 * day) * (0.55 + 0.45 * facing);
+        colour += vec3(0.95, 0.80, 0.55) * pow(1.0 - facing, 3.0) * (0.05 + 0.30 * day); // haze at the limb
+        colour *= cover;
+    }
+
+    float through = dot(centre, axis);
+    if (abs(through) > 1e-3) {
+        float t = -dot(from, axis) / through;
+        vec3 at = from + centre * t;
+        float r = length(at);
+        float alpha = saturnRings(r, max(edge * 1.6, 0.008));
+        if (t > globeAt) alpha *= 1.0 - cover; // behind the globe
+        if (alpha > 0.0) {
+            vec3 tone = mix(vec3(0.50, 0.43, 0.36), vec3(0.97, 0.89, 0.72), smoothstep(1.45, 1.62, r));
+            tone = mix(tone, vec3(0.80, 0.74, 0.64), smoothstep(1.90, 2.05, r));
+            tone *= 0.86 + 0.28 * noise(vec3(r * 17.0, 3.0, 8.0));
+            // in the globe's shadow
+            vec3 so = at + axis * dot(at, axis) * stretch;
+            vec3 sv = light + axis * dot(light, axis) * stretch;
+            float sa = dot(sv, sv), sb = dot(so, sv);
+            float near = sqrt(max(dot(so, so) - sb * sb / sa, 0.0));
+            float dark = sb < 0.0 ? smoothstep(1.04, 0.96, near) : 0.0;
+            float lit = (0.62 + 0.38 * abs(dot(light, axis))) * (1.0 - 0.82 * dark);
+            colour = colour * (1.0 - alpha) + tone * lit * alpha;
+            cover = cover + alpha * (1.0 - cover);
+        }
+    }
+    return vec4(colour, cover);
 }
 
 // Planet i seen along d, scaled by size: rgb already multiplied by how much of the pixel it covers, a: that cover.
@@ -83,6 +167,7 @@ vec4 planet(int i, vec3 d, float size, float time, vec3 light, float pixel) {
     float edge = max(pixel / r, 0.01);
     float distance_ = length(p);
     vec3 towards = normalize(light - centre); // as if the light and the planet were equally far
+    if (i == 1) return saturn(p, centre, right, up, edge, time, towards);
     vec3 colour = vec3(0.0);
     float cover = 0.0;
 
@@ -101,18 +186,5 @@ vec4 planet(int i, vec3 d, float size, float time, vec3 light, float pixel) {
         colour = vec3(0.45, 0.35, 0.80) * air;
     }
 
-    if (i == 1) {
-        vec2 q = mat2(0.94, 0.34, -0.34, 0.94) * p;
-        float ringRadius = length(vec2(q.x, q.y * 3.3));
-        float soft = max(edge * 3.0, 0.03);
-        float ring = smoothstep(1.35 - soft, 1.35 + soft, ringRadius) * smoothstep(2.45 + soft, 2.45 - soft, ringRadius);
-        if (q.y > 0.0) ring *= 1.0 - cover; // the far half passes behind
-        if (ring > 0.0) {
-            float grain = 0.45 + 0.75 * noise(vec3(ringRadius * 14.0, 1.0, 2.0));
-            float alpha = ring * clamp(grain * 0.8, 0.0, 1.0);
-            colour = colour * (1.0 - alpha) + vec3(0.82, 0.68, 0.58) * (0.35 + 0.35 * grain) * alpha;
-            cover = cover + alpha * (1.0 - cover);
-        }
-    }
     return vec4(colour, cover);
 }

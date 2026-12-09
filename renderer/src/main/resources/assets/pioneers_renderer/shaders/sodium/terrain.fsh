@@ -7,6 +7,7 @@
 #import <sodium:include/fog.glsl>
 #import <sodium:include/chunk_material.glsl>
 #import <pioneers_renderer:include/colour_light.glsl>
+#import <pioneers_renderer:include/portal.glsl>
 
 in vec4 v_Color;
 in vec2 v_TexCoord;
@@ -148,6 +149,11 @@ void main() {
         float k = clamp(fresnel * pr_waterCfg.z, 0.0, 1.0);
         color.rgb = mix(color.rgb, sky, k) + glint * step(0.01, pr_skyTint.a);
         color.a = max(color.a, k);
+    }
+
+    // nether portals shine by themselves, whatever the light around them
+    if (pr_mode.x != 0 && pr_portalCfg.x > 0.5 && abs(normal.y) < 0.5 && pr_inBox(v_TexCoord, pr_portal)) {
+        color = pr_netherPortal(v_RelPos, normal);
     }
 
     fragColor = _linearFog(color, v_FragDistance, u_FogColor, u_FogStart, u_FogEnd);

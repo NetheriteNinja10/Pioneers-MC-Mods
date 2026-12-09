@@ -1,5 +1,8 @@
 package org.pioneers.utility.mc.mixin;
 
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import org.pioneers.utility.mc.ItemLooks;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -14,6 +17,12 @@ abstract class GuiMixin {
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void pioneers$crosshair(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
         if (GuiHooks.crosshair(graphics)) ci.cancel();
+    }
+
+    @Inject(method = "renderSlot", at = @At("HEAD"))
+    private void pioneers$border(GuiGraphics graphics, int x, int y, DeltaTracker delta, Player player, ItemStack item,
+            int seed, CallbackInfo ci) {
+        ItemLooks.slot(graphics, item, x, y, true);
     }
 
     @Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)

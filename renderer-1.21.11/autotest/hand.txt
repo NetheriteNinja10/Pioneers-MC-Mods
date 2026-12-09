@@ -1,0 +1,47 @@
+# First person hand and held items over a scene with shadows and creases, in sun and in shade.
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/kill @e[type=!player]
+/time set 3000
+/fill -8 -61 -4 8 -61 12 minecraft:smooth_stone
+/fill -4 -60 4 6 -57 4 minecraft:cobblestone
+/fill 1 -60 2 1 -59 3 minecraft:cobblestone
+/setblock 0 -60 3 minecraft:cobblestone
+/fill -6 -56 -3 -2 -56 3 minecraft:smooth_stone
+/item replace entity @s weapon.mainhand with minecraft:air
+/tp @s 0.5 -60 1 0 28
+wait 80
+clear chat
+wait 100
+shot hand_empty
+/item replace entity @s weapon.mainhand with minecraft:stone
+wait 40
+shot hand_block
+/item replace entity @s weapon.mainhand with minecraft:iron_pickaxe
+wait 40
+shot hand_tool
+/item replace entity @s weapon.mainhand with minecraft:shield
+/item replace entity @s weapon.offhand with minecraft:shield
+wait 40
+shot hand_shield
+set ambientOcclusion false
+set fog false
+wait 20
+shot hand_shield_noao
+set ambientOcclusion true
+set fog true
+/tp @s -4 -60 0 0 28
+/item replace entity @s weapon.offhand with minecraft:air
+/item replace entity @s weapon.mainhand with minecraft:iron_pickaxe
+wait 60
+shot hand_shade_tool
+/item replace entity @s weapon.mainhand with minecraft:air
+wait 40
+shot hand_shade_empty
+/item replace entity @s weapon.mainhand with minecraft:stone
+wait 40
+shot hand_shade_block
+quit

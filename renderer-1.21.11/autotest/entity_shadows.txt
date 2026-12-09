@@ -1,0 +1,38 @@
+# Entity shadows: model shape versus bounding box
+/gamemode spectator
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/time set 10500
+/summon minecraft:zombie 0 -60 0 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],HandItems:[{},{}],ArmorItems:[{},{},{},{}],Tags:["t"]}
+/summon minecraft:armor_stand 3 -60 0 {ShowArms:1b,Rotation:[90f,0f],Pose:{LeftArm:[-90f,0f,0f],RightArm:[0f,0f,-90f]}}
+/summon minecraft:iron_golem -3 -60 0 {NoAI:1b,Silent:1b,Rotation:[90f,0f]}
+/summon minecraft:cow 6 -60 0 {NoAI:1b,Silent:1b,Rotation:[90f,0f]}
+/summon minecraft:skeleton 9 -60 0 {NoAI:1b,Silent:1b,PersistenceRequired:1b,Rotation:[90f,0f],ArmorItems:[{id:"minecraft:iron_boots",count:1},{id:"minecraft:iron_leggings",count:1},{id:"minecraft:iron_chestplate",count:1},{id:"minecraft:iron_helmet",count:1}]}
+/tp @s 3 -54 -9 0 32
+wait 60
+log hide gui
+wait 20
+set entityModelShadows false
+wait 10
+shot ent_box
+set entityModelShadows true
+wait 20
+shot ent_model
+/tp @s 11 -56 -5 25 28
+wait 20
+shot ent_model_side
+set entityModelShadows false
+wait 10
+shot ent_box_side
+/time set 7500
+/tp @s 3 -55 -0.5 0 90
+wait 20
+set entityModelShadows false
+wait 10
+shot ent_top_box
+set entityModelShadows true
+wait 10
+shot ent_top_model
+quit

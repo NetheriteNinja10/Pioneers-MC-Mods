@@ -31,7 +31,12 @@ public final class MenuView extends UiView {
         add("Hit FX", d -> d.hits);
         add("Totem chams", d -> d.chams);
         add("Shield image", d -> d.banner);
+        add("Main menu", d -> d.menu);
         add("Menu background", d -> d.background);
+        add("Shulker preview", d -> d.shulker);
+        add("Item borders", d -> d.borders);
+        add("Item tooltips", d -> d.tooltips);
+        add("Enchant glint", d -> d.glint);
         add("HUD pictures", d -> null);
         add("Sound muffler", d -> d.sounds);
         add("Player sync", d -> d.sync);
@@ -67,6 +72,18 @@ public final class MenuView extends UiView {
                                 Config.data.crosshair.image = true;
                                 Config.data.crosshair.enabled = true;
                             }))));
+            case "Item borders" -> {
+                actions.add(new OptionList.Action("Global border style...",
+                        () -> game.open(new StyleView(game, "Global border style", Config.data.borders.style, null))));
+                actions.add(new OptionList.Action("Rules for items, names, colours: " + Config.data.borders.rules.size() + "...",
+                        () -> game.open(RulesView.borders(game))));
+            }
+            case "Item tooltips" -> {
+                actions.add(new OptionList.Action("Global tooltip style...",
+                        () -> game.open(new StyleView(game, "Global tooltip style", Config.data.tooltips.style, null))));
+                actions.add(new OptionList.Action("Rules for items, names, colours: " + Config.data.tooltips.rules.size() + "...",
+                        () -> game.open(RulesView.tooltips(game))));
+            }
             case "Velocity FX" -> actions.add(new OptionList.Action("Particle effects...",
                     () -> game.open(new ParticleView(game, Config.Trigger.VELOCITY))));
             case "Hit FX" -> actions.add(new OptionList.Action("Particle effects...",
@@ -75,7 +92,21 @@ public final class MenuView extends UiView {
                 actions.add(new OptionList.Action("Choose and crop image...", () -> game.open(new CropView(game))));
                 actions.add(new OptionList.Action("Open banner folder", () -> game.openFolder(Config.dir.resolve("banners"))));
             }
+            case "Main menu" -> {
+                actions.add(new OptionList.Action("Move, resize or hide things...", () -> game.open(new MenuLayoutView(game))));
+                actions.add(new OptionList.Action("Server buttons...", () -> game.open(new ServersView(game))));
+                actions.add(new OptionList.Action("Logo picture: " + named(Config.data.menu.logoFile),
+                        () -> game.open(new FilesView(game, "Logo picture", "logos", false,
+                                () -> Config.data.menu.logoFile, name -> {
+                                    Config.data.menu.logoFile = name;
+                                    Config.data.menu.logo = Config.Logo.PICTURE;
+                                    Config.data.menu.enabled = true;
+                                }))));
+            }
             case "Menu background" -> {
+                actions.add(new OptionList.Action("Take a panorama where I stand", () -> Panorama.take(game)));
+                if (!Panorama.status().isEmpty()) actions.add(new OptionList.Action(Panorama.status(), () -> {
+                }));
                 actions.add(new OptionList.Action("Picture or GIF: " + named(Config.data.background.file),
                         () -> game.open(new FilesView(game, "Background picture", "backgrounds", false,
                                 () -> Config.data.background.file, name -> {

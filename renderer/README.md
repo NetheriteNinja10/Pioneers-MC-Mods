@@ -9,7 +9,8 @@ no code, shaders or algorithms are taken from Luxium or any other shader mod.
 | Fabric 1.21.1 (+ Sodium 0.8.13 or vanilla) | `renderer/` | all features, verified by screenshot |
 | NeoForge 1.21.1 (+ Sodium 0.8.13 or vanilla) | `../renderer-neoforge/` | verified in the NeoForge dev client, both ways |
 | Forge 1.20.1 (vanilla renderer only) | `../renderer-forge1201/` | verified in the Forge dev client (master switch, AO, aberration, grain, per-vertex shadows); production jar not run yet. No Sodium: per-pixel shadows, soft borders, shadow rays above 1, entity model shadows on terrain pixels, water effects and de-tiling do not exist there (per-vertex shadows only). 0.4 adds the missing `pack.mcmeta`, without which Forge opened on a loading-warning screen |
-| Fabric 1.21.11, 26.3 (M7) | not started | see "Not done" below |
+| Fabric 1.21.11 (+ Sodium 0.8.14 or vanilla) | `../renderer-1.21.11/` (a copy, not shared sources) | 0.7: test scripts run and screenshots checked, built jar run outside the dev setup, entity model shadows included |
+| Fabric 26.3, 26.4 | not ported | see "Not done" below |
 
 Settings: `,` opens the renderer settings, `.` opens the light colour editor. With Sodium the settings are also tabs in
 Video Settings ("Pioneers Renderer": Light and shadows, Effects); without it, Video Settings has a
@@ -46,6 +47,9 @@ the other files for light colours).
 | Master switch (0.3) | `enabled`; Sodium page, vanilla screen, key `;`. Live: shaders reload and terrain rebuilds. Off = no shader replacement, no post pass, no volume work | verified by screenshots and frame time (see Performance) |
 | Ambient occlusion (0.3, reworked 0.4) | Eight normal-oriented depth taps at half resolution, a 4x4 depth aware blur, depth aware upsample; fades out between 24 and 56 blocks; never applied over the hand (`ambientOcclusion`, `aoStrength`) | verified by screenshot; subtle by design |
 | Chromatic aberration, film grain (0.3) | Two extra scene reads / one hash in the composite pass; both **off by default** | verified by screenshot |
+| Nether portals (0.7) | Moving, layered energy drawn in the terrain shader, with extra sparks (`netherPortalEffect`, on). The shader part needs Sodium, so Forge 1.20.1 does not have it | verified by screenshot on Fabric 1.21.1 and 1.21.11 |
+| End portal particles (0.7) | `endPortalParticles`: share of the smoke an end portal gives off, 0 to 1 (default 1, vanilla) | checked on Fabric 1.21.1 |
+| Ringed planet (0.7) | The large planet in the End and night sky is drawn as Saturn: banded globe, gapped rings, their shadows | verified by screenshot on Fabric 1.21.1 and 1.21.11 |
 
 ### Differences from what was asked
 
@@ -57,9 +61,9 @@ the other files for light colours).
 * **Without Sodium** (vanilla mode, also the only mode on 1.20.1): coloured light, entities, dynamic lights, sky light,
   coarse per-vertex sun shadows and the whole post pass work. Pixel-grid / per-pixel shadows and water effects live in
   Sodium's terrain fragment shader and are **not** available there; vanilla terrain only gets per-vertex shadows.
-* **Not done: M7 (Fabric 1.21.11 and 26.3), Minecraft versions below 1.20.1.** In 1.21.11 `ShaderInstance`, `Program`
-  and `CoreShaders` no longer exist (the renderer moved to `RenderPipeline` / `GpuDevice`), so the light-map patching and
-  the main-target access in the post pass need a new hook layer, not a rename.
+* **Not done: Minecraft 26.3 and 26.4, and versions below 1.20.1.** 26.x compiles every shader to SPIR-V before the
+  graphics backend sees it, Sodium 0.9 draws through the game's own GPU layer, and 26.4 starts on Vulkan by default. The
+  renderer's data flow (loose uniforms and textures set with OpenGL calls) has to be rebuilt for that.
 * **Forge 1.20.1 production jar** is built (reobfuscated, refmap, `MixinConfigs` manifest entry) but only the dev client
   was run. It has no Sodium hooks (Sodium has no 1.20.1 release); Embeddium is not supported.
 
@@ -114,12 +118,12 @@ mid-frame inside Sodium), rain wetness, stars and aurora (sky is vanilla-drawn b
 ```
 cd renderer
 unset JAVA_HOME        # Loom 1.19 needs Gradle 9.8 and a Java 25 JVM to run; the mod compiles for Java 21
-./gradlew build        # build/libs/pioneers-renderer-0.4.0+mc1.21.1.jar   (Fabric)
+./gradlew build        # build/libs/pioneers-renderer-0.7.0+mc1.21.1.jar   (Fabric)
 ./gradlew runClient -Pautotest=autotest/colour.txt   # scripted session with screenshots in run/screenshots
 ./gradlew runClient -Pnosodium -Pautotest=autotest/vanilla.txt   # without Sodium
 
-cd ../renderer-neoforge && ./gradlew build   # build/libs/pioneers-renderer-0.4.0+mc1.21.1-neoforge.jar (Java 21)
-cd ../renderer-forge1201 && ./gradlew build  # build/libs/pioneers-renderer-0.4.0+mc1.20.1-forge.jar (Java 17)
+cd ../renderer-neoforge && ./gradlew build   # build/libs/pioneers-renderer-0.7.0+mc1.21.1-neoforge.jar (Java 21)
+cd ../renderer-forge1201 && ./gradlew build  # build/libs/pioneers-renderer-0.7.0+mc1.20.1-forge.jar (Java 17)
 # both take -Pautotest=../renderer/autotest/<script>.txt (use trims_1_20.txt for trims on 1.20.1) and -Pnosodium (NeoForge)
 ```
 

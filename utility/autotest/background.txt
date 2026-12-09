@@ -9,19 +9,11 @@ wait 8
 shot bg_gif_b
 set background.mode PANORAMA
 set background.panorama test
-screen menu 12
+screen menu 13
 wait 5
-click 261 125
+click 261 205
 wait 200
 screen title
 wait 40
 shot bg_panorama
-set background.mode VANILLA
-screen menu 12
-wait 5
-click 261 125
-wait 200
-screen title
-wait 40
-shot bg_vanilla_again
 quit

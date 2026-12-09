@@ -1,0 +1,163 @@
+/gamerule spawn_mobs false
+/gamerule advance_time false
+/time set noon
+/kill @e[type=!player]
+/gamemode survival
+/tp @s 0.5 -60 0.5 0 0
+set inventory.enabled true
+set armour.enabled true
+set potions.enabled true
+set warnings.apples true
+set crosshair.enabled true
+set inputs.enabled true
+/item replace entity @s armor.chest with diamond_chestplate[damage=100]
+/item replace entity @s weapon.mainhand with stick
+/item replace entity @s weapon.offhand with shield[base_color="blue",banner_patterns=[{pattern:"minecraft:creeper",color:"yellow"},{pattern:"minecraft:flower",color:"white"}]]
+/give @s golden_apple 3
+/item replace entity @s inventory.4 with ender_pearl 16
+/effect give @s speed 300 1
+size minecraft:stick 1.6
+/summon zombie 0.5 -60 3.79 {NoAI:1b,Silent:1b}
+wait 40
+key forward click
+key attack click
+wait 4
+report
+clear
+wait 2
+shot a_hud
+screen pause
+wait 5
+shot a_pause
+screen menu 1
+wait 5
+shot a_menu
+screen hud
+wait 5
+shot a_editor
+screen close
+/kill @e[type=!player]
+set inventory.enabled false
+set armour.enabled false
+set potions.enabled false
+set warnings.apples false
+set inputs.enabled false
+set crosshair.enabled false
+camera THIRD_PERSON_FRONT
+look 20 0
+key use down
+wait 25
+clear
+shot a_banner
+set banner.file test.png
+set banner.enabled true
+banner
+wait 5
+shot a_custom
+set banner.enabled false
+key use up
+camera FIRST_PERSON
+# crossbow and crystal
+set optimizers.crossbow true
+set optimizers.crystal true
+set optimizers.consumable true
+/item replace entity @s weapon.offhand with air
+/item replace entity @s weapon.mainhand with crossbow
+/give @s arrow 5
+/tp @s 0.5 -60 0.5 0 0
+wait 20
+key use down
+wait 35
+key use up
+wait 5
+key use click
+wait 2
+status
+/item replace entity @s weapon.mainhand with golden_apple 2
+wait 10
+key use down
+wait 40
+key use up
+wait 10
+report
+/item replace entity @s weapon.mainhand with diamond_sword
+/summon end_crystal 0.5 -60 3.0 {ShowBottom:0b}
+/gamemode creative
+/tp @s 0.5 -60 0.5 0 15
+wait 20
+hit
+wait 5
+status
+set fixes.rawInput true
+screen pause
+wait 3
+screen close
+wait 20
+status
+set fixes.rawInput false
+/gamemode survival
+set velocity.spiral true
+set velocity.rings true
+set hits.pillar true
+/effect give @s resistance 600 4
+/item replace entity @s weapon.mainhand with mace
+/tp @s 0.5 -25 0.5 0 25
+camera THIRD_PERSON_BACK
+wait 17
+clear
+shot a_velocity
+wait 40
+camera FIRST_PERSON
+/summon zombie 0.5 -60 0.5 {NoAI:1b,Silent:1b,Health:200f,attributes:[{id:"minecraft:max_health",base:200}]}
+wait 20
+set hits.impact true
+set hits.impactIntensity 0.6
+/tp @s 0.5 -48 0.5 0 90
+wait 2
+hit
+wait 1
+shot a_impact
+wait 1
+camera THIRD_PERSON_BACK
+look 0 45
+shot a_hit
+wait 30
+set hits.impact false
+camera FIRST_PERSON
+/kill @e[type=!player]
+# spear
+/item replace entity @s weapon.mainhand with diamond_spear
+/tp @s 0.5 -25 0.5 0 25
+camera THIRD_PERSON_BACK
+wait 17
+clear
+shot a_spear
+wait 40
+camera FIRST_PERSON
+/tp @s 0.5 -60 0.5 0 10
+/summon zombie 0.5 -60 4.0 {NoAI:1b,Silent:1b}
+set hits.minSpeed 0
+wait 30
+key attack click
+wait 3
+report
+shot a_spearhit
+set hits.minSpeed 0.5
+wait 20
+/kill @e[type=!player]
+set chams.who EVERYONE
+set chams.seconds 5
+set chams.fade false
+/tp @s 0.5 -60 0.5 0 15
+camera THIRD_PERSON_BACK
+/item replace entity @s weapon.offhand with totem_of_undying
+wait 20
+/effect clear @s
+/damage @s 100 minecraft:magic
+wait 5
+report
+/tp @s 2.5 -60 -0.5 20 15
+wait 30
+clear
+shot a_chams
+quit

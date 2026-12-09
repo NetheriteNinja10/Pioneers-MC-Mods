@@ -1,0 +1,17 @@
+# A5: Sodium Video Settings with the renderer's tabs
+/gamemode creative
+/time set 6000
+wait 20
+screen video
+wait 30
+shot a5_video_first
+screen video page 0
+wait 30
+shot a5_video_light
+screen video page 1
+wait 30
+shot a5_video_effects
+screen vanilla video
+wait 30
+shot a5_video_vanilla
+quit
