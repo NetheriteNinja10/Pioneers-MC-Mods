@@ -19,8 +19,14 @@ public final class Panorama {
     private static volatile boolean saving;
     private static volatile String status = "";
     private static long started;
+    private static volatile boolean taking;
 
     private Panorama() {
+    }
+
+    /** True while the game draws the six pictures and the player asked for none of the particles in them. */
+    public static boolean hideParticles() {
+        return taking && Config.data.background.noParticles;
     }
 
     public static String status() {
@@ -53,7 +59,12 @@ public final class Panorama {
         try {
             Path temp = Files.createTempDirectory("pioneers-panorama");
             Config.Background cfg = Config.data.background;
-            game.capturePanorama(temp, startYaw(cfg, game.yaw()), cfg.size.pixels);
+            taking = true;
+            try {
+                game.capturePanorama(temp, startYaw(cfg, game.yaw()), cfg.size.pixels);
+            } finally {
+                taking = false;
+            }
             pending = temp.resolve("screenshots");
             started = System.currentTimeMillis();
             status = "Saving the panorama...";

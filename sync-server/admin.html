@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pioneers sync admin</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1117; --panel:#171a23; --line:#2a2f3d; --text:#e6e8ef; --dim:#8d94a8; --gold:#ffd45a; --ok:#5fd48a; --bad:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: var(--gold); }
+  p.sub { margin: 0 0 20px; color: var(--dim); }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  label { display:block; font-size: 13px; color: var(--dim); margin: 0 0 4px; }
+  input[type=text], input[type=password] { width:100%; padding:9px 10px; background:#0d0f15; color:var(--text); border:1px solid var(--line); border-radius:7px; font:inherit; }
+  input:focus { outline: 2px solid #4a5b8f; border-color: transparent; }
+  button { padding: 8px 14px; background:#2a3350; color:var(--text); border:1px solid #3a456b; border-radius:7px; font:inherit; cursor:pointer; }
+  button:hover { background:#34406a; }
+  button.danger { background:#4a2530; border-color:#6b3342; }
+  button.danger:hover { background:#5d2e3c; }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+  .row > div { flex: 1 1 220px; }
+  .row > .fit { flex: 0 0 auto; }
+  nav { display:flex; gap:6px; margin-bottom: 14px; flex-wrap:wrap; }
+  nav button { background:transparent; border-color: var(--line); color: var(--dim); }
+  nav button.on { background:#2a3350; color: var(--text); border-color:#3a456b; }
+  table { width:100%; border-collapse: collapse; }
+  td { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+  td.id { font: 12px ui-monospace, Consolas, monospace; color: var(--dim); word-break: break-all; }
+  td.act { text-align:right; white-space:nowrap; }
+  td.act button { padding: 5px 10px; margin-left: 4px; font-size: 13px; }
+  .name { font-weight: 600; }
+  #msg { min-height: 22px; margin: 6px 0 0; font-size: 14px; }
+  #msg.ok { color: var(--ok); } #msg.bad { color: var(--bad); }
+  .empty { color: var(--dim); padding: 10px 0; }
+  pre { background:#0d0f15; border:1px solid var(--line); border-radius:7px; padding:10px; overflow:auto; font-size:12px; max-height:260px; }
+  .hint { color: var(--dim); font-size: 13px; margin-top: 8px; }
+  .hidden { display:none; }
+  code { background:#0d0f15; padding:1px 5px; border-radius:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pioneers sync admin</h1>
+  <p class="sub">Controls the player-sync server: who may colour their armor trim, who is banned, and what players share.</p>
+
+  <section id="connect">
+    <div class="row">
+      <div>
+        <label for="url">Sync server address</label>
+        <input id="url" type="text" placeholder="https://pioneers-sync.your-name.workers.dev" autocomplete="off" spellcheck="false">
+      </div>
+      <div>
+        <label for="key">Admin key</label>
+        <input id="key" type="password" placeholder="the ADMIN_KEY secret" autocomplete="off">
+      </div>
+      <div class="fit"><button id="go">Connect</button></div>
+    </div>
+    <div class="hint">
+      <label style="display:inline"><input type="checkbox" id="remember"> Remember these on this computer</label>
+      &nbsp;·&nbsp; The key is only ever sent to the server address above.
+    </div>
+    <div id="msg"></div>
+  </section>
+
+  <div id="app" class="hidden">
+    <nav>
+      <button data-tab="grants" class="on">Custom trim colour</button>
+      <button data-tab="bans">Bans</button>
+      <button data-tab="players">What players share</button>
+    </nav>
+
+    <section>
+      <div id="add" class="row">
+        <div>
+          <label for="who" id="whoLabel">Player name or uuid</label>
+          <input id="who" type="text" placeholder="Notch, or 069a79f4-44e9-4726-a5be-fca90e38aaf5" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="fit"><button id="addBtn">Give custom trim colour</button></div>
+      </div>
+      <div class="hint" id="tabHint"></div>
+    </section>
+
+    <section>
+      <div class="row" style="margin-bottom:6px">
+        <div style="flex:1"><strong id="listTitle"></strong></div>
+        <div class="fit">
+          <button id="names">Show names</button>
+          <button id="refresh">Refresh</button>
+        </div>
+      </div>
+      <table id="list"></table>
+      <div class="hint">"Show names" asks playerdb.co (a public Minecraft lookup service) for each name or uuid; nothing else leaves this page.</div>
+    </section>
+
+    <section id="detail" class="hidden">
+      <strong id="detailTitle"></strong>
+      <pre id="detailBody"></pre>
+    </section>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const store = { get: (k) => localStorage.getItem('pioneers-admin-' + k) || '', set: (k, v) => localStorage.setItem('pioneers-admin-' + k, v), del: (k) => localStorage.removeItem('pioneers-admin-' + k) };
+const TABS = {
+  grants: { title: 'Accounts with the custom trim colour', add: 'Give custom trim colour', label: 'Player name or uuid',
+    hint: 'A player with the grant gets a Trim button in the item groups menu. Taking it back also removes the colours they shared.', undo: 'Take back' },
+  bans: { title: 'Banned accounts', add: 'Ban', label: 'Player name or uuid',
+    hint: 'A banned account cannot publish, and what it shared is removed. Players can still look at others.', undo: 'Unban' },
+  players: { title: 'Accounts that share something', add: null, label: '',
+    hint: 'Everything players have published. Remove deletes what an account shares (they can publish again unless banned).', undo: 'Remove' },
+};
+let tab = 'grants', base = '', key = '';
+const names = new Map(); // uuid -> name
+
+function say(text, kind) { const m = $('msg'); m.textContent = text; m.className = kind || ''; }
+
+function normal(id) { return id.replace(/-/g, '').toLowerCase(); }
+function dashed(id) { return id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5'); }
+
+async function call(method, path) {
+  const res = await fetch(base + '/v1/admin' + path, { method, headers: { authorization: 'Bearer ' + key } });
+  const body = await res.text();
+  if (!res.ok) throw new Error(res.status === 401 ? 'wrong admin key' : body || ('error ' + res.status));
+  return body;
+}
+
+async function lookup(who) {
+  const clean = who.trim();
+  if (/^[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}$/.test(clean)) return normal(clean);
+  if (!/^[A-Za-z0-9_]{1,16}$/.test(clean)) throw new Error('that is not a player name or uuid');
+  const res = await fetch('https://playerdb.co/api/player/minecraft/' + encodeURIComponent(clean));
+  const data = await res.json().catch(() => null);
+  if (!data || !data.success) throw new Error('no player called ' + clean + ' was found');
+  names.set(normal(data.data.player.id), data.data.player.username);
+  return normal(data.data.player.id);
+}
+
+async function nameOf(uuid) {
+  if (names.has(uuid)) return names.get(uuid);
+  try {
+    const res = await fetch('https://playerdb.co/api/player/minecraft/' + dashed(uuid));
+    const data = await res.json();
+    if (data && data.success) names.set(uuid, data.data.player.username);
+  } catch (e) { /* offline or blocked: the uuid stays */ }
+  return names.get(uuid) || '';
+}
+
+async function render(withNames) {
+  const t = TABS[tab];
+  $('listTitle').textContent = t.title;
+  $('tabHint').textContent = t.hint;
+  $('add').classList.toggle('hidden', !t.add);
+  if (t.add) { $('addBtn').textContent = t.add; $('whoLabel').textContent = t.label; }
+  $('detail').classList.add('hidden');
+  const table = $('list');
+  table.textContent = '';
+  let ids;
+  try {
+    ids = (await call('GET', '/' + tab)).split('\n').filter(Boolean);
+  } catch (e) { say(e.message, 'bad'); return; }
+  if (!ids.length) {
+    const tr = table.insertRow(); const td = tr.insertCell(); td.className = 'empty'; td.textContent = 'Nobody yet.';
+    return;
+  }
+  for (const id of ids) {
+    const tr = table.insertRow();
+    const who = tr.insertCell();
+    const label = document.createElement('div'); label.className = 'name'; label.textContent = names.get(id) || '';
+    const small = document.createElement('div'); small.className = 'id'; small.textContent = dashed(id);
+    who.append(label, small);
+    const act = tr.insertCell(); act.className = 'act';
+    if (tab === 'players') {
+      const view = document.createElement('button'); view.textContent = 'View';
+      view.onclick = () => showProfile(id);
+      act.append(view);
+    }
+    const undo = document.createElement('button'); undo.textContent = t.undo; undo.className = 'danger';
+    undo.onclick = () => change('DELETE', id, t.undo.toLowerCase() + ' ' + (names.get(id) || dashed(id)));
+    act.append(undo);
+    if (withNames && !names.has(id)) nameOf(id).then((n) => { if (n) label.textContent = n; });
+  }
+}
+
+async function showProfile(id) {
+  $('detail').classList.remove('hidden');
+  $('detailTitle').textContent = (names.get(id) || dashed(id)) + ' shares';
+  try {
+    const res = await fetch(base + '/v1/players/' + id);
+    $('detailBody').textContent = res.ok ? JSON.stringify(await res.json(), null, 2) : 'nothing (' + res.status + ')';
+  } catch (e) { $('detailBody').textContent = e.message; }
+}
+
+async function change(method, id, what) {
+  try {
+    await call(method, '/' + tab + '/' + id);
+    say('Done: ' + what, 'ok');
+    await render(false);
+  } catch (e) { say(e.message, 'bad'); }
+}
+
+async function connect() {
+  base = $('url').value.trim().replace(/\/+$/, '');
+  key = $('key').value;
+  if (!/^https:\/\//.test(base) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) { say('Use the https:// address of the Worker.', 'bad'); return; }
+  say('Connecting...');
+  try {
+    await call('GET', '/check');
+  } catch (e) {
+    say(e.message === 'wrong admin key' ? 'That admin key is not right.' : 'Could not reach the server: ' + e.message + '. Is ADMIN_KEY set and the Worker redeployed?', 'bad');
+    return;
+  }
+  if ($('remember').checked) { store.set('url', base); store.set('key', key); } else { store.del('url'); store.del('key'); }
+  say('Connected.', 'ok');
+  $('app').classList.remove('hidden');
+  await render(false);
+}
+
+$('go').onclick = connect;
+$('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') connect(); });
+$('refresh').onclick = () => render(false);
+$('names').onclick = () => render(true);
+$('addBtn').onclick = async () => {
+  const input = $('who');
+  if (!input.value.trim()) return;
+  try {
+    const id = await lookup(input.value);
+    await call('PUT', '/' + tab + '/' + id);
+    say('Done: ' + TABS[tab].add.toLowerCase() + ' for ' + (names.get(id) || dashed(id)), 'ok');
+    input.value = '';
+    await render(false);
+  } catch (e) { say(e.message, 'bad'); }
+};
+$('who').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('addBtn').click(); });
+document.querySelectorAll('nav button').forEach((b) => b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('on', x === b));
+  say('');
+  render(false);
+});
+
+if (store.get('url')) { $('url').value = store.get('url'); $('key').value = store.get('key'); $('remember').checked = true; }
+</script>
+</body>
+</html>

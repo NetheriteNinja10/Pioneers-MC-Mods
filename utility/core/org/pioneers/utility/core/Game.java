@@ -95,6 +95,11 @@ public interface Game {
     /** the signed-in account's id, 32 hex digits without dashes (read fresh: an account switcher can change it) */
     String playerId();
 
+    /** whether this version draws the custom trim colour of armor (the menu offers it only where it does) */
+    default boolean drawsTrimColours() {
+        return false;
+    }
+
     /** a request signed with the account's chat key: what Mojang signed (key, expiry), and the signature of the message */
     record Signed(long expires, byte[] key, byte[] keySignature, byte[] signature) {
     }

@@ -14,6 +14,7 @@ function store() {
       get: async (key) => values.get(key) ?? null,
       put: async (key, value) => void values.set(key, value),
       delete: async (key) => void values.delete(key),
+      list: async ({ prefix }) => ({ keys: [...values.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })) }),
     },
   };
 }
@@ -134,4 +135,60 @@ test('an unknown glint is dropped', async () => {
   const env = store();
   assert.equal((await publish(env, { glint: { colours: 'STROBE' } })).status, 200);
   assert.equal((await get(env, '/v1/players/' + UUID)).status, 404);
+});
+
+test('a custom trim colour is only kept for a player the admin granted it to', async () => {
+  const env = { ...store(), ADMIN_KEY: 'secret' };
+  const mine = { trim: [{ colour: 0xFF8800, colour2: 0x00FFAA, items: ['minecraft:diamond_chestplate', '*_helmet', 'BAD ONE'] },
+    { colour: 'red', items: ['x'] }, { colour: 1, items: [] }] };
+  const admin = (method, path, key = 'secret') => handle(new Request('https://sync.test/v1/admin/grants' + path,
+    { method, headers: { authorization: 'Bearer ' + key } }), env);
+
+  // not granted: the colour is dropped, and with nothing else shared nothing is stored
+  assert.equal((await publish(env, mine)).status, 200);
+  assert.equal(await env.values.get('p:' + UUID), undefined);
+  assert.equal((await get(env, '/v1/players/' + UUID)).status, 404);
+
+  // the admin's key is needed, and only the admin's key
+  assert.equal((await admin('PUT', '/' + UUID, 'wrong')).status, 401);
+  assert.equal((await admin('PUT', '/' + UUID, '')).status, 401);
+  assert.equal((await handle(new Request('https://sync.test/v1/admin/grants/' + UUID, { method: 'PUT' }), env)).status, 401);
+  assert.equal((await handle(new Request('https://sync.test/v1/admin/grants/' + UUID, { method: 'PUT' }), store())).status, 404);
+  assert.equal((await admin('PUT', '/' + UUID)).status, 200);
+  assert.equal((await (await admin('GET', '')).text()), UUID);
+
+  // the player learns of the grant before sharing anything, then shares only well formed colours
+  assert.deepEqual(await (await get(env, '/v1/players/' + UUID)).json(), { fx: [], granted: true });
+  env.values.delete('r:' + UUID);
+  assert.equal((await publish(env, mine)).status, 200);
+  const seen = await (await get(env, '/v1/players/' + UUID)).json();
+  assert.equal(seen.granted, true);
+  assert.deepEqual(seen.trim, [{ colour: 0xFF8800, items: ['minecraft:diamond_chestplate', '*_helmet'], colour2: 0x00FFAA }]);
+
+  // taking it back removes the colour from what everyone sees
+  assert.equal((await admin('DELETE', '/' + UUID)).status, 200);
+  assert.equal((await get(env, '/v1/players/' + UUID)).status, 404);
+});
+
+test('the admin routes: key, CORS, bans and removing what a player shares', async () => {
+  const env = { ...store(), ADMIN_KEY: 'secret' };
+  const call = (method, path, key = 'secret') => handle(new Request('https://sync.test/v1/admin' + path,
+    { method, headers: key === null ? {} : { authorization: 'Bearer ' + key } }), env);
+  const pre = await call('OPTIONS', '/grants', null);
+  assert.equal(pre.status, 204);
+  assert.equal(pre.headers.get('access-control-allow-origin'), '*');
+  assert.equal((await call('GET', '/check', 'nope')).status, 401);
+  assert.equal((await call('GET', '/check', 'nope')).headers.get('access-control-allow-origin'), '*');
+  assert.equal((await call('GET', '/check')).status, 200);
+
+  assert.equal((await publish(env, { glint: { colours: 'ONE', colour: 0xff2020, colour2: 0xff2020, brightness: 1 } })).status, 200);
+  assert.equal(await (await call('GET', '/players')).text(), UUID);
+  assert.equal((await call('PUT', '/bans/' + UUID)).status, 200);
+  assert.equal(await (await call('GET', '/players')).text(), '');
+  assert.equal(await (await call('GET', '/bans')).text(), UUID);
+  env.values.delete('r:' + UUID);
+  assert.equal((await publish(env, {})).status, 403);
+  assert.equal((await call('DELETE', '/bans/' + UUID)).status, 200);
+  assert.equal((await publish(env, {})).status, 200);
+  assert.equal((await call('GET', '/nothing')).status, 404);
 });

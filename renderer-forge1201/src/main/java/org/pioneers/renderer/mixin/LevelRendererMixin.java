@@ -37,6 +37,16 @@ public abstract class LevelRendererMixin {
         if (org.pioneers.renderer.sky.EndSky.draw()) ci.cancel();
     }
 
+    @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "renderSky", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 30.0F))
+    private float pioneers$bigSun(float size) {
+        return org.pioneers.renderer.sky.SkyState.disc(size, true);
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "renderSky", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 20.0F))
+    private float pioneers$bigMoon(float size) {
+        return org.pioneers.renderer.sky.SkyState.disc(size, false);
+    }
+
     @Inject(method = "renderSky", at = @At("RETURN"))
     private void pioneers$nightSky(CallbackInfo ci) {
         org.pioneers.renderer.sky.NightSky.draw();

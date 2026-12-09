@@ -37,6 +37,8 @@ public final class RenderConfig {
         public boolean netherPortalEffect = true;
         /** More stars, a faint band of them and far-off planets at night. */
         public boolean nightSky = true;
+        /** The sun and moon drawn several times larger, and larger still near the horizon. */
+        public boolean dramaticSky = false;
         public boolean shadows = true;
         /** Entities cast shadows too (their bounding boxes). */
         public boolean entityShadows = true;

@@ -1,0 +1,22 @@
+# The panorama taker with and without the particles around the player
+/gamerule doDaylightCycle false
+/gamerule doMobSpawning false
+/time set 6000
+/kill @e[type=!player]
+/tp @s 0.5 -59 0.5 0 0
+wait 20
+set background.size SMALL
+set background.noParticles false
+/particle minecraft:end_rod 0.5 -57.5 3.5 0.4 0.4 0.4 0 400 force
+wait 10
+shot pano_live
+panorama
+wait 120
+panostatus
+set background.noParticles true
+/particle minecraft:end_rod 0.5 -57.5 3.5 0.4 0.4 0.4 0 400 force
+wait 10
+panorama
+wait 120
+panostatus
+quit

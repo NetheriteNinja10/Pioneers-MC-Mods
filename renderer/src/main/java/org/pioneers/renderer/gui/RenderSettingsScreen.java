@@ -173,7 +173,8 @@ public final class RenderSettingsScreen extends Screen {
         toggle(1, 1, "Night sky extras", () -> d.nightSky, v -> d.nightSky = v);
         toggle(0, 2, "Nether portal effect", () -> d.netherPortalEffect, v -> d.netherPortalEffect = v);
         slider(1, 2, "End portal particles", 1f, () -> d.endPortalParticles, v -> d.endPortalParticles = v);
-        footer(4);
+        toggle(0, 3, "Dramatic sun and moon", () -> d.dramaticSky, v -> d.dramaticSky = v);
+        footer(5);
     }
 
     @Override

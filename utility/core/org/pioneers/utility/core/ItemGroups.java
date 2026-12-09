@@ -21,6 +21,7 @@ public final class ItemGroups {
         for (Config.ItemGroup g : Config.data.groups) {
             if (g.name == null) g.name = "";
             if (g.items == null) g.items = new ArrayList<>();
+            if (g.trim == null) g.trim = new Config.TrimStyle();
         }
         return Config.data.groups;
     }

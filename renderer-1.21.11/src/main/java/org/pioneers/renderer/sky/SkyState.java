@@ -38,6 +38,17 @@ public final class SkyState {
     private SkyState() {
     }
 
+    /**
+     * How much larger the sun's or moon's square is drawn when the dramatic sky is on: about three times, and up to
+     * twice as much again as it nears the horizon.
+     */
+    public static float disc(boolean sun) {
+        if (!RenderConfig.settings.dramaticSky || !org.pioneers.renderer.PioneersRenderer.enabled()) return 1;
+        float height = sun ? sunHeight : -sunHeight;
+        float low = 1 - Mth.clamp(Math.abs(height), 0, 1);
+        return 3f + 3f * low * low;
+    }
+
     /** Whether the main light casts shadows right now. */
     public static boolean casts() {
         return (hasSky || end) && strength > 0.01f;

@@ -140,6 +140,11 @@ public final class AutoTest {
                 Config.data.view.sizes.put(org.pioneers.utility.core.ItemGroups.KEY + g.name, 1.6f);
             }
             case "groupadd" -> group(parts[1]).items.add(parts[2]);
+            case "grouptrim" -> {
+                Config.ItemGroup g = group(parts[1]);
+                g.trim.enabled = true;
+                g.trim.colour = 0xFF000000 | Integer.parseInt(parts[2], 16);
+            }
             case "hover" -> hover(mc, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
             case "size" -> Config.data.view.sizes.put(parts[1], Float.parseFloat(parts[2]));
             case "clear" -> {

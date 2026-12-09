@@ -273,6 +273,7 @@ public final class Config {
         @Opt("Take it facing") public Facing facing = Facing.WHERE_I_LOOK;
         @Opt(value = "Take it turned by", min = -180, max = 180, step = 5) public float captureTurn = 0;
         @Opt("Take it at size") public FaceSize size = FaceSize.MEDIUM;
+        @Opt(value = "Take it without particles", note = "frozen smoke and sparks look odd on a menu that turns") public boolean noParticles = true;
     }
 
     public static final class Shulker {
@@ -364,6 +365,8 @@ public final class Config {
         @Opt("Share my particle effects") public boolean shareFx = true;
         @Opt("Share my shield image") public boolean shareShield = true;
         @Opt("Share my enchant glint") public boolean shareGlint = true;
+        @Opt("Show others' trim colours") public boolean showTrims = true;
+        @Opt("Share my trim colours") public boolean shareTrim = true;
         /** player ids whose cosmetics are never shown */
         public List<String> hidden = new ArrayList<>();
     }
@@ -389,6 +392,14 @@ public final class Config {
         public String name = "";
         /** item ids, and patterns such as *_sword (with no namespace they match the items of every mod) */
         public List<String> items = new ArrayList<>();
+        public TrimStyle trim = new TrimStyle();
+    }
+
+    /** The custom trim colour of an item group; only an account the admin granted it to can switch it on. */
+    public static final class TrimStyle {
+        @Opt("Custom trim colour") public boolean enabled = false;
+        @Opt(value = "Colour", colour = true) public int colour = 0xFFB46CFF;
+        @Opt(value = "Fade into", colour = true, note = "alpha 0: one colour") public int colour2 = 0;
     }
 
     public enum ColourFrom { ITEM_NAME, CUSTOM, RAINBOW }

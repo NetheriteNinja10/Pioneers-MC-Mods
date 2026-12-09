@@ -51,6 +51,7 @@ each folder's `src/` is the per-version adapter.
 | 20 | Golden apple and armour warnings | Message seen | Warning sound |
 | 21 | Healing warning (low health, optionally few healing potions) | Messages seen | |
 | 22 | Custom vanilla-particle effects for movement and hits | Both triggers and the editor seen | Effects on other players |
+| 24 | Custom trim colour per item group, granted by the admin through the sync server (`g:<uuid>`), shared with other players | Seen on 1.21.1, 1.21.11, 26.3 and 26.4 (`autotest/trim.txt` with a local sync server) | Another player's shared colour in game |
 | 23 | A text box beside every slider (hex for colours) | Number entry seen | Hex and item-size entry |
 
 Sodium: loaded in the test runs on all three. Pioneers renderer 0.4.0 with Sodium on 1.21.1: the `hud`, `view`, `fx`

@@ -40,6 +40,16 @@ public abstract class LevelRendererMixin {
         org.pioneers.renderer.sky.NightSky.draw();
     }
 
+    @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "renderSky", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 30.0F))
+    private float pioneers$bigSun(float size) {
+        return org.pioneers.renderer.sky.SkyState.disc(size, true);
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyConstant(method = "renderSky", constant = @org.spongepowered.asm.mixin.injection.Constant(floatValue = 20.0F))
+    private float pioneers$bigMoon(float size) {
+        return org.pioneers.renderer.sky.SkyState.disc(size, false);
+    }
+
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void pioneers$frameEnd(CallbackInfo ci) {
         org.pioneers.renderer.PioneersRenderer.glCheck("level end");

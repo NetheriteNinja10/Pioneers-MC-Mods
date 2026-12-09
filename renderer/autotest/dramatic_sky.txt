@@ -1,0 +1,22 @@
+# Dramatic sun and moon: off and on, at sunset and moonrise
+/gamemode spectator
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/tp @s 0 -50 0 90 -4
+/time set 12300
+log hide gui
+wait 40
+shot sky_sun_off
+set dramaticSky true
+wait 10
+shot sky_sun_on
+/tp @s 0 -50 0 -90 -4
+/time set 13900
+wait 20
+shot sky_moon_on
+set dramaticSky false
+wait 10
+shot sky_moon_off
+quit

@@ -37,7 +37,11 @@ public final class GroupsView extends UiView {
 
     /** how wide the buttons at the right of a row are, with the gaps */
     private float buttons() {
-        return pick != null ? 38 + 3 + 34 : 38 + 3 + 40 + 3 + 44 + 3 + 30 + 3 + 18;
+        return pick != null ? 38 + 3 + 34 : 38 + 3 + 40 + 3 + 44 + 3 + 30 + 3 + (trims() ? 32 + 3 : 0) + 18;
+    }
+
+    private boolean trims() {
+        return game.drawsTrimColours() && Sync.granted();
     }
 
     private int count(Config.ItemGroup g) {
@@ -95,6 +99,11 @@ public final class GroupsView extends UiView {
             button(c, x, y, 30, 16, "Size", mx, my);
             if (Config.data.view.sizes.containsKey(ItemGroups.KEY + g.name)) c.fill(x + 26, y + 1, x + 29, y + 4, 0xFF55FF55);
             x += 33;
+            if (trims()) {
+                button(c, x, y, 32, 16, "Trim", mx, my);
+                if (g.trim.enabled) c.fill(x + 28, y + 1, x + 31, y + 4, 0xFF55FF55);
+                x += 35;
+            }
             button(c, x, y, 18, 16, g == sure ? "!" : "X", mx, my);
         }
         if (!status.isEmpty()) c.text(status, left, height - 36, 0xFFFFAA55);
@@ -136,7 +145,9 @@ public final class GroupsView extends UiView {
             } else if (mx >= x + 131 && mx < x + 161) {
                 Config.data.view.sizes.putIfAbsent(ItemGroups.KEY + g.name, 1f);
                 game.open(new ItemSizeView(game));
-            } else if (mx >= x + 164) {
+            } else if (trims() && mx >= x + 164 && mx < x + 196) {
+                game.open(new TrimView(game, g.name, g.trim));
+            } else if (mx >= x + 164 + (trims() ? 35 : 0)) {
                 if (g == sure) {
                     ItemGroups.delete(g);
                     sure = null;

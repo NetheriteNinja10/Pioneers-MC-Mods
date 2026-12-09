@@ -52,7 +52,13 @@ public final class Sync {
         List<Config.Emitter> effects = List.of();
         ImageStore.Loaded shield;
         Glints.Look glint;
+        /** the sync server has granted this account the custom trim colour */
+        boolean granted;
+        List<Trims.Entry> trims = List.of();
     }
+
+    /** the account's own id (32 hex digits) while in a world, for finding out what it has been granted */
+    private static String self = "";
 
     private static final Map<String, Profile> PROFILES = new HashMap<>();
     /** particles each player may still start, refilled over time; null key is everyone together */
@@ -140,6 +146,17 @@ public final class Sync {
         }
         long now = System.currentTimeMillis();
         int started = 0;
+        String me = game.playerId() == null ? "" : game.playerId().replace("-", "").toLowerCase();
+        self = me.matches("[0-9a-f]{32}") ? me : "";
+        if (!self.isEmpty()) {
+            Profile mine = PROFILES.get(self);
+            if (mine == null || now - mine.fetched >= wait(mine.failures)) {
+                if (mine == null) PROFILES.put(self, mine = new Profile());
+                mine.fetched = now;
+                Profile profile = mine;
+                network().execute(() -> fetch(game, url, me, profile, false));
+            }
+        }
         for (Game.Other other : game.players()) {
             String id = other.uuid().replace("-", "").toLowerCase();
             if (!id.matches("[0-9a-f]{32}") || cfg.hidden.contains(id)) continue;
@@ -179,6 +196,21 @@ public final class Sync {
         String id = uuid.replace("-", "").toLowerCase();
         Profile p = PROFILES.get(id);
         return p == null || p.shield == null || cfg.hidden.contains(id) ? null : p.shield.frame(true);
+    }
+
+    /** whether the sync server has granted this account the custom trim colour; false until it has said so */
+    public static boolean granted() {
+        Profile p = PROFILES.get(self);
+        return p != null && p.granted && Config.data.sync.enabled;
+    }
+
+    /** the custom trim colours another player shares; none when they are hidden or the server did not grant them */
+    static List<Trims.Entry> trims(String uuid) {
+        Config.Sync cfg = Config.data.sync;
+        if (!cfg.enabled || !cfg.showTrims) return List.of();
+        String id = uuid.replace("-", "").toLowerCase();
+        Profile p = PROFILES.get(id);
+        return p == null || cfg.hidden.contains(id) ? List.of() : p.trims;
     }
 
     /** another player's enchant glint, or null for the game's */
@@ -226,6 +258,8 @@ public final class Sync {
                     profile.failures = 0;
                     profile.effects = List.of();
                     profile.glint = null;
+                    profile.granted = false;
+                    profile.trims = List.of();
                     ImageStore.release(profile.shield);
                     profile.shield = null;
                 });
@@ -235,6 +269,8 @@ public final class Sync {
                     .getAsJsonObject();
             List<Config.Emitter> effects = effectsIn(json);
             Glints.Look glint = Glints.shared(json.get("glint"));
+            boolean granted = json.has("granted") && json.get("granted").getAsBoolean();
+            List<Trims.Entry> trims = granted ? Trims.parse(json.get("trim")) : List.of();
             Images.Animation picture = null;
             if (shields && json.has("shield") && json.get("shield").isJsonObject()) {
                 JsonObject shield = json.getAsJsonObject("shield");
@@ -249,6 +285,8 @@ public final class Sync {
                 profile.failures = 0;
                 profile.effects = effects;
                 profile.glint = glint;
+                profile.granted = granted;
+                profile.trims = trims;
                 ImageStore.release(profile.shield);
                 profile.shield = image == null ? null : ImageStore.register(image);
             });
@@ -338,6 +376,10 @@ public final class Sync {
         }
         profile.add("fx", effects);
         if (cfg.shareGlint && Glints.own() != null) profile.add("glint", Glints.share(Glints.own()));
+        if (cfg.shareTrim && granted()) {
+            JsonArray trims = Trims.share(Trims.own());
+            if (!trims.isEmpty()) profile.add("trim", trims);
+        }
         Config.Banner banner = Config.data.banner;
         var file = Config.file("banners", banner.file);
         if (cfg.shareShield && banner.enabled && file != null && java.nio.file.Files.isRegularFile(file)) {

@@ -327,6 +327,11 @@ public final class McGame implements Game {
     }
 
     @Override
+    public boolean drawsTrimColours() {
+        return true;
+    }
+
+    @Override
     public void playWarning() {
         Minecraft.getInstance().getSoundManager()
                 .play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING, 0.7f, 0.8f));

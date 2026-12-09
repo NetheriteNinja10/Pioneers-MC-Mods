@@ -1,0 +1,23 @@
+# The custom trim colour: armor of a group shows its trim in the group's colour once the server has granted it
+wait 20
+/gamemode creative
+/time set noon
+/gamerule doDaylightCycle false
+/item replace entity @s armor.chest with diamond_chestplate[trim={material:"minecraft:gold",pattern:"minecraft:coast"}]
+/item replace entity @s armor.head with iron_helmet[trim={material:"minecraft:netherite",pattern:"minecraft:wild"}]
+/item replace entity @s armor.legs with diamond_leggings[trim={material:"minecraft:redstone",pattern:"minecraft:eye"}]
+camera THIRD_PERSON_FRONT
+look 0 5
+wait 20
+shot trim_vanilla
+set sync.server http://127.0.0.1:8787
+set sync.enabled true
+groupadd Chest *_chestplate
+groupadd Chest *_leggings
+grouptrim Chest 3AA0FF
+wait 140
+shot trim_granted
+set sync.enabled false
+wait 20
+shot trim_not_granted
+quit

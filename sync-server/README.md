@@ -51,3 +51,28 @@ drops the colours.
 
 Deploy it again for the chat-key check above: an older Worker asks Mojang's session server, which refuses Cloudflare, so
 nothing can be published. A refusal says why, and the game logs it (`pioneers_utility: sync publish`).
+
+## Custom trim colours (granted by the admin)
+
+A player can colour the armor trim of their item groups (item groups menu, Trim button) only if the admin has granted
+the account that. The grant lives in the KV namespace as `g:<uuid>`; a trim colour published by an account without one is
+dropped, and the server only shows one for an account that has it. Set an admin key once (any long random string):
+
+    npx wrangler secret put ADMIN_KEY
+
+then, with the player's uuid (32 hex digits, no dashes):
+
+    curl -X PUT    -H "Authorization: Bearer <key>" https://<worker>/v1/admin/grants/<uuid>   # grant
+    curl -X DELETE -H "Authorization: Bearer <key>" https://<worker>/v1/admin/grants/<uuid>   # take back (also removes their colours)
+    curl           -H "Authorization: Bearer <key>" https://<worker>/v1/admin/grants          # who has it
+
+Without `ADMIN_KEY` the admin routes do not exist. The player's game learns of the grant the next time it looks itself up
+(within ten minutes, or on rejoining); their colours reach others when they publish.
+
+## Admin page
+
+`admin.html` is a standalone page (no install, no internet needed but for the optional name lookup): open it in a
+browser, enter the Worker's address and the `ADMIN_KEY`, and add or remove custom trim colour grants and bans, and look at
+or remove what a player shares. It can look names up (`Notch` or a uuid) through playerdb.co. Extra admin routes it uses:
+`GET /v1/admin/check`, `/v1/admin/bans[/<uuid>]` (PUT bans and removes what the account shared, DELETE unbans) and
+`/v1/admin/players[/<uuid>]` (GET lists, DELETE removes). The Worker must be redeployed for them.

@@ -15,6 +15,33 @@ public abstract class SkyRendererMixin {
         if (EndSky.draw()) ci.cancel();
     }
 
+    /** The square lies flat at a fixed height, so it is widened without moving it further away. */
+    @Inject(method = "renderSun", at = @At("HEAD"))
+    private void pioneers$bigSunStart(float alpha, com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
+        pose.pushPose();
+        float k = org.pioneers.renderer.sky.SkyState.disc(true);
+        pose.scale(k, 1, k);
+    }
+
+    @Inject(method = "renderSun", at = @At("RETURN"))
+    private void pioneers$bigSunEnd(float alpha, com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
+        pose.popPose();
+    }
+
+    @Inject(method = "renderMoon", at = @At("HEAD"))
+    private void pioneers$bigMoonStart(net.minecraft.world.level.MoonPhase phase, float alpha,
+            com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
+        pose.pushPose();
+        float k = org.pioneers.renderer.sky.SkyState.disc(false);
+        pose.scale(k, 1, k);
+    }
+
+    @Inject(method = "renderMoon", at = @At("RETURN"))
+    private void pioneers$bigMoonEnd(net.minecraft.world.level.MoonPhase phase, float alpha,
+            com.mojang.blaze3d.vertex.PoseStack pose, CallbackInfo ci) {
+        pose.popPose();
+    }
+
     /** Only the overworld's sky draws these, so this is where the night sky is added to. */
     @Inject(method = "renderSunMoonAndStars", at = @At("RETURN"))
     private void pioneers$nightSky(CallbackInfo ci) {
