@@ -18,12 +18,6 @@ function store() {
   };
 }
 
-const mojang = async (url) => {
-  assert.match(url, /hasJoined\?username=Steve&serverId=a{40}$/);
-  return new Response(JSON.stringify({ id: UUID, name: 'Steve' }), { status: 200 });
-};
-const nobody = async () => new Response(null, { status: 204 });
-
 // only the header is looked at, so the rest of the picture can be blank
 function png(width, height) {
   const bytes = new Uint8Array(40);
@@ -34,10 +28,38 @@ function png(width, height) {
   return Buffer.from(bytes).toString('base64');
 }
 
-const publish = (env, profile, ask = mojang) => handle(new Request('https://sync.test/v1/publish', {
+// a stand-in for Mojang (signs players' chat keys) and one player's own key pair
+const b64 = (buffer) => Buffer.from(buffer).toString('base64');
+const rsa = (hash) => crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+  publicExponent: new Uint8Array([1, 0, 1]), hash }, true, ['sign', 'verify']);
+const mojangPair = await rsa('SHA-1');
+const playerPair = await rsa('SHA-256');
+const mojangKeys = JSON.stringify([b64(await crypto.subtle.exportKey('spki', mojangPair.publicKey))]);
+const playerKey = new Uint8Array(await crypto.subtle.exportKey('spki', playerPair.publicKey));
+
+async function certificate(uuid, expires, signer = mojangPair) {
+  const payload = new Uint8Array(24 + playerKey.length);
+  const view = new DataView(payload.buffer);
+  view.setBigUint64(0, BigInt('0x' + uuid.slice(0, 16)));
+  view.setBigUint64(8, BigInt('0x' + uuid.slice(16)));
+  view.setBigUint64(16, BigInt(expires));
+  payload.set(playerKey, 24);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signer.privateKey, payload);
+  return { expires, key: b64(playerKey), sig: b64(sig) };
+}
+
+async function signed(profile, { id = UUID, time = Date.now(), expires = Date.now() + 3600e3, signer, signId = id } = {}) {
+  const text = JSON.stringify(profile);
+  const message = new TextEncoder().encode(['pioneers-sync-v1', id, time, text].join('\n'));
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', playerPair.privateKey, message);
+  return { id, time, cert: await certificate(signId, expires, signer), profile: text, signature: b64(signature) };
+}
+
+const send = async (env, body) => handle(new Request('https://sync.test/v1/publish', {
   method: 'POST',
-  body: JSON.stringify({ name: 'Steve', serverId: SERVER_ID, profile }),
-}), env, ask);
+  body: JSON.stringify(await body),
+}), { ...env, CERT_KEYS: mojangKeys });
+const publish = (env, profile, options) => send(env, signed(profile, options));
 const get = (env, path) => handle(new Request('https://sync.test' + path), env);
 
 test('publish, read back, wait, remove', async () => {
@@ -65,36 +87,30 @@ test('publish, read back, wait, remove', async () => {
   assert.equal((await get(env, `/v1/players/${UUID}/shield`)).status, 404);
 });
 
-test('an out-of-date name is looked up again from the account id', async () => {
+test('only the owner of a chat key Mojang signed for that account may publish', async () => {
   const env = store();
-  const calls = [];
-  const mojangNow = async (url) => {
-    calls.push(url);
-    if (/hasJoined\?username=Steve&/.test(url)) return new Response(JSON.stringify({ id: UUID, name: 'Steve' }), { status: 200 });
-    if (/hasJoined/.test(url)) return new Response(null, { status: 204 });
-    assert.match(url, new RegExp('/session/minecraft/profile/' + UUID + '$'));
-    return new Response(JSON.stringify({ id: UUID, name: 'Steve' }), { status: 200 });
-  };
-  const send = (name, id) => handle(new Request('https://sync.test/v1/publish', {
-    method: 'POST',
-    body: JSON.stringify({ name, id, serverId: SERVER_ID, profile: {} }),
-  }), env, mojangNow);
-
-  assert.equal((await send('Stale_Name', UUID)).status, 200);
-  assert.equal(calls.length, 3);
+  assert.equal((await publish(env, {})).status, 200);
   env.values.delete('r:' + UUID);
-  // without an id there is nothing to look up
-  const refused = await send('Stale_Name', undefined);
-  assert.equal(refused.status, 401);
-  assert.match(await refused.text(), /answered 204 for Stale_Name/);
-  // an id that is not the account Mojang confirms is refused
-  assert.equal((await send('Steve', 'f'.repeat(32))).status, 401);
-  assert.equal((await send('Steve', 'not an id')).status, 400);
+  // a certificate not signed by Mojang
+  assert.equal((await publish(env, {}, { signer: playerPair })).status, 401);
+  // a certificate Mojang signed for another account
+  assert.equal((await publish(env, {}, { signId: 'f'.repeat(32) })).status, 401);
+  // an expired one, and a stale request
+  assert.equal((await publish(env, {}, { expires: Date.now() - 1000 })).status, 401);
+  assert.equal((await publish(env, {}, { time: Date.now() - 10 * 60e3 })).status, 401);
+  // a request changed after it was signed
+  const body = await signed({});
+  body.profile = JSON.stringify({ fx: [{ trigger: 'HIT', particle: 'minecraft:flame' }] });
+  assert.equal((await send(env, body)).status, 401);
+  const bad = await signed({});
+  delete bad.cert;
+  assert.equal((await send(env, bad)).status, 400);
+  assert.equal(env.values.size, 0);
 });
 
 test('refuses strangers, banned accounts and bad pictures', async () => {
   const env = store();
-  assert.equal((await publish(env, {}, nobody)).status, 401);
+  assert.equal((await send(env, { id: UUID })).status, 400);
   assert.equal((await publish({ ...env, BANNED: UUID }, {})).status, 403);
   for (const shield of [{ png: png(128, 128), delays: [100] }, { png: png(64, 128), delays: [100, 100] },
     { png: 'bm90IGEgcG5n', delays: [100] }]) {
@@ -102,7 +118,7 @@ test('refuses strangers, banned accounts and bad pictures', async () => {
   }
   assert.equal(env.values.size, 0);
   const huge = new Request('https://sync.test/v1/publish', { method: 'POST', body: 'x'.repeat(500 * 1024) });
-  assert.equal((await handle(huge, env, mojang)).status, 413);
+  assert.equal((await handle(huge, env)).status, 413);
 });
 
 test('an enchant glint alone is kept, and held to the limits', async () => {

@@ -2,10 +2,11 @@
 //
 //   GET  /v1/players/<uuid>         what a player shares, or 404
 //   GET  /v1/players/<uuid>/shield  their shield image (a PNG strip of frames)
-//   POST /v1/publish                replace what you share; {name, serverId, profile}
+//   POST /v1/publish                replace what you share; {id, time, cert, profile, signature} (see verify)
 //
-// Publishing is proved the way a game server proves a player: the client "joins" a random server id at Mojang with its
-// own session, and we ask Mojang who joined. No token or password ever reaches this server. The uuid comes from Mojang.
+// Publishing is proved with the key pair the game already holds for chat signing: Mojang signs that public key together
+// with the account's uuid, and the mod signs this request with the private half. Mojang's own session server cannot be
+// asked from a Worker (it refuses Cloudflare), and nothing of the account but a public key ever reaches this server.
 //
 // The mod holds what it receives to the same limits (Sync.java); they are enforced here as well so the store stays small.
 
@@ -104,6 +105,69 @@ async function read(request, env, uuid, wantShield) {
     : text('not found', 404);
 }
 
+// Mojang's keys that sign players' chat certificates (https://api.minecraftservices.com/publickeys, playerCertificateKeys)
+const MOJANG_KEYS = [
+  "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAylB4B6m5lz7jwrcFz6Fd/fnfUhcvlxsTSn5kIK/2aGG1C3kMy4VjhwlxF6BFUSnfxhNswPjh3ZitkBxEAFY25uzkJFRwHwVA9mdwjashXILtR6OqdLXXFVyUPIURLOSWqGNBtb08EN5fMnG8iFLgEJIBMxs9BvF3s3/FhuHyPKiVTZmXY0WY4ZyYqvoKR+XjaTRPPvBsDa4WI2u1zxXMeHlodT3lnCzVvyOYBLXL6CJgByuOxccJ8hnXfF9yY4F0aeL080Jz/3+EBNG8RO4ByhtBf4Ny8NQ6stWsjfeUIvH7bU/4zCYcYOq4WrInXHqS8qruDmIl7P5XXGcabuzQstPf/h2CRAUpP/PlHXcMlvewjmGU6MfDK+lifScNYwjPxRo4nKTGFZf/0aqHCh/EAsQyLKrOIYRE0lDG3bzBh8ogIMLAugsAfBb6M3mqCqKaTMAf/VAjh5FFJnjS+7bE+bZEV0qwax1CEoPPJL1fIQjOS8zj086gjpGRCtSy9+bTPTfTR/SJ+VUB5G2IeCItkNHpJX2ygojFZ9n5Fnj7R9ZnOM+L8nyIjPu3aePvtcrXlyLhH/hvOfIOjPxOlqW+O5QwSFP4OEcyLAUgDdUgyW36Z5mB285uKW/ighzZsOTevVUG2QwDItObIV6i8RCxFbN2oDHyPaO5j1tTaBNyVt8CAwEAAQ==",
+  "MIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAt4t9NPuu7cktclnaH7eZj0omkLcJHeLz5MKsyJEntHZ0INtuBjSSul3Pp3pBeJN8k3ADdcdBLUN90bcAi7WsQqTx3Ft363q3W7TbM8j2iTEdp/0uVspoRt/DP1tkaWFs/w2WwUv9jbVoBUzfUc4pSTIxRwdjmqjZQfvjwKNDbOx3IhP2H0WXodbISejPi1wBZqNW4m1rnZAXp/EpUguxA8mobCa4vUCBkyFDyXdl69/wUSJHyCPmgcMJ364OlAhIqtwVPShBZObvrK/f0BYk6ShJD3N7TFDatSYsIIdcTKRknaIm91s+EsMrdB9U4Yw+ZJ/pyCB4S3vk8zfDCnb0DWIxYH3/EMzaxl77djmTmMzi/JDITup5z3jfWtRZmrAhU2/+W5IO5hEpo3/bCS9PXIY5xb41Lmp2ZO8dXKtyD66Chchy0W129n8vPl2GIruOdrxsjZAHnneyAb9jm0uaGaphwnEnuecX/qgHY6ZMtayvLLsPst8PO6R1vufMy8WqjK+j7LnC1krL7CPDg0NEhyQTmw5l+NCNjSlvB1juM9V4PARg0bYCOkGXm7ydRCjSSH8CJXZpwnd5cBB5WKAX3KPzutRgMi/LFwNSMZzFuUyXaYOZPpD259yqph1LmGqegEdDriACVU+dVEONFMm8eIuBofe7ljmsAFKW9BINwK0CAwEAAQ=="
+];
+
+const bytes = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+const FIVE_MINUTES = 5 * 60 * 1000;
+
+/**
+ * Who sent a publish request: {uuid, profile} or {error}. The body carries the account id, a certificate (the public
+ * key, when it expires and Mojang's signature of both with the id) and the request signed with the private key. The
+ * certificate proves the key belongs to that account; the signature proves the sender holds the key.
+ */
+async function verify(body, env) {
+  const { id, time, cert, profile: text, signature } = body || {};
+  const uuid = typeof id === 'string' ? id.replaceAll('-', '').toLowerCase() : '';
+  if (!/^[0-9a-f]{32}$/.test(uuid) || !Number.isSafeInteger(time) || typeof text !== 'string' || !cert
+      || !Number.isSafeInteger(cert.expires) || typeof cert.key !== 'string' || typeof cert.sig !== 'string'
+      || typeof signature !== 'string') {
+    return { error: 'bad request' };
+  }
+  const now = Date.now();
+  if (Math.abs(now - time) > FIVE_MINUTES) return { error: 'the request is too old or the clock is wrong' };
+  if (cert.expires < now) return { error: 'the chat key has expired: restart the game to get a new one' };
+  let profile;
+  try {
+    profile = JSON.parse(text);
+    if (!profile || typeof profile !== 'object') throw new Error();
+  } catch {
+    return { error: 'bad request' };
+  }
+  try {
+    const key = bytes(cert.key);
+    // what Mojang signed: the uuid as two big-endian longs, the expiry in milliseconds, then the key
+    const payload = new Uint8Array(24 + key.length);
+    const view = new DataView(payload.buffer);
+    view.setBigUint64(0, BigInt('0x' + uuid.slice(0, 16)));
+    view.setBigUint64(8, BigInt('0x' + uuid.slice(16)));
+    view.setBigUint64(16, BigInt(cert.expires));
+    payload.set(key, 24);
+    let signed = false;
+    for (const mojang of JSON.parse(env.CERT_KEYS || 'null') || MOJANG_KEYS) {
+      const trusted = await crypto.subtle.importKey('spki', bytes(mojang),
+        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-1' }, false, ['verify']);
+      if (await crypto.subtle.verify('RSASSA-PKCS1-v1_5', trusted, bytes(cert.sig), payload)) {
+        signed = true;
+        break;
+      }
+    }
+    if (!signed) return { error: 'Mojang did not sign this chat key for that account' };
+    const theirs = await crypto.subtle.importKey('spki', key, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false,
+      ['verify']);
+    const message = new TextEncoder().encode(['pioneers-sync-v1', uuid, time, text].join('\n'));
+    if (!await crypto.subtle.verify('RSASSA-PKCS1-v1_5', theirs, bytes(signature), message)) {
+      return { error: 'the request was not signed with the chat key of that account' };
+    }
+  } catch {
+    return { error: 'the chat key or a signature could not be read' };
+  }
+  return { uuid, profile };
+}
+
 async function publish(request, env, ask) {
   if (Number(request.headers.get('content-length') || 0) > MOST_BODY) return text('too large', 413);
   let body;
@@ -114,37 +178,9 @@ async function publish(request, env, ask) {
   } catch {
     return text('not JSON', 400);
   }
-  const { name, serverId, profile } = body || {};
-  // the account's own id, when the mod sends it: only used to look its current name up, never believed by itself
-  const claimed = typeof body?.id === 'string' ? body.id.replaceAll('-', '').toLowerCase() : '';
-  if (typeof name !== 'string' || !/^[A-Za-z0-9_]{1,16}$/.test(name) || typeof serverId !== 'string'
-      || !/^[0-9a-f]{40}$/.test(serverId) || !profile || typeof profile !== 'object'
-      || (claimed && !/^[0-9a-f]{32}$/.test(claimed))) {
-    return text('bad request', 400);
-  }
-  const hasJoined = (who) => ask('https://sessionserver.mojang.com/session/minecraft/hasJoined?username='
-    + encodeURIComponent(who) + '&serverId=' + serverId);
-  let answer = await hasJoined(name);
-  if (answer.status !== 200 && claimed) {
-    // a launcher or account switcher can hand the game a name that is out of date or spelt differently
-    // from the account's: ask Mojang what the account is called now and check again
-    try {
-      const known = await ask('https://sessionserver.mojang.com/session/minecraft/profile/' + claimed);
-      const current = known.status === 200 ? (await known.json()).name : null;
-      if (typeof current === 'string' && /^[A-Za-z0-9_]{1,16}$/.test(current) && current !== name) {
-        answer = await hasJoined(current);
-      }
-    } catch {
-      // the first answer stands
-    }
-  }
-  if (answer.status !== 200) {
-    return text('Mojang did not confirm the account (it answered ' + answer.status + ' for ' + name
-      + '; the game must have told Mojang it is joining first)', 401);
-  }
-  const uuid = String((await answer.json()).id || '').toLowerCase();
-  if (!/^[0-9a-f]{32}$/.test(uuid)) return text('Mojang did not confirm the account', 401);
-  if (claimed && claimed !== uuid) return text('Mojang confirmed a different account than the one claimed', 401);
+  const checked = await verify(body, env);
+  if (checked.error) return text(checked.error, checked.error === 'bad request' ? 400 : 401);
+  const { uuid, profile } = checked;
   const banned = String(env.BANNED || '').toLowerCase().replaceAll('-', '').split(',').map(s => s.trim());
   if (banned.includes(uuid)) return text('this account may not publish', 403);
   if (await env.PROFILES.get('r:' + uuid)) return text('wait a minute before publishing again', 429);

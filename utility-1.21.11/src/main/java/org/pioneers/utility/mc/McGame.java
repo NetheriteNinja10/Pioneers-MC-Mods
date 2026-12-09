@@ -252,21 +252,23 @@ public final class McGame implements Game {
     }
 
     @Override
-    public String joinSession(String serverId) {
+    public Signed sign(byte[] message) throws java.io.IOException {
         Minecraft mc = Minecraft.getInstance();
         try {
-            mc.services().sessionService().joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), serverId);
-            return null;
-        } catch (com.mojang.authlib.exceptions.AuthenticationException e) {
-            // the game's own join says the same when its session ran out: signing in again (or an account switcher's
-            // refresh, offered when joining a server fails) gives a fresh one
-            String token = mc.getUser().getAccessToken();
-            if (token == null || token.length() < 64) {
-                return "Mojang did not accept this account (" + e.getMessage() + "). It looks like an offline account: sign in "
-                        + "with a Microsoft account to publish.";
+            // the manager is made again for the account when one is switched to, so this is the current account's pair
+            var pair = mc.getProfileKeyPairManager().prepareKeyPair().get(20, java.util.concurrent.TimeUnit.SECONDS).orElse(null);
+            if (pair == null) {
+                throw new java.io.IOException("this account has no chat key (an offline account, or chat is restricted): "
+                        + "sign in with a Microsoft account that may use chat");
             }
-            return "Mojang did not accept this account's session (" + e.getMessage() + "). If you switched accounts, sign in "
-                    + "to it again, or join a server once to refresh it.";
+            var data = pair.publicKey().data();
+            java.security.Signature signature = java.security.Signature.getInstance("SHA256withRSA");
+            signature.initSign(pair.privateKey());
+            signature.update(message);
+            return new Signed(data.expiresAt().toEpochMilli(), data.key().getEncoded(), data.keySignature(), signature.sign());
+        } catch (InterruptedException | java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException
+                | java.security.GeneralSecurityException e) {
+            throw new java.io.IOException("could not get the account's chat key: " + e, e);
         }
     }
 

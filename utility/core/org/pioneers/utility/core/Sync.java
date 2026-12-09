@@ -17,7 +17,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -363,33 +362,41 @@ public final class Sync {
         status = "Sending...";
         // the account as it is right now: Essential and other account switchers change it while the game runs
         String name = game.playerName(), id = game.playerId();
-        JsonObject body = new JsonObject();
+        String profile;
         try {
-            body.add("profile", remove ? new JsonObject() : profile());
+            profile = (remove ? new JsonObject() : profile()).toString();
         } catch (IOException | RuntimeException e) {
             status = "Could not prepare: " + e.getMessage();
             return;
         }
         network().execute(() -> {
-            String result = send(game, url, name, id, body, remove);
+            String result = send(game, url, name, id, profile, remove);
             game.runOnMain(() -> status = result);
         });
     }
 
-    private static String send(Game game, String url, String name, String id, JsonObject body, boolean remove) {
+    /** The text that is signed: the account, the time (so an old request cannot be sent again later) and the profile. */
+    static String signedText(String id, long time, String profile) {
+        return String.join("\n", "pioneers-sync-v1", id, Long.toString(time), profile);
+    }
+
+    private static String send(Game game, String url, String name, String id, String profile, boolean remove) {
         try {
-            // a fresh id of our own making: it proves the account to this server and is of no use anywhere else
-            byte[] random = new byte[32];
-            new SecureRandom().nextBytes(random);
-            String serverId = hex("SHA-1", ("pioneers-sync:" + HexFormat.of().formatHex(random)).getBytes(StandardCharsets.UTF_8));
-            String refused = game.joinSession(serverId);
-            if (refused != null) {
-                System.err.println("pioneers_utility: sync publish: " + refused);
-                return refused;
-            }
-            body.addProperty("name", name);
+            // proved with the chat key pair the game holds for this account: Mojang certified its public half, so the
+            // server learns the account without ever asking Mojang (which refuses Cloudflare) and without any token
+            long time = System.currentTimeMillis();
+            Game.Signed signed = game.sign(signedText(id, time, profile).getBytes(StandardCharsets.UTF_8));
+            Base64.Encoder b64 = Base64.getEncoder();
+            JsonObject cert = new JsonObject();
+            cert.addProperty("expires", signed.expires());
+            cert.addProperty("key", b64.encodeToString(signed.key()));
+            cert.addProperty("sig", b64.encodeToString(signed.keySignature()));
+            JsonObject body = new JsonObject();
             body.addProperty("id", id);
-            body.addProperty("serverId", serverId);
+            body.addProperty("time", time);
+            body.add("cert", cert);
+            body.addProperty("profile", profile);
+            body.addProperty("signature", b64.encodeToString(signed.signature()));
             HttpURLConnection c = connect(url + "/v1/publish");
             c.setRequestMethod("POST");
             c.setDoOutput(true);
@@ -401,7 +408,7 @@ public final class Sync {
             if (code == 200) return remove ? "Removed from the server." : "Published. Others see it within 10 minutes.";
             String why = "";
             try (InputStream error = c.getErrorStream()) {
-                if (error != null) why = new String(error.readNBytes(200), StandardCharsets.UTF_8);
+                if (error != null) why = new String(error.readNBytes(300), StandardCharsets.UTF_8);
             }
             System.err.println("pioneers_utility: sync publish refused (" + code + ") for " + name + ": " + why);
             return "Refused (" + code + ") " + why;

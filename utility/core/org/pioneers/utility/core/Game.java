@@ -95,11 +95,15 @@ public interface Game {
     /** the signed-in account's id, 32 hex digits without dashes (read fresh: an account switcher can change it) */
     String playerId();
 
+    /** a request signed with the account's chat key: what Mojang signed (key, expiry), and the signature of the message */
+    record Signed(long expires, byte[] key, byte[] keySignature, byte[] signature) {
+    }
+
     /**
-     * Tells Mojang that this account is joining a server of the given id, which that server can then check. Blocks.
-     * Returns null on success, otherwise why it failed (an offline account always fails).
+     * Signs a message with the private half of the account's chat key pair, the one Mojang has certified for the
+     * account. Blocks. Fails with the reason when there is none (an offline account, or one with chat restricted).
      */
-    String joinSession(String serverId);
+    Signed sign(byte[] message) throws java.io.IOException;
 
     /** the other players in the world */
     List<Other> players();
