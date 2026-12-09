@@ -15,6 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    /** The glow outlines are those of the last real frame, which would not turn with a reprojected picture. */
+    @Inject(method = "doEntityOutline", at = @At("HEAD"), cancellable = true)
+    private void pioneers$noOutlineOnGenerated(CallbackInfo ci) {
+        if (org.pioneers.renderer.post.TemporalFrames.generatedFrame()) ci.cancel();
+    }
+
     @Inject(method = "renderLevel", at = @At("HEAD"))
     private void pioneers$frameStart(GraphicsResourceAllocator allocator, DeltaTracker delta, boolean outline, Camera camera,
             Matrix4f modelView, Matrix4f projection, Matrix4f culling, GpuBufferSlice fog, Vector4f fogColour,

@@ -251,13 +251,26 @@ public final class McGame implements Game {
     }
 
     @Override
+    public String playerId() {
+        return Minecraft.getInstance().getUser().getProfileId().toString().replace("-", "");
+    }
+
+    @Override
     public String joinSession(String serverId) {
         Minecraft mc = Minecraft.getInstance();
         try {
             mc.getMinecraftSessionService().joinServer(mc.getUser().getProfileId(), mc.getUser().getAccessToken(), serverId);
             return null;
         } catch (com.mojang.authlib.exceptions.AuthenticationException e) {
-            return "Mojang did not accept this account. Publishing needs a signed-in Minecraft account.";
+            // the game's own join says the same when its session ran out: signing in again (or an account switcher's
+            // refresh, offered when joining a server fails) gives a fresh one
+            String token = mc.getUser().getAccessToken();
+            if (token == null || token.length() < 64) {
+                return "Mojang did not accept this account (" + e.getMessage() + "). It looks like an offline account: sign in "
+                        + "with a Microsoft account to publish.";
+            }
+            return "Mojang did not accept this account's session (" + e.getMessage() + "). If you switched accounts, sign in "
+                    + "to it again, or join a server once to refresh it.";
         }
     }
 

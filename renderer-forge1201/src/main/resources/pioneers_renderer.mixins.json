@@ -12,6 +12,8 @@
     "HumanoidArmorLayerMixin",
     "LevelChunkMixin",
     "LevelRendererMixin",
+    "MinecraftMixin",
+    "RenderTargetMixin",
     "ModelPartMixin",
     "NetherPortalBlockMixin",
     "ProgramMixin",

@@ -1,0 +1,56 @@
+# Item groups: pick items in bulk, one border, tooltip and size for the whole group
+wait 20
+/gamemode survival
+/clear @s
+/give @s diamond_sword
+/give @s iron_sword
+/give @s golden_sword
+/give @s diamond_pickaxe
+/give @s apple 5
+/give @s dragon_egg
+/give @s iron_pickaxe
+set borders.enabled true
+set tooltips.enabled true
+wait 20
+screen groupitems Weapons
+wait 5
+type sword
+wait 3
+shot groups_search
+click 60 48
+wait 3
+shot groups_added
+type s
+press 259
+press 259
+press 259
+press 259
+press 259
+press 259
+type pickaxe
+click 60 48
+wait 3
+shot groups_pickaxes
+groupstyle Weapons
+screen groups
+wait 5
+clear
+shot groups_list
+screen close
+wait 10
+clear
+shot groups_hotbar
+screen inventory
+hover 20 20
+wait 10
+hover 141 187
+wait 20
+clear
+shot groups_tooltip
+hover 20 20
+screen close
+screen sizes
+wait 5
+clear
+shot groups_sizes
+quit

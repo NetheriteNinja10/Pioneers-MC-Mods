@@ -10,7 +10,11 @@ Why not GitHub: writing to a repository needs a token, and a token shipped insid
 - Nothing is uploaded until a player presses **Publish my cosmetics** (Pioneers Utility > Player sync). Sync is off by
   default and there is no default server: players type the address in.
 - To publish, the game proves the account the same way it does when joining a server. Mojang tells the Worker which
-  account it was; the session token goes only to Mojang. Offline accounts can look at others but cannot publish.
+  account it was; the session token goes only to Mojang. Looking at others needs no account at all: offline players, and players whose publish was refused, still see
+  everyone else's cosmetics (a failed lookup is retried after 30 seconds, then less often, never after ten minutes).
+  Offline accounts cannot publish. The game also sends the account's id, so that an out-of-date name (a switcher such
+  as Essential, a renamed account) is looked up again before Mojang is asked a second time; the answer Mojang gives
+  still decides which account it is.
 - Limits, enforced by the Worker and again by every mod that receives them: 8 effects, 60 particles and 4 repeats each,
   no screen-filling particles, one 64x128 shield image of up to 32 frames and 256 KB, one glint look (one or two colours
   or a rainbow, brightness 0.2 to 1.5).
@@ -41,3 +45,6 @@ The tests stand in for Mojang and KV. The service has not been deployed or calle
 
 If you deployed the Worker before enchant glint colours existed, deploy it again (`npx wrangler deploy`); the old one
 drops the colours.
+
+Deploy it again too for the account-id check above; a Worker without it refuses an account whose name the game
+got wrong. A refusal now says what Mojang answered, and the game logs it (`pioneers_utility: sync publish`).

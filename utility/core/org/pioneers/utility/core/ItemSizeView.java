@@ -34,6 +34,7 @@ public final class ItemSizeView extends UiView {
         c.fill(left, 24, left + 300, 40, 0xFF202430);
         c.text(query.isEmpty() ? "search item id..." : query + "_", left + 4, 28, query.isEmpty() ? 0xFF808080 : 0xFFFFFFFF);
         button(c, left, 44, 145, 14, "Add held item", mx, my);
+        button(c, left + 155, 44, 145, 14, "Add a group of items...", mx, my);
         float y = 62;
         for (String id : matches()) {
             c.fill(left, y, left + 300, y + 17, inside(mx, my, left, y, 300, 17) ? 0xFF46506A : 0xFF282C38);
@@ -45,8 +46,11 @@ public final class ItemSizeView extends UiView {
         y -= scroll;
         for (Map.Entry<String, Float> e : Config.data.view.sizes.entrySet()) {
             if (y >= 60 && y + 20 < c.height() - 8) {
-                c.item(game.stackOf(e.getKey()).handle(), left, y + 1, false);
-                c.text(e.getKey().replace("minecraft:", ""), left + 20, y + 5, 0xFFFFFFFF);
+                boolean group = e.getKey().startsWith(ItemGroups.KEY);
+                Game.Stack icon = group ? ItemGroups.icon(game, ItemGroups.find(e.getKey().substring(1))) : game.stackOf(e.getKey());
+                if (!icon.empty()) c.item(icon.handle(), left, y + 1, false);
+                c.text(group ? "Group: " + e.getKey().substring(1) : e.getKey().replace("minecraft:", ""), left + 20, y + 5,
+                        group ? 0xFF8FD0FF : 0xFFFFFFFF);
                 button(c, left + 190, y, 16, 16, "-", mx, my);
                 entry.draw(c, e.getKey(), String.format("%.2f", e.getValue()), left + 209, y + 1, 38);
                 button(c, left + 250, y, 16, 16, "+", mx, my);
@@ -64,6 +68,10 @@ public final class ItemSizeView extends UiView {
             Game.Stack held = game.mainHand();
             if (!held.empty()) sizes.putIfAbsent(held.id(), 1f);
             query = "";
+            return true;
+        }
+        if (inside(mx, my, left + 155, 44, 145, 14)) {
+            game.open(new GroupsView(game, name -> sizes.putIfAbsent(ItemGroups.KEY + name, 1f)));
             return true;
         }
         float y = 62;

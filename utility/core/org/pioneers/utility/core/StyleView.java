@@ -61,6 +61,10 @@ public final class StyleView extends UiView {
             String id = rule.match.indexOf(':') < 0 ? "minecraft:" + rule.match : rule.match;
             return sample(id, id, 0xFF55FF);
         }
+        if (rule != null && rule.by == Config.MatchBy.GROUP && !ItemStyles.matches(rule, held)) {
+            Game.Stack first = ItemGroups.icon(game, ItemGroups.find(rule.match));
+            if (!first.empty()) return first;
+        }
         Game.Stack s = held.empty() ? sample("minecraft:diamond_sword", "Diamond Sword", 0x55FFFF) : held;
         if (rule == null || ItemStyles.matches(rule, s)) return s;
         if (rule.by == Config.MatchBy.NAME) {

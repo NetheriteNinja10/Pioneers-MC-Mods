@@ -119,6 +119,25 @@ public final class SodiumConfig implements ConfigEntryPoint {
                         OptionImpact.LOW, () -> d.grain, v -> d.grain = v))
                 .addOption(percent("grain_strength", "Grain strength", "How visible the noise is.", OptionImpact.LOW, 100, () -> d.grainStrength, v -> d.grainStrength = v)));
         mod.addPage(effects);
+
+        OptionPageBuilder scaling = config.createOptionPage().setName(Component.literal("Upscaling"));
+        scaling.addOptionGroup(group()
+                .addOption(bool("upscaling", "Upscaling", "Draws the world smaller and scales it up to the window; the interface stays sharp. Not used with Fabulous graphics.",
+                        OptionImpact.LOW, () -> d.upscaling, v -> d.upscaling = v))
+                .addOption(integer("render_scale", "Render scale", "The world's size as a share of the window's. 67 is FSR's Quality mode, 50 its Performance mode.",
+                        OptionImpact.HIGH, 35, 100, 1, n -> Component.literal(n + "%"),
+                        () -> Math.round(d.renderScale * 100f), v -> d.renderScale = v / 100f))
+                .addOption(bool("fsr", "FSR 1.0", "AMD's edge adaptive upscaler and sharpener. Off is a plain bilinear stretch.",
+                        OptionImpact.LOW, () -> d.fsr, v -> d.fsr = v))
+                .addOption(percent("sharpness", "Sharpening", "FSR's contrast adaptive sharpening after the scale up.",
+                        OptionImpact.LOW, 100, () -> d.sharpness, v -> d.sharpness = v)));
+        scaling.addOptionGroup(group()
+                .addOption(bool("reprojection", "Frame reprojection", "Between real frames, shows the last one turned to your view instead of drawing the world. Turning feels smoother and the world costs less; things that move, and the hand, update only on real frames.",
+                        OptionImpact.LOW, () -> d.reprojection, v -> d.reprojection = v))
+                .addOption(integer("generated_frames", "Generated frames", "How many frames in a row are made that way between two real ones.",
+                        OptionImpact.LOW, 1, 3, 1, n -> Component.literal(String.valueOf(n)),
+                        () -> d.generatedFrames, v -> d.generatedFrames = v)));
+        mod.addPage(scaling);
     }
 
     private OptionGroupBuilder group() {

@@ -1,0 +1,50 @@
+# FSR upscaling: native against bilinear and FSR at several scales (fine detail shows the difference)
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/time set 6000
+/tp @s 0 -60 0 0 8
+/fill -8 -60 8 8 -52 8 minecraft:stone_bricks
+/fill -8 -60 6 8 -60 6 minecraft:iron_bars
+/fill -8 -59 6 8 -59 6 minecraft:oak_fence
+/fill -8 -58 6 8 -58 6 minecraft:glass_pane
+/fill -8 -57 6 8 -57 6 minecraft:chain
+/fill -7 -56 7 7 -56 7 minecraft:ladder
+/fill -8 -60 4 8 -60 4 minecraft:white_carpet
+/setblock 0 -60 3 minecraft:oak_sign
+/setblock 3 -60 3 minecraft:red_banner
+/setblock -3 -60 3 minecraft:lantern
+wait 100
+log hide gui
+wait 10
+shot fsr_native
+set upscaling true
+set renderScale 0.5
+set fsr false
+set sharpness 0
+/tp @s 0 -60 0 0 8
+wait 20
+shot fsr_bilinear50
+set fsr true
+/tp @s 0 -60 0 0 8
+wait 20
+shot fsr_easu50
+set sharpness 0.8
+/tp @s 0 -60 0 0 8
+wait 20
+shot fsr_easu50_rcas
+set renderScale 0.67
+/tp @s 0 -60 0 0 8
+wait 20
+shot fsr_easu67_rcas
+set renderScale 1.0
+/tp @s 0 -60 0 0 8
+wait 20
+shot fsr_sharpen_only
+set renderScale 0.5
+wait 10
+screen settings scale
+/tp @s 0 -60 0 0 8
+wait 20
+shot fsr_settings
+quit

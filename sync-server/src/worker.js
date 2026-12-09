@@ -115,15 +115,36 @@ async function publish(request, env, ask) {
     return text('not JSON', 400);
   }
   const { name, serverId, profile } = body || {};
+  // the account's own id, when the mod sends it: only used to look its current name up, never believed by itself
+  const claimed = typeof body?.id === 'string' ? body.id.replaceAll('-', '').toLowerCase() : '';
   if (typeof name !== 'string' || !/^[A-Za-z0-9_]{1,16}$/.test(name) || typeof serverId !== 'string'
-      || !/^[0-9a-f]{40}$/.test(serverId) || !profile || typeof profile !== 'object') {
+      || !/^[0-9a-f]{40}$/.test(serverId) || !profile || typeof profile !== 'object'
+      || (claimed && !/^[0-9a-f]{32}$/.test(claimed))) {
     return text('bad request', 400);
   }
-  const answer = await ask('https://sessionserver.mojang.com/session/minecraft/hasJoined?username='
-    + encodeURIComponent(name) + '&serverId=' + serverId);
-  if (answer.status !== 200) return text('Mojang did not confirm the account', 401);
+  const hasJoined = (who) => ask('https://sessionserver.mojang.com/session/minecraft/hasJoined?username='
+    + encodeURIComponent(who) + '&serverId=' + serverId);
+  let answer = await hasJoined(name);
+  if (answer.status !== 200 && claimed) {
+    // a launcher or account switcher can hand the game a name that is out of date or spelt differently
+    // from the account's: ask Mojang what the account is called now and check again
+    try {
+      const known = await ask('https://sessionserver.mojang.com/session/minecraft/profile/' + claimed);
+      const current = known.status === 200 ? (await known.json()).name : null;
+      if (typeof current === 'string' && /^[A-Za-z0-9_]{1,16}$/.test(current) && current !== name) {
+        answer = await hasJoined(current);
+      }
+    } catch {
+      // the first answer stands
+    }
+  }
+  if (answer.status !== 200) {
+    return text('Mojang did not confirm the account (it answered ' + answer.status + ' for ' + name
+      + '; the game must have told Mojang it is joining first)', 401);
+  }
   const uuid = String((await answer.json()).id || '').toLowerCase();
   if (!/^[0-9a-f]{32}$/.test(uuid)) return text('Mojang did not confirm the account', 401);
+  if (claimed && claimed !== uuid) return text('Mojang confirmed a different account than the one claimed', 401);
   const banned = String(env.BANNED || '').toLowerCase().replaceAll('-', '').split(',').map(s => s.trim());
   if (banned.includes(uuid)) return text('this account may not publish', 403);
   if (await env.PROFILES.get('r:' + uuid)) return text('wait a minute before publishing again', 429);

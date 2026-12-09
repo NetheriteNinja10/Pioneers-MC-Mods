@@ -1,0 +1,21 @@
+# frame reprojection while turning: real and generated frames should alternate
+/gamemode creative
+/gamerule doDaylightCycle false
+/time set 6000
+/tp @s 0 -60 0 0 8
+/fill -12 -60 8 12 -52 8 minecraft:stone_bricks
+/fill -12 -60 6 12 -60 6 minecraft:iron_bars
+wait 100
+fps
+tfr stats
+set reprojection true
+set generatedFrames 1
+wait 100
+tfr stats
+set generatedFrames 2
+wait 100
+tfr stats
+set reprojection false
+wait 100
+tfr stats
+quit

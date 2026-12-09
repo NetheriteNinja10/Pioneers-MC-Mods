@@ -44,6 +44,7 @@ public final class TooltipArt {
         if (st.effect == Config.TooltipEffect.SPARKLES) sparkles(c, box, first, t, st.amount);
         if (st.effect == Config.TooltipEffect.EMBERS) embers(c, box, t, st.amount);
         if (st.effect == Config.TooltipEffect.END_MOTES) motes(c, box, first, t, st.amount);
+        if (st.effect != null) extra(c, st.effect, box, first, second, t, st.amount);
         icon(c, st, stack, box, first, second, t);
     }
 
@@ -61,6 +62,22 @@ public final class TooltipArt {
     }
 
     private static void gradient(Canvas c, float x0, float y0, float x1, float y1, int top, int bottom) {
+        gradient(c, x0, y0, x1, y1, top, bottom, 0);
+    }
+
+    /** cut: how many pixels the corners are notched by */
+    private static void gradient(Canvas c, float x0, float y0, float x1, float y1, int top, int bottom, int cut) {
+        float all = y1 - y0;
+        if (cut > 0 && all > cut * 2 + 2) {
+            for (int i = 0; i < cut; i++) {
+                float inset = cut - i;
+                c.fill(x0 + inset, y0 + i, x1 - inset, y0 + i + 1, ItemStyles.mix(top, bottom, (i + 0.5f) / all));
+                c.fill(x0 + inset, y1 - i - 1, x1 - inset, y1 - i, ItemStyles.mix(top, bottom, 1 - (i + 0.5f) / all));
+            }
+            gradient(c, x0, y0 + cut, x1, y1 - cut, ItemStyles.mix(top, bottom, cut / all),
+                    ItemStyles.mix(top, bottom, 1 - cut / all), 0);
+            return;
+        }
         int bands = Math.max(1, Math.min(48, (int) ((y1 - y0) / 2)));
         float step = (y1 - y0) / bands;
         for (int i = 0; i < bands; i++) {
@@ -71,8 +88,22 @@ public final class TooltipArt {
 
     private static void background(Canvas c, Config.TooltipStyle st, Box box, int first, int second, double t) {
         if (st.background == Config.TooltipBackground.PICTURE && picture(c, st, box)) return;
-        gradient(c, box.x0, box.y0, box.x1, box.y1, st.top, st.bottom);
-        if (st.background != Config.TooltipBackground.VOID) return;
+        Config.TooltipBackground kind = st.background == null ? Config.TooltipBackground.PANEL : st.background;
+        int cut = st.frame == Config.TooltipFrame.ROUNDED ? 2 : 0;
+        if (kind == Config.TooltipBackground.GLASS) {
+            gradient(c, box.x0, box.y0, box.x1, box.y1, ItemStyles.alpha(st.top, 0.5f), ItemStyles.alpha(st.bottom, 0.5f), cut);
+            gradient(c, box.x0 + cut, box.y0, box.x1 - cut, box.y0 + box.h() * 0.4f, 0x24FFFFFF, 0x00FFFFFF);
+            return;
+        }
+        if (kind == Config.TooltipBackground.SOLID) {
+            gradient(c, box.x0, box.y0, box.x1, box.y1, st.top, st.top, cut);
+            return;
+        }
+        gradient(c, box.x0, box.y0, box.x1, box.y1, st.top, st.bottom, cut);
+        if (kind != Config.TooltipBackground.VOID) {
+            pattern(c, kind, box, first, second, t);
+            return;
+        }
         // slow clouds of the border's two colours, and stars adrift in front of them
         float reach = Math.max(box.h() * 0.75f, 30);
         for (int i = 0; i < 4; i++) {
@@ -120,6 +151,11 @@ public final class TooltipArt {
 
     /** a soft round light, cut off at the edges of the box when one is given */
     private static void glow(Canvas c, Box clip, float cx, float cy, float radius, int argb) {
+        blob(c, clip, cx, cy, radius, radius, argb);
+    }
+
+    /** a soft oval light with the given half sizes */
+    private static void blob(Canvas c, Box clip, float cx, float cy, float rx, float ry, int argb) {
         if (soft == null) {
             int side = 64;
             int[] pixels = new int[side * side];
@@ -132,7 +168,7 @@ public final class TooltipArt {
             }
             soft = game.texture("tooltip/glow", side, side, pixels);
         }
-        float x0 = cx - radius, y0 = cy - radius, x1 = cx + radius, y1 = cy + radius;
+        float x0 = cx - rx, y0 = cy - ry, x1 = cx + rx, y1 = cy + ry;
         float left = x0, top = y0, right = x1, bottom = y1;
         if (clip != null) {
             left = Math.max(x0, clip.x0);
@@ -141,9 +177,9 @@ public final class TooltipArt {
             bottom = Math.min(y1, clip.y1);
         }
         if (right <= left || bottom <= top) return;
-        float size = radius * 2;
-        c.image(soft, left, top, right - left, bottom - top, (left - x0) / size, (top - y0) / size,
-                (right - x0) / size, (bottom - y0) / size, argb);
+        float width = rx * 2, depth = ry * 2;
+        c.image(soft, left, top, right - left, bottom - top, (left - x0) / width, (top - y0) / depth,
+                (right - x0) / width, (bottom - y0) / depth, argb);
     }
 
     private static void outline(Canvas c, float x0, float y0, float x1, float y1, float width, int top, int bottom) {
@@ -160,6 +196,34 @@ public final class TooltipArt {
 
     private static void frame(Canvas c, Config.TooltipFrame kind, Box b, int first, int second, double t) {
         if (kind == null || kind == Config.TooltipFrame.NONE) return;
+        switch (kind) {
+            case ROUNDED -> {
+                rounded(c, b, first, second);
+                return;
+            }
+            case BEVEL -> {
+                bevel(c, b, first, second);
+                return;
+            }
+            case DASHED -> {
+                dashed(c, b, first, second, t);
+                return;
+            }
+            case NEON -> {
+                neon(c, b, first, second, t);
+                return;
+            }
+            case BRACKETS -> {
+                brackets(c, b, first, second);
+                return;
+            }
+            case STITCH -> {
+                stitch(c, b, first, second);
+                return;
+            }
+            default -> {
+            }
+        }
         outline(c, b.x0 - 1, b.y0 - 1, b.x1 + 1, b.y1 + 1, 1, first, second);
         if (kind == Config.TooltipFrame.GLOW) {
             float pulse = (float) (0.75 + 0.25 * Math.sin(t * 2));
@@ -304,6 +368,269 @@ public final class TooltipArt {
             }
             float[] at = edge(b, head);
             glow(c, null, at[0], at[1], 7, ItemStyles.alpha(colour, 0.7f));
+        }
+    }
+
+    /** texture and movement laid over the two shades of the background */
+    private static void pattern(Canvas c, Config.TooltipBackground kind, Box b, int first, int second, double t) {
+        int light = ItemStyles.alpha(0xFFFFFFFF, 0.1f), dark = ItemStyles.alpha(0xFF000000, 0.24f);
+        switch (kind) {
+            case STRIPES -> {
+                for (float y = b.y0; y < b.y1; y += 2) {
+                    float h = Math.min(2, b.y1 - y);
+                    for (float x = b.x0 - 12 + (y - b.y0) % 12; x < b.x1; x += 12) {
+                        if (x + 6 > b.x0) c.fill(Math.max(x, b.x0), y, Math.min(x + 6, b.x1), y + h, light);
+                    }
+                }
+            }
+            case GRID -> {
+                for (float x = b.x0 + 8; x < b.x1; x += 8) c.fill(x, b.y0, x + 0.5f, b.y1, light);
+                for (float y = b.y0 + 8; y < b.y1; y += 8) c.fill(b.x0, y, b.x1, y + 0.5f, light);
+                float at = b.y0 + (float) (t * 0.3 % 1.0) * b.h();
+                c.fill(b.x0, at, b.x1, at + 1, ItemStyles.alpha(first, 0.16f));
+            }
+            case CHECKER -> {
+                int j = 0;
+                for (float y = b.y0; y < b.y1; y += 5, j++) {
+                    int i = 0;
+                    for (float x = b.x0; x < b.x1; x += 5, i++) {
+                        if ((i + j) % 2 == 0) c.fill(x, y, Math.min(x + 5, b.x1), Math.min(y + 5, b.y1), light);
+                    }
+                }
+            }
+            case BRICKS -> {
+                int j = 0;
+                for (float y = b.y0; y < b.y1; y += 7, j++) {
+                    float bottom = Math.min(y + 7, b.y1);
+                    for (float x = b.x0 - (j % 2) * 8; x < b.x1; x += 16) {
+                        float x0 = Math.max(x, b.x0), x1 = Math.min(x + 16, b.x1);
+                        if (x1 <= x0) continue;
+                        float tone = random(j, (int) ((x - b.x0) / 16) + 40);
+                        c.fill(x0, y, x1, bottom, ItemStyles.alpha(tone > 0.5f ? 0xFFFFFFFF : 0xFF000000, 0.02f + 0.05f * tone));
+                        if (x > b.x0) c.fill(x, y, x + 0.5f, bottom, dark);
+                    }
+                    if (y > b.y0) c.fill(b.x0, y, b.x1, y + 0.5f, dark);
+                }
+            }
+            case WAVES -> {
+                for (int k = 0; k < 4; k++) {
+                    float base = b.y0 + b.h() * (k + 0.8f) / 4.6f;
+                    for (float x = b.x0; x < b.x1; x += 2) {
+                        float y = base + (float) Math.sin(x * 0.15 + t * (0.8 + 0.2 * k) + k) * 2.5f;
+                        if (y > b.y0 && y + 0.6f < b.y1) c.fill(x, y, Math.min(x + 2, b.x1), y + 0.6f, ItemStyles.alpha(k % 2 == 0 ? first : second, 0.34f));
+                    }
+                }
+            }
+            case LAVA -> {
+                for (int k = 0; k < 3; k++) {
+                    float cx = b.x0 + b.w() * (float) (0.2 + 0.3 * k + 0.08 * Math.sin(t * (0.7 + 0.3 * k) + k));
+                    float reach = b.h() * (float) (0.9 * (0.85 + 0.15 * Math.sin(t * 1.3 + k * 2)));
+                    glow(c, b, cx, b.y1, Math.max(12, reach), ItemStyles.alpha(k == 1 ? second : first, 0.6f));
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void rounded(Canvas c, Box b, int first, int second) {
+        float x0 = b.x0 - 1, y0 = b.y0 - 1, x1 = b.x1 + 1, y1 = b.y1 + 1;
+        c.fill(x0 + 3, y0, x1 - 3, y0 + 1, first);
+        c.fill(x0 + 3, y1 - 1, x1 - 3, y1, second);
+        gradient(c, x0, y0 + 3, x0 + 1, y1 - 3, first, second);
+        gradient(c, x1 - 1, y0 + 3, x1, y1 - 3, first, second);
+        c.fill(x0 + 2, y0 + 1, x0 + 3, y0 + 2, first);
+        c.fill(x0 + 1, y0 + 2, x0 + 2, y0 + 3, first);
+        c.fill(x1 - 3, y0 + 1, x1 - 2, y0 + 2, first);
+        c.fill(x1 - 2, y0 + 2, x1 - 1, y0 + 3, first);
+        c.fill(x0 + 2, y1 - 2, x0 + 3, y1 - 1, second);
+        c.fill(x0 + 1, y1 - 3, x0 + 2, y1 - 2, second);
+        c.fill(x1 - 3, y1 - 2, x1 - 2, y1 - 1, second);
+        c.fill(x1 - 2, y1 - 3, x1 - 1, y1 - 2, second);
+    }
+
+    /** a raised edge: light on the top left, shade on the bottom right, the colour between */
+    private static void bevel(Canvas c, Box b, int first, int second) {
+        int light = ItemStyles.mix(first, 0xFFFFFFFF, 0.55f), dark = ItemStyles.mix(second, 0xFF000000, 0.5f);
+        float x0 = b.x0 - 2, y0 = b.y0 - 2, x1 = b.x1 + 2, y1 = b.y1 + 2;
+        c.fill(x0, y0, x1, y0 + 1, light);
+        c.fill(x0, y0 + 1, x0 + 1, y1, light);
+        c.fill(x0 + 1, y1 - 1, x1, y1, dark);
+        c.fill(x1 - 1, y0 + 1, x1, y1 - 1, dark);
+        outline(c, b.x0 - 1, b.y0 - 1, b.x1 + 1, b.y1 + 1, 1, first, second);
+        outline(c, b.x0, b.y0, b.x1, b.y1, 0.5f, ItemStyles.alpha(dark, 0.5f), ItemStyles.alpha(light, 0.4f));
+    }
+
+    /** dashes marching round the edge */
+    private static void dashed(Canvas c, Box b, int first, int second, double t) {
+        float x0 = b.x0 - 1, y0 = b.y0 - 1, x1 = b.x1 + 1, y1 = b.y1 + 1, w = x1 - x0, h = y1 - y0;
+        float dash = 6, period = 10, shift = (float) (t * 10 % period);
+        outline(c, x0, y0, x1, y1, 1, ItemStyles.alpha(first, 0.2f), ItemStyles.alpha(second, 0.2f));
+        for (float p = shift - period; p < Math.max(w, h); p += period) {
+            float a = Math.max(0, p), e = Math.min(w, p + dash);
+            if (e > a) {
+                c.fill(x0 + a, y0, x0 + e, y0 + 1, first);
+                c.fill(x1 - e, y1 - 1, x1 - a, y1, second);
+            }
+            e = Math.min(h, p + dash);
+            if (e > a) {
+                c.fill(x0, y1 - e, x0 + 1, y1 - a, first);
+                c.fill(x1 - 1, y0 + a, x1, y0 + e, second);
+            }
+        }
+    }
+
+    /** a bright core with a flickering light spilling both ways */
+    private static void neon(Canvas c, Box b, int first, int second, double t) {
+        float flick = (float) (0.88 + 0.12 * Math.sin(t * 9) * Math.sin(t * 2.3));
+        if (random((int) (t * 3), 7) > 0.93f) flick *= 0.55f;
+        outline(c, b.x0 - 1, b.y0 - 1, b.x1 + 1, b.y1 + 1, 1, ItemStyles.mix(first, 0xFFFFFFFF, 0.7f), ItemStyles.mix(second, 0xFFFFFFFF, 0.6f));
+        for (int i = 1; i <= 6; i++) {
+            float a = flick * 0.3f * (1 - i / 7f);
+            outline(c, b.x0 - 1 - i, b.y0 - 1 - i, b.x1 + 1 + i, b.y1 + 1 + i, 1, ItemStyles.alpha(first, a), ItemStyles.alpha(second, a));
+        }
+        for (int i = 0; i < 3; i++) {
+            float a = flick * 0.22f * (1 - i / 3f);
+            outline(c, b.x0 + i, b.y0 + i, b.x1 - i, b.y1 - i, 1, ItemStyles.alpha(first, a), ItemStyles.alpha(second, a));
+        }
+    }
+
+    private static void brackets(Canvas c, Box b, int first, int second) {
+        float x0 = b.x0 - 1, y0 = b.y0 - 1, x1 = b.x1 + 1, y1 = b.y1 + 1, arm = 8;
+        outline(c, x0, y0, x1, y1, 1, ItemStyles.alpha(first, 0.25f), ItemStyles.alpha(second, 0.25f));
+        span(c, x0 - 1, y0 - 1, x0 + arm, y0 + 1, first);
+        span(c, x0 - 1, y0 - 1, x0 + 1, y0 + arm, first);
+        span(c, x1 - arm, y0 - 1, x1 + 1, y0 + 1, first);
+        span(c, x1 - 1, y0 - 1, x1 + 1, y0 + arm, first);
+        span(c, x0 - 1, y1 - 1, x0 + arm, y1 + 1, second);
+        span(c, x0 - 1, y1 - arm, x0 + 1, y1 + 1, second);
+        span(c, x1 - arm, y1 - 1, x1 + 1, y1 + 1, second);
+        span(c, x1 - 1, y1 - arm, x1 + 1, y1 + 1, second);
+    }
+
+    /** a line, and a row of stitches inside it */
+    private static void stitch(Canvas c, Box b, int first, int second) {
+        outline(c, b.x0 - 1, b.y0 - 1, b.x1 + 1, b.y1 + 1, 1, first, second);
+        float in = 2.5f;
+        for (float x = b.x0 + in; x < b.x1 - in; x += 4) {
+            float e = Math.min(x + 2, b.x1 - in);
+            c.fill(x, b.y0 + in, e, b.y0 + in + 0.5f, ItemStyles.alpha(first, 0.75f));
+            c.fill(x, b.y1 - in - 0.5f, e, b.y1 - in, ItemStyles.alpha(second, 0.75f));
+        }
+        for (float y = b.y0 + in; y < b.y1 - in; y += 4) {
+            float e = Math.min(y + 2, b.y1 - in);
+            c.fill(b.x0 + in, y, b.x0 + in + 0.5f, e, ItemStyles.alpha(first, 0.75f));
+            c.fill(b.x1 - in - 0.5f, y, b.x1 - in, e, ItemStyles.alpha(second, 0.75f));
+        }
+    }
+
+    private static void line(Canvas c, float ax, float ay, float bx, float by, float width, int argb) {
+        int steps = Math.max(1, (int) Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
+        for (int i = 0; i <= steps; i++) {
+            float px = ax + (bx - ax) * i / steps, py = ay + (by - ay) * i / steps;
+            c.fill(px - width / 2, py - width / 2, px + width / 2, py + width / 2, argb);
+        }
+    }
+
+    /** the effects added after the first few */
+    private static void extra(Canvas c, Config.TooltipEffect kind, Box b, int first, int second, double t, float amount) {
+        switch (kind) {
+            case SNOW -> {
+                int count = Math.round(28 * amount);
+                for (int i = 0; i < count; i++) {
+                    double life = t * (0.16 + 0.2 * random(i, 1)) + random(i, 2);
+                    int round = (int) Math.floor(life);
+                    float age = (float) (life - round);
+                    float px = b.x0 + random(i, round * 3 + 3) * b.w() + (float) Math.sin(age * 6 + i) * 2;
+                    float py = b.y0 - 1 + age * (b.h() + 2);
+                    float size = 0.6f + 0.9f * random(i, 4);
+                    c.fill(px, py, px + size, py + size, ItemStyles.alpha(0xFFFFFFFF, 0.5f + 0.4f * random(i, 5)));
+                }
+            }
+            case RAIN -> {
+                int count = Math.round(26 * amount);
+                for (int i = 0; i < count; i++) {
+                    double life = t * (0.9 + 0.5 * random(i, 1)) + random(i, 2);
+                    int round = (int) Math.floor(life);
+                    float age = (float) (life - round);
+                    float px = b.x0 + random(i, round * 3 + 3) * b.w() + age * 4;
+                    float py = b.y0 + age * (b.h() + 6) - 3;
+                    if (px < b.x1 && py >= b.y0 && py + 3 <= b.y1) {
+                        c.fill(px, py, px + 0.5f, py + 3, ItemStyles.alpha(ItemStyles.mix(first, 0xFFA0C8FF, 0.6f), 0.6f * (1 - age * 0.5f)));
+                    }
+                }
+            }
+            case FIREFLIES -> {
+                int count = Math.round(9 * amount);
+                for (int i = 0; i < count; i++) {
+                    float cx = b.x0 + b.w() * (float) (0.5 + 0.45 * Math.sin(t * (0.2 + 0.1 * random(i, 1)) + i * 2.1));
+                    float cy = b.y0 + b.h() * (float) (0.5 + 0.42 * Math.cos(t * (0.17 + 0.1 * random(i, 2)) + i * 1.3));
+                    float pulse = (float) (0.5 + 0.5 * Math.sin(t * (1.2 + random(i, 3)) + i));
+                    int tone = ItemStyles.mix(first, 0xFFFFF080, 0.55f);
+                    glow(c, b, cx, cy, 4 + 2 * pulse, ItemStyles.alpha(tone, 0.45f + 0.4f * pulse));
+                    c.fill(cx - 0.5f, cy - 0.5f, cx + 0.5f, cy + 0.5f, ItemStyles.alpha(0xFFFFFFFF, 0.6f + 0.4f * pulse));
+                }
+            }
+            case LIGHTNING -> {
+                double cycle = t * 0.45;
+                int round = (int) Math.floor(cycle);
+                float phase = (float) (cycle - round);
+                if (phase > 0.22f) return;
+                float fade = 1 - phase / 0.22f;
+                c.fill(b.x0, b.y0, b.x1, b.y1, ItemStyles.alpha(0xFFFFFFFF, 0.1f * fade * Math.min(2, amount)));
+                float x = b.x0 + b.w() * (0.15f + 0.7f * random(round, 1)), y = b.y0;
+                int parts = 7;
+                for (int k = 0; k < parts; k++) {
+                    float nx = Math.max(b.x0 + 2, Math.min(b.x1 - 2, x + (random(round, k + 10) - 0.5f) * b.w() * 0.28f));
+                    float ny = b.y0 + b.h() * (k + 1) / parts;
+                    line(c, x, y, nx, ny, 2.5f, ItemStyles.alpha(first, 0.3f * fade));
+                    line(c, x, y, nx, ny, 1f, ItemStyles.alpha(ItemStyles.mix(first, 0xFFFFFFFF, 0.8f), fade));
+                    x = nx;
+                    y = ny;
+                }
+            }
+            case AURORA -> {
+                for (int k = 0; k < 4; k++) {
+                    float cx = b.x0 + b.w() * (float) (0.5 + 0.45 * Math.sin(t * (0.21 + 0.07 * k) + k * 2.0));
+                    float cy = b.y0 + b.h() * (float) (0.2 + 0.6 * (k + 0.5) / 4 + 0.12 * Math.sin(t * 0.4 + k));
+                    int tone = k % 3 == 0 ? ItemStyles.mix(first, 0xFF40FFB0, 0.5f) : k % 3 == 1 ? first : second;
+                    blob(c, b, cx, cy, b.w() * 0.55f, Math.max(8, b.h() * 0.28f), ItemStyles.alpha(tone, Math.min(1, 0.34f * amount)));
+                }
+            }
+            case SCANLINES -> {
+                int line = Math.min(255, Math.round(44 * amount)) << 24;
+                for (float y = b.y0; y < b.y1; y += 2) c.fill(b.x0, y, b.x1, y + 0.5f, line);
+                float at = b.y0 + (float) (t * 0.4 % 1.0) * (b.h() + 8) - 4;
+                for (int i = -3; i <= 3; i++) {
+                    float y = at + i;
+                    if (y >= b.y0 && y + 1 <= b.y1) c.fill(b.x0, y, b.x1, y + 1, ItemStyles.alpha(0xFFFFFFFF, 0.16f * (1 - Math.abs(i) / 4f)));
+                }
+            }
+            case PULSE -> {
+                float pulse = (float) (0.5 + 0.5 * Math.sin(t * 2.2));
+                c.fill(b.x0, b.y0, b.x1, b.y1, ItemStyles.alpha(first, 0.05f * pulse * amount));
+                for (int i = 0; i < 4; i++) {
+                    float a = Math.min(1, amount) * 0.24f * pulse * (1 - i / 4f);
+                    outline(c, b.x0 + i, b.y0 + i, b.x1 - i, b.y1 - i, 1, ItemStyles.alpha(first, a), ItemStyles.alpha(second, a));
+                }
+            }
+            case BUBBLES -> {
+                int count = Math.round(14 * amount);
+                for (int i = 0; i < count; i++) {
+                    double life = t * (0.2 + 0.25 * random(i, 1)) + random(i, 2);
+                    int round = (int) Math.floor(life);
+                    float age = (float) (life - round);
+                    float size = 1.5f + 2.5f * random(i, 4);
+                    float px = b.x0 + random(i, round * 3 + 3) * b.w() + (float) Math.sin(age * 8 + i) * 1.5f;
+                    float py = b.y1 - age * (b.h() + 6) + 3;
+                    float a = (float) Math.sin(Math.PI * age) * 0.8f;
+                    if (py >= b.y0 && py + size <= b.y1) {
+                        outline(c, px, py, px + size, py + size, 0.5f, ItemStyles.alpha(0xFFFFFFFF, a), ItemStyles.alpha(first, a));
+                    }
+                }
+            }
+            default -> {
+            }
         }
     }
 

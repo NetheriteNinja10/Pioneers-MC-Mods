@@ -92,6 +92,9 @@ public interface Game {
     /** the account's player name */
     String playerName();
 
+    /** the signed-in account's id, 32 hex digits without dashes (read fresh: an account switcher can change it) */
+    String playerId();
+
     /**
      * Tells Mojang that this account is joining a server of the given id, which that server can then check. Blocks.
      * Returns null on success, otherwise why it failed (an offline account always fails).

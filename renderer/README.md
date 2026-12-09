@@ -9,7 +9,7 @@ no code, shaders or algorithms are taken from Luxium or any other shader mod.
 | Fabric 1.21.1 (+ Sodium 0.8.13 or vanilla) | `renderer/` | all features, verified by screenshot |
 | NeoForge 1.21.1 (+ Sodium 0.8.13 or vanilla) | `../renderer-neoforge/` | verified in the NeoForge dev client, both ways |
 | Forge 1.20.1 (vanilla renderer only) | `../renderer-forge1201/` | verified in the Forge dev client (master switch, AO, aberration, grain, per-vertex shadows); production jar not run yet. No Sodium: per-pixel shadows, soft borders, shadow rays above 1, entity model shadows on terrain pixels, water effects and de-tiling do not exist there (per-vertex shadows only). 0.4 adds the missing `pack.mcmeta`, without which Forge opened on a loading-warning screen |
-| Fabric 1.21.11 (+ Sodium 0.8.14 or vanilla) | `../renderer-1.21.11/` (a copy, not shared sources) | 0.7: test scripts run and screenshots checked, built jar run outside the dev setup, entity model shadows included |
+| Fabric 1.21.11 (+ Sodium 0.8.12 or vanilla) | `../renderer-1.21.11/` (a copy, not shared sources) | 0.7: test scripts run and screenshots checked, built jar run outside the dev setup, entity model shadows included |
 | Fabric 26.3, 26.4 | not ported | see "Not done" below |
 
 Settings: `,` opens the renderer settings, `.` opens the light colour editor. With Sodium the settings are also tabs in
@@ -50,6 +50,8 @@ the other files for light colours).
 | Nether portals (0.7) | Moving, layered energy drawn in the terrain shader, with extra sparks (`netherPortalEffect`, on). The shader part needs Sodium, so Forge 1.20.1 does not have it | verified by screenshot on Fabric 1.21.1 and 1.21.11 |
 | End portal particles (0.7) | `endPortalParticles`: share of the smoke an end portal gives off, 0 to 1 (default 1, vanilla) | checked on Fabric 1.21.1 |
 | Ringed planet (0.7) | The large planet in the End and night sky is drawn as Saturn: banded globe, gapped rings, their shadows | verified by screenshot on Fabric 1.21.1 and 1.21.11 |
+| Render scale and FSR 1.0 (0.8) | With `upscaling` on, the 3D world is drawn at `renderScale` (33 to 100 %) of the window and scaled up by AMD FidelityFX Super Resolution 1.0 (edge-adaptive upscale, then contrast-adaptive sharpening, `fsr`, `sharpness`), or bilinearly with `fsr` off. The interface stays at full resolution. Modes from Ultra Quality (77 %) to Ultra Performance (33 %) in the "Upscaling and frames" page; sharpening alone works at 100 %. Not used under Fabulous graphics on 1.21.1 (its transparency chain holds the real framebuffer) or on the title panorama. FSR 1.0 is MIT licensed, see `NOTICE-FSR.txt`. The shaders are rewrites of the published algorithm in GLSL 330 | verified by screenshot (native against bilinear, EASU, EASU+RCAS, sharpen only, glow outlines and water with scaling) on Fabric 1.21.1 and 1.21.11 in the dev client and as built jars, and on NeoForge and Forge 1.20.1 in the dev client. No FPS gain measured: the test machine is limited by the CPU at the frame rates the tests ran at |
+| Frame reprojection (0.8) | `reprojection`, `generatedFrames` 1 to 3: after a real frame, the next one to three frames are not rendered but the last real frame turned to the new view direction (Catmull-Rom sampled), so the picture follows the mouse while the next real frame is still due. Rotation only: no camera movement, no depth, nothing that moves by itself, so it is for turning the view, not for walking. It steps aside in third person, in panoramas, after a size change, when the last real frame is older than 120 ms or when the view turned more than 35 degrees or moved more than 2.5 blocks since it. Edges where the turn exposes unseen picture are stretched. Off by default. Written from scratch, similar in purpose to the temporal frame feature of Luxium | verified: a frozen reprojection against a real frame at the same view (match except at the stretched edge) and counters (1 generated frame per real frame, 2 for 2) on Fabric 1.21.1 and 1.21.11 in the dev client and as built jars, and on NeoForge and Forge 1.20.1 in the dev client. No FPS gain measured |
 
 ### Differences from what was asked
 
@@ -107,6 +109,10 @@ mid-frame inside Sodium), rain wetness, stars and aurora (sky is vanilla-drawn b
 
 * **Sodium 0.8.13**: terrain shaders are swapped through `ShaderLoader.getShaderSource`; uniforms are set after
   `ShaderChunkRenderer.begin`. Only those two Sodium classes (and `GlProgram.delete`) are touched.
+* **Voxy 0.2.16-beta** (1.21.11, level of detail terrain): run together with the renderer on Sodium 0.8.12, the Sodium
+  version Voxy accepts; a tower 160 blocks away at render distance 4 is drawn by Voxy beside the renderer's own
+  effects. Voxy draws its distant terrain itself, so the coloured light, shadows and water effects reach only what Sodium
+  draws. The same goes for Roxy, which runs the same Voxy jar on NeoForge 1.21.1: not run here yet.
 * **Figura**: the renderer never draws entities a second time (no shadow-map or reflection pass), so avatar scripts are
   not re-run. The earlier NeoForge mod needed Figura mixins only because Luxium did extra entity passes.
 * **Entity Culling**: shadow casters come from `ClientLevel.entitiesForRendering()`, so culled entities are simply not
@@ -118,12 +124,12 @@ mid-frame inside Sodium), rain wetness, stars and aurora (sky is vanilla-drawn b
 ```
 cd renderer
 unset JAVA_HOME        # Loom 1.19 needs Gradle 9.8 and a Java 25 JVM to run; the mod compiles for Java 21
-./gradlew build        # build/libs/pioneers-renderer-0.7.0+mc1.21.1.jar   (Fabric)
+./gradlew build        # build/libs/pioneers-renderer-0.8.0+mc1.21.1.jar   (Fabric)
 ./gradlew runClient -Pautotest=autotest/colour.txt   # scripted session with screenshots in run/screenshots
 ./gradlew runClient -Pnosodium -Pautotest=autotest/vanilla.txt   # without Sodium
 
-cd ../renderer-neoforge && ./gradlew build   # build/libs/pioneers-renderer-0.7.0+mc1.21.1-neoforge.jar (Java 21)
-cd ../renderer-forge1201 && ./gradlew build  # build/libs/pioneers-renderer-0.7.0+mc1.20.1-forge.jar (Java 17)
+cd ../renderer-neoforge && ./gradlew build   # build/libs/pioneers-renderer-0.8.0+mc1.21.1-neoforge.jar (Java 21)
+cd ../renderer-forge1201 && ./gradlew build  # build/libs/pioneers-renderer-0.8.0+mc1.20.1-forge.jar (Java 17)
 # both take -Pautotest=../renderer/autotest/<script>.txt (use trims_1_20.txt for trims on 1.20.1) and -Pnosodium (NeoForge)
 ```
 

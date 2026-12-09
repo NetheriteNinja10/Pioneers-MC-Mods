@@ -63,7 +63,7 @@ public final class RulesView<T extends Config.Rule> extends UiView {
         scroll = Math.max(0, Math.min(scroll, list.size() - fitting()));
         c.fill(left - 6, 6, left + panel + 6, height - 6, 0xE0101218);
         c.text(title, left, 12, 0xFFFFD45A);
-        c.text("An item rule beats a name rule, which beats a colour rule.", left, 26, 0xFF9A9AA8);
+        c.text("An item rule beats a group rule, then name rules, then colour rules.", left, 26, 0xFF9A9AA8);
         if (list.isEmpty()) c.text("No rules: every item uses the global style.", left, TOP + 6, 0xFFFFFFFF);
         for (int i = scroll; i < Math.min(list.size(), scroll + fitting()); i++) {
             T rule = list.get(i);
@@ -81,6 +81,9 @@ public final class RulesView<T extends Config.Rule> extends UiView {
                 int colour = ItemStyles.parse(rule.match.toLowerCase(Locale.ROOT));
                 c.fill(icon, y, icon + 16, y + 16, 0xFF000000);
                 c.fill(icon + 1, y + 1, icon + 15, y + 15, 0xFF000000 | Math.max(0, colour));
+            } else if (rule.by == Config.MatchBy.GROUP) {
+                Game.Stack s = ItemGroups.icon(game, ItemGroups.find(rule.match));
+                if (!s.empty()) c.item(s.handle(), icon, y, false);
             } else if (rule.by == Config.MatchBy.ITEM && !rule.match.isEmpty()) {
                 Game.Stack s = game.stackOf(rule.match.indexOf(':') < 0 ? "minecraft:" + rule.match : rule.match);
                 if (!s.empty()) c.item(s.handle(), icon, y, false);
@@ -88,14 +91,15 @@ public final class RulesView<T extends Config.Rule> extends UiView {
             button(c, controls() + 2, y, 60, 16, "Style...", mx, my);
             button(c, controls() + 66, y, 18, 16, "X", mx, my);
         }
-        float y = height - 26, w = (panel - 12) / 5;
-        String[] labels = {"+ Held item", "+ Item id", "+ Name", "+ Colour", "Done"};
+        float y = height - 26, w = (panel - 15) / 6;
+        String[] labels = {"+ Held", "+ Item", "+ Group", "+ Name", "+ Colour", "Done"};
         for (int i = 0; i < labels.length; i++) button(c, left + i * (w + 3), y, w, 16, labels[i], mx, my);
     }
 
     private static String hint(Config.MatchBy by) {
         return switch (by) {
             case ITEM -> "(item id, e.g. minecraft:elytra)";
+            case GROUP -> "(click to pick a group)";
             case NAME -> "(part of the name)";
             case COLOUR -> "(colour as RRGGBB)";
         };
@@ -113,6 +117,10 @@ public final class RulesView<T extends Config.Rule> extends UiView {
     }
 
     private void edit(T rule) {
+        if (rule.by == Config.MatchBy.GROUP) {
+            game.open(new GroupsView(game, name -> rule.match = name));
+            return;
+        }
         entry.startText(rule, rule.match, typed -> rule.match = typed.trim());
     }
 
@@ -127,7 +135,8 @@ public final class RulesView<T extends Config.Rule> extends UiView {
             if (x < left + 48) {
                 Config.MatchBy[] all = Config.MatchBy.values();
                 rule.by = all[(rule.by.ordinal() + 1) % all.length];
-                rule.match = rule.by == Config.MatchBy.COLOUR ? COLOURS[3] : "";
+                rule.match = rule.by == Config.MatchBy.COLOUR ? COLOURS[3]
+                        : rule.by == Config.MatchBy.GROUP && !ItemGroups.all().isEmpty() ? ItemGroups.all().get(0).name : "";
             } else if (x >= controls() + 66) {
                 list.remove(i);
             } else if (x >= controls() + 2) {
@@ -143,8 +152,8 @@ public final class RulesView<T extends Config.Rule> extends UiView {
             }
             return true;
         }
-        float row = height - 26, w = (panel - 12) / 5;
-        for (int i = 0; i < 5; i++) {
+        float row = height - 26, w = (panel - 15) / 6;
+        for (int i = 0; i < 6; i++) {
             if (!inside(x, y, left + i * (w + 3), row, w, 16)) continue;
             switch (i) {
                 case 0 -> {
@@ -152,8 +161,12 @@ public final class RulesView<T extends Config.Rule> extends UiView {
                     if (!held.empty()) add(Config.MatchBy.ITEM, held.id());
                 }
                 case 1 -> add(Config.MatchBy.ITEM, "");
-                case 2 -> add(Config.MatchBy.NAME, "");
-                case 3 -> add(Config.MatchBy.COLOUR, COLOURS[3]);
+                case 2 -> {
+                    if (ItemGroups.all().isEmpty()) game.open(new GroupsView(game));
+                    else add(Config.MatchBy.GROUP, "");
+                }
+                case 3 -> add(Config.MatchBy.NAME, "");
+                case 4 -> add(Config.MatchBy.COLOUR, COLOURS[3]);
                 default -> game.back();
             }
         }

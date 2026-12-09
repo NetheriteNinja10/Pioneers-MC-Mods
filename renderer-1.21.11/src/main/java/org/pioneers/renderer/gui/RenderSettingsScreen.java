@@ -30,6 +30,10 @@ public final class RenderSettingsScreen extends Screen {
         page = 2;
     }
 
+    public void showScalePage() {
+        page = 3;
+    }
+
     private static Component label(String name, boolean on) {
         return Component.literal(name + ": " + (on ? "On" : "Off"));
     }
@@ -100,7 +104,7 @@ public final class RenderSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Done"), button -> onClose())
                 .bounds(width / 2 - 154, rowY(row), 150, rowHeight()).build());
         addRenderableWidget(Button.builder(Component.literal(page == 0 ? "More settings..." : "Back"), button -> {
-            page = page == 0 ? 1 : page - 1;
+            page = page == 0 ? 1 : page == 3 ? 1 : page - 1;
             rebuildWidgets();
         }).bounds(width / 2 - 154 + 158, rowY(row), 150, rowHeight()).build());
     }
@@ -126,7 +130,40 @@ public final class RenderSettingsScreen extends Screen {
             page = 2;
             rebuildWidgets();
         }).bounds(width / 2 - 154, rowY(8), 150, rowHeight()).build());
+        addRenderableWidget(Button.builder(Component.literal("Upscaling and frames..."), button -> {
+            page = 3;
+            rebuildWidgets();
+        }).bounds(width / 2 - 154 + 158, rowY(8), 150, rowHeight()).build());
         footer(9);
+    }
+
+    /** FSR's quality modes: the world's size as a fraction of the window's. */
+    private static final int[] MODE_PERCENT = {100, 77, 67, 59, 50, 33};
+    private static final String[] MODE_NAME = {"Native", "Ultra Quality", "Quality", "Balanced", "Performance", "Ultra Performance"};
+
+    private static String modeName(int percent) {
+        for (int i = 0; i < MODE_PERCENT.length; i++) {
+            if (Math.abs(MODE_PERCENT[i] - percent) <= 1) return MODE_NAME[i];
+        }
+        return "Custom";
+    }
+
+    private void scalePage(RenderConfig.Data d) {
+        toggle(0, 0, "Upscaling", () -> d.upscaling, v -> d.upscaling = v);
+        addRenderableWidget(Button.builder(Component.literal("Mode: " + modeName(Math.round(d.renderScale * 100))), button -> {
+            int now = Math.round(d.renderScale * 100), next = 1;
+            for (int i = 0; i < MODE_PERCENT.length; i++) {
+                if (Math.abs(MODE_PERCENT[i] - now) <= 1) next = (i + 1) % MODE_PERCENT.length;
+            }
+            d.renderScale = MODE_PERCENT[next] / 100f;
+            rebuildWidgets();
+        }).bounds(width / 2 - 154 + 158, rowY(0), 150, rowHeight()).build());
+        intSlider(0, 1, "Render scale", 33, 100, "%", () -> Math.round(d.renderScale * 100), v -> d.renderScale = v / 100f);
+        toggle(1, 1, "FSR 1.0", () -> d.fsr, v -> d.fsr = v);
+        slider(0, 2, "Sharpening", 1f, () -> d.sharpness, v -> d.sharpness = v);
+        toggle(0, 3, "Frame reprojection", () -> d.reprojection, v -> d.reprojection = v);
+        intSlider(1, 3, "Generated frames", 1, 3, "", () -> d.generatedFrames, v -> d.generatedFrames = v);
+        footer(5);
     }
 
     private void skyPage(RenderConfig.Data d) {
@@ -148,6 +185,10 @@ public final class RenderSettingsScreen extends Screen {
         }
         if (page == 2) {
             skyPage(d);
+            return;
+        }
+        if (page == 3) {
+            scalePage(d);
             return;
         }
         addRenderableWidget(Button.builder(Component.literal("Preset: " + d.preset), button -> {
@@ -191,6 +232,20 @@ public final class RenderSettingsScreen extends Screen {
         if (org.pioneers.renderer.PioneersRenderer.legacyScreens) graphics.fill(0, 0, width, height, 0x80000000);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, title, width / 2, compact() ? 12 : 20, 0xFFFFFFFF);
+        if (page == 3) {
+            // what the two features do, and what they cost
+            String[] notes = {
+                    "Upscaling draws the world smaller and scales it up with AMD FSR 1.0. The interface and the picture's edges stay sharp. Not used with Fabulous graphics.",
+                    "Frame reprojection shows the last real frame turned to your view between real ones: turning is smoother and the world is drawn less often. Things that move, and the hand, update only on real frames."};
+            int y = rowY(5) + rowHeight() + 8;
+            for (String note : notes) {
+                for (var line : font.split(Component.literal(note), Math.min(width - 40, 360))) {
+                    graphics.drawString(font, line, width / 2 - Math.min(width - 40, 360) / 2, y, 0xFFAAAAAA, false);
+                    y += 10;
+                }
+                y += 4;
+            }
+        }
     }
 
     @Override

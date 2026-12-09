@@ -61,8 +61,10 @@ public final class MenuView extends UiView {
     private void bind() {
         List<OptionList.Action> actions = new ArrayList<>();
         switch (pages.get(page).name) {
-            case "View & items" -> actions.add(new OptionList.Action("Edit item sizes...",
-                    () -> game.open(new ItemSizeView(game))));
+            case "View & items" -> {
+                actions.add(new OptionList.Action("Edit item sizes...", () -> game.open(new ItemSizeView(game))));
+                actions.add(new OptionList.Action("Item groups: " + ItemGroups.all().size() + "...", () -> game.open(new GroupsView(game))));
+            }
             case "Crosshair" -> actions.add(new OptionList.Action(
                     Config.data.crosshair.imageFile.isEmpty() ? "Choose a crosshair image..."
                             : "Crosshair image: " + Config.data.crosshair.imageFile,
@@ -75,14 +77,16 @@ public final class MenuView extends UiView {
             case "Item borders" -> {
                 actions.add(new OptionList.Action("Global border style...",
                         () -> game.open(new StyleView(game, "Global border style", Config.data.borders.style, null))));
-                actions.add(new OptionList.Action("Rules for items, names, colours: " + Config.data.borders.rules.size() + "...",
+                actions.add(new OptionList.Action("Rules for items, groups, names, colours: " + Config.data.borders.rules.size() + "...",
                         () -> game.open(RulesView.borders(game))));
+                actions.add(new OptionList.Action("Item groups: " + ItemGroups.all().size() + "...", () -> game.open(new GroupsView(game))));
             }
             case "Item tooltips" -> {
                 actions.add(new OptionList.Action("Global tooltip style...",
                         () -> game.open(new StyleView(game, "Global tooltip style", Config.data.tooltips.style, null))));
-                actions.add(new OptionList.Action("Rules for items, names, colours: " + Config.data.tooltips.rules.size() + "...",
+                actions.add(new OptionList.Action("Rules for items, groups, names, colours: " + Config.data.tooltips.rules.size() + "...",
                         () -> game.open(RulesView.tooltips(game))));
+                actions.add(new OptionList.Action("Item groups: " + ItemGroups.all().size() + "...", () -> game.open(new GroupsView(game))));
             }
             case "Velocity FX" -> actions.add(new OptionList.Action("Particle effects...",
                     () -> game.open(new ParticleView(game, Config.Trigger.VELOCITY))));

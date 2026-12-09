@@ -32,7 +32,7 @@ abstract class ItemRendererMixin {
                 return;
             }
         }
-        Float scale = view.sizes.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        Float scale = org.pioneers.utility.core.ItemGroups.size(view.sizes, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         if (scale != null) pose.scale(scale, scale, scale);
     }
 }

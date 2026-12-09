@@ -39,6 +39,7 @@ abstract class ItemModelResolverMixin {
                 return 1;
             }
         }
-        return view.sizes.getOrDefault(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), 1f);
+        Float scale = org.pioneers.utility.core.ItemGroups.size(view.sizes, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        return scale == null ? 1f : scale;
     }
 }

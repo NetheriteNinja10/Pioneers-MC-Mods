@@ -125,6 +125,21 @@ public final class AutoTest {
                     msg -> Utility.LOGGER.info("autotest: {}", msg.getString()));
             case "set" -> set(parts[1], parts[2]);
             case "friend" -> friend(mc);
+            // groupstyle name: the group (made when it is not there) gets its own border, tooltip and size
+            case "groupstyle" -> {
+                Config.ItemGroup g = group(parts[1]);
+                Config.BorderStyle b = org.pioneers.utility.core.ItemGroups.borderRule(g).style;
+                b.colourFrom = Config.ColourFrom.CUSTOM;
+                b.colour = 0xFFFF4040;
+                b.fill = 0.35f;
+                Config.TooltipStyle t = org.pioneers.utility.core.ItemGroups.tooltipRule(g).style;
+                t.frame = Config.TooltipFrame.GLOW;
+                t.colourFrom = Config.ColourFrom.CUSTOM;
+                t.colour = 0xFFFF4040;
+                t.subtitle = "Part of the " + g.name + " group";
+                Config.data.view.sizes.put(org.pioneers.utility.core.ItemGroups.KEY + g.name, 1.6f);
+            }
+            case "groupadd" -> group(parts[1]).items.add(parts[2]);
             case "hover" -> hover(mc, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
             case "size" -> Config.data.view.sizes.put(parts[1], Float.parseFloat(parts[2]));
             case "clear" -> {
@@ -194,6 +209,9 @@ public final class AutoTest {
                     case "particles" -> new ViewScreen(view = new ParticleView(Utility.GAME,
                             Config.Trigger.valueOf(parts[2])), null);
                     case "hud" -> new ViewScreen(new HudEditorView(), null);
+                    case "groups" -> new ViewScreen(view = new org.pioneers.utility.core.GroupsView(Utility.GAME), null);
+                    case "groupitems" -> new ViewScreen(view = new org.pioneers.utility.core.GroupItemsView(Utility.GAME,
+                            group(parts[2])), null);
                     case "sizes" -> new ViewScreen(new ItemSizeView(Utility.GAME), null);
                     case "crop" -> new ViewScreen(new CropView(Utility.GAME), null);
                     case "title" -> new TitleScreen();
@@ -299,6 +317,11 @@ public final class AutoTest {
     }
 
     /** set page.field value */
+    private static Config.ItemGroup group(String name) {
+        Config.ItemGroup g = org.pioneers.utility.core.ItemGroups.find(name);
+        return g != null ? g : org.pioneers.utility.core.ItemGroups.create(name);
+    }
+
     /** puts the mouse at a point of the screen without moving the real one */
     private static void hover(Minecraft mc, int x, int y) throws ReflectiveOperationException {
         double scale = mc.getWindow().getGuiScale();

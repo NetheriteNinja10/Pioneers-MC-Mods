@@ -111,6 +111,17 @@ They are drawn only for you and change nothing on the server.
 - Reach display now starts off. Totem chams spread farther when dispersal is on (it still starts off). Settings saved by
   0.2.0 are moved over once.
 
+## Added in 0.5.0
+
+- **Item groups**: name a set of items once and give it a border, a tooltip style and a size in one go. Menu, Item groups:
+  add items by searching (add or remove everything shown, the item in your hand, or everything you carry), then use the
+  group's Border, Tooltip and Size buttons. Borders and Tooltips also take a group as a rule ("Add a group of items..."),
+  and Item sizes takes one too. For one item the order is: a rule for that item, then a group rule, then a name rule,
+  then a colour rule. A group can hold up to 2000 items, and there can be 64 groups.
+- **More tooltip looks** (Item tooltips): seven new backgrounds (glass, stripes, grid, checker, bricks, waves, lava), six
+  new borders (rounded, bevel, dashed, neon, brackets, stitch) and eight new effects (snow, rain, fireflies, lightning,
+  aurora, scanlines, pulse, bubbles) next to the ones from 0.4.0. Checked on 1.21.1, 1.21.11, 26.3 and 26.4.
+
 ## Changed in 0.4.1
 
 - Velocity effects, mace and spear hit effects and totem chams now start off. Settings saved by an older version are

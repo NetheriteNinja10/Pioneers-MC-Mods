@@ -48,6 +48,8 @@ public final class Sync {
 
     private static final class Profile {
         long fetched;
+        /** lookups in a row that failed: the next try comes sooner than a refresh would */
+        int failures;
         List<Config.Emitter> effects = List.of();
         ImageStore.Loaded shield;
         Glints.Look glint;
@@ -143,7 +145,7 @@ public final class Sync {
             String id = other.uuid().replace("-", "").toLowerCase();
             if (!id.matches("[0-9a-f]{32}") || cfg.hidden.contains(id)) continue;
             Profile known = PROFILES.get(id);
-            if (known != null && now - known.fetched < REFRESH) continue;
+            if (known != null && now - known.fetched < wait(known.failures)) continue;
             if (known == null) PROFILES.put(id, known = new Profile());
             known.fetched = now;
             Profile profile = known;
@@ -151,6 +153,14 @@ public final class Sync {
             network().execute(() -> fetch(game, url, id, profile, shields));
             if (++started == 8) break;
         }
+    }
+
+    /**
+     * How long a lookup stays good. A failed one (server restarting, a slow answer, a daily limit) is tried again after
+     * 30 seconds and then ever less often, so that a bad moment does not hide a player's cosmetics for ten minutes.
+     */
+    static long wait(int failures) {
+        return failures <= 0 ? REFRESH : Math.min(REFRESH, 30_000L << Math.min(failures - 1, 5));
     }
 
     /** the synced effects of another player; null when there are none to use */
@@ -214,6 +224,7 @@ public final class Sync {
             HttpURLConnection c = connect(url + "/v1/players/" + id);
             if (c.getResponseCode() == 404) {
                 game.runOnMain(() -> {
+                    profile.failures = 0;
                     profile.effects = List.of();
                     profile.glint = null;
                     ImageStore.release(profile.shield);
@@ -236,6 +247,7 @@ public final class Sync {
             }
             Images.Animation image = picture;
             game.runOnMain(() -> {
+                profile.failures = 0;
                 profile.effects = effects;
                 profile.glint = glint;
                 ImageStore.release(profile.shield);
@@ -243,6 +255,8 @@ public final class Sync {
             });
         } catch (IOException | RuntimeException e) {
             System.err.println("pioneers_utility: sync lookup failed: " + e);
+            // what was shown before stays; only the next try is brought forward
+            game.runOnMain(() -> profile.failures++);
         }
     }
 
@@ -347,7 +361,8 @@ public final class Sync {
             return;
         }
         status = "Sending...";
-        String name = game.playerName();
+        // the account as it is right now: Essential and other account switchers change it while the game runs
+        String name = game.playerName(), id = game.playerId();
         JsonObject body = new JsonObject();
         try {
             body.add("profile", remove ? new JsonObject() : profile());
@@ -356,20 +371,24 @@ public final class Sync {
             return;
         }
         network().execute(() -> {
-            String result = send(game, url, name, body, remove);
+            String result = send(game, url, name, id, body, remove);
             game.runOnMain(() -> status = result);
         });
     }
 
-    private static String send(Game game, String url, String name, JsonObject body, boolean remove) {
+    private static String send(Game game, String url, String name, String id, JsonObject body, boolean remove) {
         try {
             // a fresh id of our own making: it proves the account to this server and is of no use anywhere else
             byte[] random = new byte[32];
             new SecureRandom().nextBytes(random);
             String serverId = hex("SHA-1", ("pioneers-sync:" + HexFormat.of().formatHex(random)).getBytes(StandardCharsets.UTF_8));
             String refused = game.joinSession(serverId);
-            if (refused != null) return refused;
+            if (refused != null) {
+                System.err.println("pioneers_utility: sync publish: " + refused);
+                return refused;
+            }
             body.addProperty("name", name);
+            body.addProperty("id", id);
             body.addProperty("serverId", serverId);
             HttpURLConnection c = connect(url + "/v1/publish");
             c.setRequestMethod("POST");
@@ -384,8 +403,10 @@ public final class Sync {
             try (InputStream error = c.getErrorStream()) {
                 if (error != null) why = new String(error.readNBytes(200), StandardCharsets.UTF_8);
             }
+            System.err.println("pioneers_utility: sync publish refused (" + code + ") for " + name + ": " + why);
             return "Refused (" + code + ") " + why;
         } catch (IOException | RuntimeException e) {
+            System.err.println("pioneers_utility: sync publish failed: " + e);
             return "Could not reach the server: " + e.getMessage();
         }
     }

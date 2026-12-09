@@ -26,6 +26,12 @@ public abstract class LevelRendererMixin {
         PioneersRenderer.glCheck("after ColorLighting.frameStart");
     }
 
+    /** The glow outlines are those of the last real frame, which would not turn with a reprojected picture. */
+    @Inject(method = "doEntityOutline", at = @At("HEAD"), cancellable = true)
+    private void pioneers$noOutlineOnGenerated(CallbackInfo ci) {
+        if (org.pioneers.renderer.post.TemporalFrames.generatedFrame()) ci.cancel();
+    }
+
     @Inject(method = "renderEndSky", at = @At("HEAD"), cancellable = true)
     private void pioneers$endSky(PoseStack pose, CallbackInfo ci) {
         if (org.pioneers.renderer.sky.EndSky.draw()) ci.cancel();

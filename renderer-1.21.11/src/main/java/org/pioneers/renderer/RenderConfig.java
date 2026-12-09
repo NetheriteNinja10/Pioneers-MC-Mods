@@ -95,6 +95,20 @@ public final class RenderConfig {
         /** Film grain (off by default; nearly free). */
         public boolean grain = false;
         public float grainStrength = 0.4f;
+
+        /** Draw the world smaller and scale it up to the window (off by default). */
+        public boolean upscaling = false;
+        /** The world's size as a fraction of the window's: 0.67 is FSR's Quality mode, 0.5 its Performance mode. */
+        public float renderScale = 0.67f;
+        /** FSR 1.0 (edge adaptive) for the scale up and the sharpening; off is a plain bilinear stretch. */
+        public boolean fsr = true;
+        /** FSR's contrast adaptive sharpening after the scale up: 0 is off, 1 the strongest. */
+        public float sharpness = 0.8f;
+
+        /** Between real frames show the last one turned to the player's view instead of drawing the world (off by default). */
+        public boolean reprojection = false;
+        /** How many frames in a row are made that way between two real ones. */
+        public int generatedFrames = 1;
     }
 
     public static Data settings = new Data();
@@ -136,6 +150,9 @@ public final class RenderConfig {
         read.version = VERSION;
         read.shadowRays = Math.max(1, Math.min(8, read.shadowRays));
         read.shadowSoftness = Math.max(0f, Math.min(MAX_SOFTNESS, read.shadowSoftness));
+        read.renderScale = Math.max(0.33f, Math.min(1f, read.renderScale));
+        read.sharpness = Math.max(0f, Math.min(1f, read.sharpness));
+        read.generatedFrames = Math.max(1, Math.min(3, read.generatedFrames));
         return read;
     }
 

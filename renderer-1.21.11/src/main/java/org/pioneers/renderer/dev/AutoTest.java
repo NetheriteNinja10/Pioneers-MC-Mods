@@ -84,6 +84,19 @@ public final class AutoTest {
             var screen = new org.pioneers.renderer.gui.RenderSettingsScreen(null);
             screen.showSkyPage();
             mc.setScreen(screen);
+        } else if (step.equals("tfr stats")) {
+            PioneersRenderer.LOGGER.info("autotest: tfr real {} generated {} fps {}", org.pioneers.renderer.post.TemporalFrames.realCount,
+                    org.pioneers.renderer.post.TemporalFrames.generatedCount, mc.getFps());
+            org.pioneers.renderer.post.TemporalFrames.realCount = 0;
+            org.pioneers.renderer.post.TemporalFrames.generatedCount = 0;
+        } else if (step.equals("tfr freeze") || step.equals("tfr live")) {
+            org.pioneers.renderer.post.TemporalFrames.freeze = step.endsWith("freeze");
+        } else if (step.equals("screen settings scale")) {
+            keepScreen = true;
+            mc.options.hideGui = false;
+            var screen = new org.pioneers.renderer.gui.RenderSettingsScreen(null);
+            screen.showScalePage();
+            mc.setScreen(screen);
         } else if (step.equals("screen settings more")) {
             keepScreen = true;
             mc.options.hideGui = false;

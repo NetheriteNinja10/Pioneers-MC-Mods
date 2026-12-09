@@ -326,12 +326,12 @@ public final class PostProcessor {
         GlStateManager._viewport(0, 0, target.width, target.height);
     }
 
-    private static int id(com.mojang.blaze3d.textures.GpuTexture texture) {
+    public static int id(com.mojang.blaze3d.textures.GpuTexture texture) {
         return ((GlTexture) texture).glId();
     }
 
     /** Our own framebuffer over the game's colour and depth textures, rebuilt when it replaces them. */
-    private static int mainFramebuffer(RenderTarget target) {
+    public static int mainFramebuffer(RenderTarget target) {
         int colour = id(target.getColorTexture()), depth = id(target.getDepthTexture());
         if (mainFbo == 0 || colour != mainColour || depth != mainDepth) {
             if (mainFbo != 0) GL30.glDeleteFramebuffers(mainFbo);

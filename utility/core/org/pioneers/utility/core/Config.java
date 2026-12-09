@@ -390,7 +390,14 @@ public final class Config {
     }
 
     /** What a rule for item borders or tooltips looks at. The most particular wins: item, then name, then colour. */
-    public enum MatchBy { ITEM, NAME, COLOUR }
+    public enum MatchBy { ITEM, GROUP, NAME, COLOUR }
+
+    /** A named set of items that border and tooltip rules and item sizes can take as one. */
+    public static final class ItemGroup {
+        public String name = "";
+        /** item ids, and patterns such as *_sword (with no namespace they match the items of every mod) */
+        public List<String> items = new ArrayList<>();
+    }
 
     public enum ColourFrom { ITEM_NAME, CUSTOM, RAINBOW }
 
@@ -412,17 +419,17 @@ public final class Config {
         @Opt("Also on plain white names") public boolean white = true;
     }
 
-    public enum TooltipBackground { PANEL, VOID, PICTURE }
+    public enum TooltipBackground { PANEL, VOID, PICTURE, SOLID, GLASS, STRIPES, GRID, CHECKER, BRICKS, WAVES, LAVA }
 
     public enum PictureFit { COVER, STRETCH, TILE }
 
-    public enum TooltipFrame { LINE, DOUBLE, ORNATE, GLOW, NONE }
+    public enum TooltipFrame { LINE, DOUBLE, ORNATE, GLOW, NONE, ROUNDED, BEVEL, DASHED, NEON, BRACKETS, STITCH }
 
     public enum NameLook { PLAIN, GRADIENT, RAINBOW, SHINE }
 
     public enum IconPlace { BESIDE, CROWN, NONE }
 
-    public enum TooltipEffect { SWEEP, SPARKLES, EMBERS, END_MOTES, NONE }
+    public enum TooltipEffect { SWEEP, SPARKLES, EMBERS, END_MOTES, NONE, SNOW, RAIN, FIREFLIES, LIGHTNING, AURORA, SCANLINES, PULSE, BUBBLES }
 
     public static final class TooltipStyle {
         @Opt("Style this tooltip") public boolean show = true;
@@ -447,7 +454,7 @@ public final class Config {
 
     public static class Rule {
         public MatchBy by = MatchBy.ITEM;
-        /** an item id, part of a name, or a name colour as RRGGBB */
+        /** an item id, the name of an item group, part of a name, or a name colour as RRGGBB */
         public String match = "";
     }
 
@@ -498,6 +505,7 @@ public final class Config {
         public Muffler sounds = new Muffler();
         public Background background = new Background();
         public Shulker shulker = new Shulker();
+        public List<ItemGroup> groups = new ArrayList<>();
         public Borders borders = new Borders();
         public Tooltips tooltips = new Tooltips();
         public Glint glint = new Glint();

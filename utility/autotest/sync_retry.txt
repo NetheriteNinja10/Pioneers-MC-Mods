@@ -1,0 +1,16 @@
+# A viewer who never publishes still sees another player's synced glint, even after the server failed twice.
+# Needs a server on 127.0.0.1:8787 that fails the first lookups and then answers with a glint (see the sync tests).
+wait 20
+/gamemode creative
+/time set noon
+set glint.enabled true
+set sync.server http://127.0.0.1:8787
+set sync.enabled true
+camera FIRST_PERSON
+look 0 5
+friend
+wait 80
+shot retry_while_failing
+wait 2400
+shot retry_after_server_recovered
+quit

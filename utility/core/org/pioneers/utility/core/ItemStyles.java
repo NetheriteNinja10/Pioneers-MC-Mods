@@ -42,6 +42,7 @@ public final class ItemStyles {
         if (want.isEmpty() || rule.by == null) return false;
         return switch (rule.by) {
             case ITEM -> s.id().equals(want.indexOf(':') < 0 ? "minecraft:" + want : want);
+            case GROUP -> ItemGroups.contains(ItemGroups.find(want), s.id());
             case NAME -> s.name().toLowerCase(Locale.ROOT).contains(want);
             case COLOUR -> parse(want) == (s.colour() & 0xFFFFFF);
         };

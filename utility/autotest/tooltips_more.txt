@@ -1,0 +1,153 @@
+# New tooltip frames, effects and backgrounds
+wait 20
+/gamemode survival
+/clear @s
+/give @s diamond_sword
+/give @s iron_sword
+set tooltips.enabled true
+set tooltips.style.colourFrom CUSTOM
+set tooltips.style.colour 0xFF4FC3F7
+set tooltips.style.effect NONE
+wait 10
+screen inventory
+hover 20 20
+wait 5
+hover 141 187
+wait 15
+set tooltips.style.frame LINE
+wait 6
+clear
+shot tf_LINE
+set tooltips.style.frame DOUBLE
+wait 6
+clear
+shot tf_DOUBLE
+set tooltips.style.frame ORNATE
+wait 6
+clear
+shot tf_ORNATE
+set tooltips.style.frame GLOW
+wait 6
+clear
+shot tf_GLOW
+set tooltips.style.frame ROUNDED
+wait 6
+clear
+shot tf_ROUNDED
+set tooltips.style.frame BEVEL
+wait 6
+clear
+shot tf_BEVEL
+set tooltips.style.frame DASHED
+wait 6
+clear
+shot tf_DASHED
+set tooltips.style.frame NEON
+wait 6
+clear
+shot tf_NEON
+set tooltips.style.frame BRACKETS
+wait 6
+clear
+shot tf_BRACKETS
+set tooltips.style.frame STITCH
+wait 6
+clear
+shot tf_STITCH
+set tooltips.style.frame DOUBLE
+set tooltips.style.background PANEL
+wait 6
+clear
+shot tb_PANEL
+set tooltips.style.background VOID
+wait 6
+clear
+shot tb_VOID
+set tooltips.style.background SOLID
+wait 6
+clear
+shot tb_SOLID
+set tooltips.style.background GLASS
+wait 6
+clear
+shot tb_GLASS
+set tooltips.style.background STRIPES
+wait 6
+clear
+shot tb_STRIPES
+set tooltips.style.background GRID
+wait 6
+clear
+shot tb_GRID
+set tooltips.style.background CHECKER
+wait 6
+clear
+shot tb_CHECKER
+set tooltips.style.background BRICKS
+wait 6
+clear
+shot tb_BRICKS
+set tooltips.style.background WAVES
+wait 6
+clear
+shot tb_WAVES
+set tooltips.style.background LAVA
+wait 6
+clear
+shot tb_LAVA
+set tooltips.style.background PANEL
+set tooltips.style.effect SWEEP
+wait 14
+clear
+shot te_SWEEP
+set tooltips.style.effect SPARKLES
+wait 14
+clear
+shot te_SPARKLES
+set tooltips.style.effect EMBERS
+wait 14
+clear
+shot te_EMBERS
+set tooltips.style.effect END_MOTES
+wait 14
+clear
+shot te_END_MOTES
+set tooltips.style.effect SNOW
+wait 14
+clear
+shot te_SNOW
+set tooltips.style.effect RAIN
+wait 14
+clear
+shot te_RAIN
+set tooltips.style.effect FIREFLIES
+wait 14
+clear
+shot te_FIREFLIES
+set tooltips.style.effect LIGHTNING
+wait 14
+clear
+shot te_LIGHTNING
+wait 9
+shot te_LIGHTNING2
+wait 9
+shot te_LIGHTNING3
+wait 9
+shot te_LIGHTNING4
+set tooltips.style.effect AURORA
+wait 14
+clear
+shot te_AURORA
+set tooltips.style.effect SCANLINES
+wait 14
+clear
+shot te_SCANLINES
+set tooltips.style.effect PULSE
+wait 14
+clear
+shot te_PULSE
+set tooltips.style.effect BUBBLES
+wait 14
+clear
+shot te_BUBBLES
+quit

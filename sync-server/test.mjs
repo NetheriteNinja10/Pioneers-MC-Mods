@@ -65,6 +65,33 @@ test('publish, read back, wait, remove', async () => {
   assert.equal((await get(env, `/v1/players/${UUID}/shield`)).status, 404);
 });
 
+test('an out-of-date name is looked up again from the account id', async () => {
+  const env = store();
+  const calls = [];
+  const mojangNow = async (url) => {
+    calls.push(url);
+    if (/hasJoined\?username=Steve&/.test(url)) return new Response(JSON.stringify({ id: UUID, name: 'Steve' }), { status: 200 });
+    if (/hasJoined/.test(url)) return new Response(null, { status: 204 });
+    assert.match(url, new RegExp('/session/minecraft/profile/' + UUID + '$'));
+    return new Response(JSON.stringify({ id: UUID, name: 'Steve' }), { status: 200 });
+  };
+  const send = (name, id) => handle(new Request('https://sync.test/v1/publish', {
+    method: 'POST',
+    body: JSON.stringify({ name, id, serverId: SERVER_ID, profile: {} }),
+  }), env, mojangNow);
+
+  assert.equal((await send('Stale_Name', UUID)).status, 200);
+  assert.equal(calls.length, 3);
+  env.values.delete('r:' + UUID);
+  // without an id there is nothing to look up
+  const refused = await send('Stale_Name', undefined);
+  assert.equal(refused.status, 401);
+  assert.match(await refused.text(), /answered 204 for Stale_Name/);
+  // an id that is not the account Mojang confirms is refused
+  assert.equal((await send('Steve', 'f'.repeat(32))).status, 401);
+  assert.equal((await send('Steve', 'not an id')).status, 400);
+});
+
 test('refuses strangers, banned accounts and bad pictures', async () => {
   const env = store();
   assert.equal((await publish(env, {}, nobody)).status, 401);
