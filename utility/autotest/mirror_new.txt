@@ -1,0 +1,29 @@
+# 1.21.11 and newer: what the rear view mirror shows against what is really behind (red wall north, blue south), and ping numbers
+wait 20
+/gamemode creative
+/time set noon
+/gamerule advance_time false
+/gamerule spawn_mobs false
+/tp @s 0 -60 0 0 10
+/fill -5 -60 -7 5 -56 -7 minecraft:red_wool
+/setblock 2 -59 -5 minecraft:gold_block
+/fill -5 -60 8 5 -56 8 minecraft:blue_wool
+/setblock -2 -59 6 minecraft:emerald_block
+set mirror.enabled true
+set view.pingNumbers true
+wait 100
+shot mirror_front
+look 180 0
+wait 40
+shot mirror_truth
+look 0 10
+wait 40
+shot mirror_front2
+/scoreboard objectives add p dummy
+/scoreboard objectives setdisplay list p
+wait 20
+key list down
+wait 20
+shot mirror_ping
+key list up
+quit

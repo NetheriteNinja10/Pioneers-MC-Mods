@@ -1,6 +1,5 @@
 package org.pioneers.utility.core;
 
-import java.util.List;
 import java.util.Locale;
 
 /** Which border and tooltip style an item gets, and the colours those styles ask for. */
@@ -12,8 +11,8 @@ public final class ItemStyles {
     public static Config.BorderStyle border(Game.Stack s) {
         Config.Borders cfg = Config.data.borders;
         if (!cfg.enabled || s.empty()) return null;
-        Config.BorderRule rule = find(cfg.rules, s);
-        Config.BorderStyle style = rule == null ? cfg.style : rule.style;
+        Config.ItemRule rule = find(s, false);
+        Config.BorderStyle style = rule == null ? cfg.style : rule.border;
         if (style == null || !style.show) return null;
         if (!style.white && style.colourFrom == Config.ColourFrom.ITEM_NAME && (s.colour() & 0xFFFFFF) == 0xFFFFFF) return null;
         return style;
@@ -23,16 +22,15 @@ public final class ItemStyles {
     public static Config.TooltipStyle tooltip(Game.Stack s) {
         Config.Tooltips cfg = Config.data.tooltips;
         if (!cfg.enabled || s.empty()) return null;
-        Config.TooltipRule rule = find(cfg.rules, s);
-        Config.TooltipStyle style = rule == null ? cfg.style : rule.style;
+        Config.ItemRule rule = find(s, true);
+        Config.TooltipStyle style = rule == null ? cfg.style : rule.tooltip;
         return style == null || !style.show ? null : style;
     }
 
-    static <T extends Config.Rule> T find(List<T> rules, Game.Stack s) {
-        for (Config.MatchBy by : Config.MatchBy.values()) {
-            for (T rule : rules) {
-                if (rule.by == by && matches(rule, s)) return rule;
-            }
+    /** the highest rule that fits the item and has the wanted look */
+    static Config.ItemRule find(Game.Stack s, boolean tooltip) {
+        for (Config.ItemRule rule : Config.data.rules) {
+            if ((tooltip ? rule.tooltip != null : rule.border != null) && matches(rule, s)) return rule;
         }
         return null;
     }
@@ -43,9 +41,16 @@ public final class ItemStyles {
         return switch (rule.by) {
             case ITEM -> s.id().equals(want.indexOf(':') < 0 ? "minecraft:" + want : want);
             case GROUP -> ItemGroups.contains(ItemGroups.find(want), s.id());
-            case NAME -> s.name().toLowerCase(Locale.ROOT).contains(want);
+            case NAME -> named(rule, s, want);
+            case NAME_IN_GROUP -> rule.group != null && ItemGroups.contains(ItemGroups.find(rule.group), s.id())
+                    && named(rule, s, want);
             case COLOUR -> parse(want) == (s.colour() & 0xFFFFFF);
         };
+    }
+
+    private static boolean named(Config.Rule rule, Game.Stack s, String want) {
+        return s.name().toLowerCase(Locale.ROOT).contains(want)
+                || rule.lore && Hud.lore(s).toLowerCase(Locale.ROOT).contains(want);
     }
 
     /** RRGGBB, with or without a leading #; -1 when it is not that */

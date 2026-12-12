@@ -27,6 +27,9 @@ public final class MenuView extends UiView {
         add("Potion HUD", d -> d.potions);
         add("Warnings", d -> d.warnings);
         add("Input visualizer", d -> d.inputs);
+        add("Hit range circle", d -> d.hitRange);
+        add("Rear view mirror", d -> d.mirror);
+        add("Voice visualizer", d -> d.voice);
         add("Velocity FX", d -> d.velocity);
         add("Hit FX", d -> d.hits);
         add("Totem chams", d -> d.chams);
@@ -47,6 +50,15 @@ public final class MenuView extends UiView {
         bind();
     }
 
+    /** the menu opened on one of its pages */
+    public static MenuView at(Game game, String name) {
+        MenuView menu = new MenuView(game);
+        for (int i = 0; i < menu.pages.size(); i++) {
+            if (menu.pages.get(i).name.equals(name)) menu.show(i);
+        }
+        return menu;
+    }
+
     private void add(String name, Function<Config.Data, Object> section) {
         pages.add(new Page(name, section));
     }
@@ -63,6 +75,7 @@ public final class MenuView extends UiView {
         switch (pages.get(page).name) {
             case "View & items" -> {
                 actions.add(new OptionList.Action("Edit item sizes...", () -> game.open(new ItemSizeView(game))));
+                actions.add(new OptionList.Action("Edit held item's components...", () -> game.open(new ComponentsView(game))));
                 actions.add(new OptionList.Action("Item groups: " + ItemGroups.all().size() + "...", () -> game.open(new GroupsView(game))));
             }
             case "Crosshair" -> actions.add(new OptionList.Action(
@@ -74,18 +87,13 @@ public final class MenuView extends UiView {
                                 Config.data.crosshair.image = true;
                                 Config.data.crosshair.enabled = true;
                             }))));
-            case "Item borders" -> {
-                actions.add(new OptionList.Action("Global border style...",
-                        () -> game.open(new StyleView(game, "Global border style", Config.data.borders.style, null))));
-                actions.add(new OptionList.Action("Rules for items, groups, names, colours: " + Config.data.borders.rules.size() + "...",
-                        () -> game.open(RulesView.borders(game))));
-                actions.add(new OptionList.Action("Item groups: " + ItemGroups.all().size() + "...", () -> game.open(new GroupsView(game))));
-            }
-            case "Item tooltips" -> {
-                actions.add(new OptionList.Action("Global tooltip style...",
-                        () -> game.open(new StyleView(game, "Global tooltip style", Config.data.tooltips.style, null))));
-                actions.add(new OptionList.Action("Rules for items, groups, names, colours: " + Config.data.tooltips.rules.size() + "...",
-                        () -> game.open(RulesView.tooltips(game))));
+            case "Item borders", "Item tooltips" -> {
+                boolean tooltips = pages.get(page).name.equals("Item tooltips");
+                actions.add(new OptionList.Action(tooltips ? "Global tooltip style..." : "Global border style...",
+                        () -> game.open(tooltips ? new StyleView(game, "Global tooltip style", Config.data.tooltips.style, null)
+                                : new StyleView(game, "Global border style", Config.data.borders.style, null))));
+                actions.add(new OptionList.Action("Rules for borders and tooltips: " + Config.data.rules.size() + "...",
+                        () -> game.open(new RulesView(game))));
                 actions.add(new OptionList.Action("Item groups: " + ItemGroups.all().size() + "...", () -> game.open(new GroupsView(game))));
             }
             case "Velocity FX" -> actions.add(new OptionList.Action("Particle effects...",

@@ -42,12 +42,24 @@ public final class Utility implements ClientModInitializer {
         OptOut.register();
         AutoTest.init();
 
+        for (org.pioneers.utility.core.Keys.Action action : org.pioneers.utility.core.Keys.Action.values()) {
+            KEYS.put(action, net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                    new net.minecraft.client.KeyMapping(action.label,
+                            com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), "Pioneers Utility")));
+        }
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> org.pioneers.utility.core.Voice.clear());
+
         ClientTickEvents.START_CLIENT_TICK.register(mc -> InputTimeline.tick());
         ClientTickEvents.END_CLIENT_TICK.register(Utility::tick);
         HudRenderCallback.EVENT.register((graphics, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.options.hideGui) return;
+            if (mc.player == null) return;
             McCanvas canvas = new McCanvas(graphics);
+            if (mc.options.hideGui) {
+                if (!(mc.screen instanceof ViewScreen)) Hud.renderHidden(canvas);
+                return;
+            }
             if (!(mc.screen instanceof ViewScreen)) Hud.render(canvas, mc.screen != null);
             Fx.impactOverlay(canvas);
         });
@@ -71,12 +83,23 @@ public final class Utility implements ClientModInitializer {
         });
     }
 
+    private static final java.util.Map<org.pioneers.utility.core.Keys.Action, net.minecraft.client.KeyMapping> KEYS =
+            new java.util.EnumMap<>(org.pioneers.utility.core.Keys.Action.class);
+
+    private static void keys() {
+        org.pioneers.utility.core.Keys.holding(KEYS.get(org.pioneers.utility.core.Keys.Action.MIRROR).isDown());
+        KEYS.forEach((action, key) -> {
+            while (key.consumeClick()) org.pioneers.utility.core.Keys.pressed(GAME, action);
+        });
+    }
+
     private static void tick(Minecraft mc) {
         AutoTest.tick(mc);
         if (mc.level == null || mc.player == null) {
             Tracker.reset();
             return;
         }
+        keys();
         Hud.tick();
         Sync.tick(GAME);
         org.pioneers.utility.core.Panorama.tick(GAME);

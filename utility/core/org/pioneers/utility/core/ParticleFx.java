@@ -40,7 +40,7 @@ public final class ParticleFx {
     }
 
     private static boolean wants(Config.Emitter e, Config.Trigger trigger, boolean self, boolean weapon, double speed) {
-        return e.enabled && e.trigger == trigger && e.who.allows(self) && (weapon || e.holding == Config.Holding.ANYTHING)
+        return Config.data.view.particles && e.enabled && e.trigger == trigger && e.who.allows(self) && (weapon || e.holding == Config.Holding.ANYTHING)
                 && speed >= e.minSpeed;
     }
 

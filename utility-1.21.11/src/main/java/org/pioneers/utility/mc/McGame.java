@@ -241,6 +241,73 @@ public final class McGame implements Game {
         return p == null ? null : new Where(p.getX(), p.getY(), p.getZ(), p.level().dimension().identifier().toString());
     }
 
+    private final McComponents components = new McComponents();
+
+    @Override
+    public org.pioneers.utility.core.ComponentsApi components() {
+        return components;
+    }
+
+    @Override
+    public String lore(Object handle) {
+        var lore = ((ItemStack) handle).get(net.minecraft.core.component.DataComponents.LORE);
+        if (lore == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (var line : lore.lines()) out.append(line.getString()).append('\n');
+        return out.toString();
+    }
+
+    @Override
+    public String nameOf(String uuid) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() == null) return null;
+        var info = mc.getConnection().getPlayerInfo(java.util.UUID.fromString(uuid));
+        if (info == null) return null;
+        var shown = info.getTabListDisplayName();
+        return shown != null ? shown.getString() : info.getProfile().name();
+    }
+
+    @Override
+    public boolean chatOpen() {
+        return Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+    }
+
+    @Override
+    public float reach() {
+        return player() == null ? 3 : (float) player().entityInteractionRange();
+    }
+
+    @Override
+    public float spearReach() {
+        ItemStack held = player() == null ? ItemStack.EMPTY : player().getMainHandItem();
+        var range = held.get(net.minecraft.core.component.DataComponents.ATTACK_RANGE);
+        return range == null ? 0 : range.effectiveMaxRange(player());
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean ambient(Object effect) {
+        if (player() == null || effect == null) return false;
+        var on = player().getEffect((net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) effect);
+        return on != null && on.isAmbient();
+    }
+
+    @Override
+    public int modifiers() {
+        Minecraft mc = Minecraft.getInstance();
+        return (mc.hasShiftDown() ? 1 : 0) | (mc.hasControlDown() ? 2 : 0);
+    }
+
+    @Override
+    public String clipboard() {
+        return Minecraft.getInstance().keyboardHandler.getClipboard();
+    }
+
+    @Override
+    public void clipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
+    }
+
     @Override
     public String playerName() {
         return Minecraft.getInstance().getUser().getName();

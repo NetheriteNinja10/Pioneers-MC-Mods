@@ -50,7 +50,9 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(bool("night_sky", "Night sky extras", "More stars, a faint band of them and far-off planets in the overworld at night.",
                         OptionImpact.LOW, () -> d.nightSky, v -> d.nightSky = v))
                 .addOption(bool("dramatic_sky", "Dramatic sun and moon", "The sun and moon are drawn several times larger, and larger still near the horizon.",
-                        OptionImpact.LOW, () -> d.dramaticSky, v -> d.dramaticSky = v)));
+                        OptionImpact.LOW, () -> d.dramaticSky, v -> d.dramaticSky = v))
+                .addOption(bool("crying_aura", "Crying obsidian glow", "A faint violet glow around crying obsidian.",
+                        OptionImpact.LOW, () -> d.cryingAura, v -> d.cryingAura = v)));
         lighting.addOptionGroup(group()
                 .addOption(bool("shadows", "Sun and moon shadows", "Rays are traced through the loaded blocks towards the sun or moon.",
                         OptionImpact.HIGH, () -> d.shadows, v -> d.shadows = v))

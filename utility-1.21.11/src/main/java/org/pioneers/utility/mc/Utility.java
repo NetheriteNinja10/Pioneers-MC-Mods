@@ -6,7 +6,6 @@ import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -42,12 +41,29 @@ public final class Utility implements ClientModInitializer {
         OptOut.register();
         AutoTest.init();
 
+        net.minecraft.client.KeyMapping.Category category =
+                net.minecraft.client.KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "keys"));
+        for (org.pioneers.utility.core.Keys.Action action : org.pioneers.utility.core.Keys.Action.values()) {
+            KEYS.put(action, net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                    new net.minecraft.client.KeyMapping(action.label,
+                            com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category)));
+        }
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> org.pioneers.utility.core.Voice.clear());
+
         ClientTickEvents.START_CLIENT_TICK.register(mc -> InputTimeline.tick());
         ClientTickEvents.END_CLIENT_TICK.register(Utility::tick);
-        HudRenderCallback.EVENT.register((graphics, delta) -> {
+        // below the player list, which would otherwise be covered by the mirror
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+                net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.PLAYER_LIST,
+                Identifier.fromNamespaceAndPath(ID, "hud"), (graphics, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.options.hideGui) return;
+            if (mc.player == null) return;
             McCanvas canvas = new McCanvas(graphics);
+            if (mc.options.hideGui) {
+                if (!(mc.screen instanceof ViewScreen)) Hud.renderHidden(canvas);
+                return;
+            }
             if (!(mc.screen instanceof ViewScreen)) Hud.render(canvas, mc.screen != null);
             Fx.impactOverlay(canvas);
         });
@@ -71,12 +87,23 @@ public final class Utility implements ClientModInitializer {
         });
     }
 
+    private static final java.util.Map<org.pioneers.utility.core.Keys.Action, net.minecraft.client.KeyMapping> KEYS =
+            new java.util.EnumMap<>(org.pioneers.utility.core.Keys.Action.class);
+
+    private static void keys() {
+        org.pioneers.utility.core.Keys.holding(KEYS.get(org.pioneers.utility.core.Keys.Action.MIRROR).isDown());
+        KEYS.forEach((action, key) -> {
+            while (key.consumeClick()) org.pioneers.utility.core.Keys.pressed(GAME, action);
+        });
+    }
+
     private static void tick(Minecraft mc) {
         AutoTest.tick(mc);
         if (mc.level == null || mc.player == null) {
             Tracker.reset();
             return;
         }
+        keys();
         Hud.tick();
         Sync.tick(GAME);
         org.pioneers.utility.core.Panorama.tick(GAME);

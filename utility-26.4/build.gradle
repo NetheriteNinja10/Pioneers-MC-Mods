@@ -17,6 +17,10 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    maven {
+        url = 'https://maven.maxhenkel.de/repository/public'
+        content { includeGroup 'de.maxhenkel.voicechat' }
+    }
 }
 
 loom {
@@ -33,6 +37,8 @@ loom {
 }
 
 dependencies {
+    // the voice visualizer's side of Simple Voice Chat; nothing is needed at run time unless it is installed
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:2.5.0"
     // 26.x ships unobfuscated, so there is nothing to map or remap
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"

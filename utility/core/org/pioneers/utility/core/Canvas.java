@@ -25,6 +25,14 @@ public interface Canvas {
         image(texture, x, y, w, h, u0, v0, u1, v1, 0xFFFFFFFF);
     }
 
+    /** a player's face from their skin */
+    default void face(String uuid, float x, float y, float size, int argb) {
+    }
+
+    /** the picture of what is behind the player, cut to the box's shape; see Game.mirrorShown */
+    default void mirror(float x, float y, float w, float h, boolean flip) {
+    }
+
     /** the size of one screen pixel in GUI pixels */
     float pixel();
 

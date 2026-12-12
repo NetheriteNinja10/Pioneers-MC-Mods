@@ -56,8 +56,10 @@ public final class GroupsView extends UiView {
         return known[1];
     }
 
-    private static boolean styled(List<? extends Config.Rule> rules, Config.ItemGroup g) {
-        for (Config.Rule r : rules) if (r.by == Config.MatchBy.GROUP && g.name.equalsIgnoreCase(r.match)) return true;
+    private static boolean styled(Config.ItemGroup g, boolean tooltip) {
+        for (Config.ItemRule r : Config.data.rules) {
+            if (r.by == Config.MatchBy.GROUP && g.name.equalsIgnoreCase(r.match)) return (tooltip ? r.tooltip : r.border) != null;
+        }
         return false;
     }
 
@@ -91,10 +93,10 @@ public final class GroupsView extends UiView {
             button(c, x, y, 38, 16, "Items", mx, my);
             x += 41;
             button(c, x, y, 40, 16, "Border", mx, my);
-            if (styled(Config.data.borders.rules, g)) c.fill(x + 36, y + 1, x + 39, y + 4, 0xFF55FF55);
+            if (styled(g, false)) c.fill(x + 36, y + 1, x + 39, y + 4, 0xFF55FF55);
             x += 43;
             button(c, x, y, 44, 16, "Tooltip", mx, my);
-            if (styled(Config.data.tooltips.rules, g)) c.fill(x + 40, y + 1, x + 43, y + 4, 0xFF55FF55);
+            if (styled(g, true)) c.fill(x + 40, y + 1, x + 43, y + 4, 0xFF55FF55);
             x += 47;
             button(c, x, y, 30, 16, "Size", mx, my);
             if (Config.data.view.sizes.containsKey(ItemGroups.KEY + g.name)) c.fill(x + 26, y + 1, x + 29, y + 4, 0xFF55FF55);
@@ -137,11 +139,11 @@ public final class GroupsView extends UiView {
                     game.back();
                 }
             } else if (mx >= x + 41 && mx < x + 81) {
-                Config.BorderRule rule = ItemGroups.borderRule(g);
-                game.open(new StyleView(game, g.name, rule.style, rule));
+                Config.ItemRule rule = ItemGroups.borderRule(g);
+                game.open(new StyleView(game, g.name, rule.border, rule));
             } else if (mx >= x + 84 && mx < x + 128) {
-                Config.TooltipRule rule = ItemGroups.tooltipRule(g);
-                game.open(new StyleView(game, g.name, rule.style, rule));
+                Config.ItemRule rule = ItemGroups.tooltipRule(g);
+                game.open(new StyleView(game, g.name, rule.tooltip, rule));
             } else if (mx >= x + 131 && mx < x + 161) {
                 Config.data.view.sizes.putIfAbsent(ItemGroups.KEY + g.name, 1f);
                 game.open(new ItemSizeView(game));

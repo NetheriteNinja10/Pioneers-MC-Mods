@@ -89,7 +89,7 @@ public final class PostProcessor {
     public static boolean wanted() {
         RenderConfig.Data c = RenderConfig.settings;
         return PioneersRenderer.enabled() && !failed && (c.bloom || c.godRays || c.lensFlare || c.fog || c.grading
-                || c.ambientOcclusion || c.chromatic || c.grain);
+                || c.ambientOcclusion || c.chromatic || c.grain || c.cryingAura && org.pioneers.renderer.color.Auras.count() > 0);
     }
 
     public static void render(Minecraft mc, Camera camera) {
@@ -112,6 +112,7 @@ public final class PostProcessor {
 
     /** Called just before the hand is drawn, which clears the depth buffer. */
     public static void captureDepth(Minecraft mc) {
+        org.pioneers.renderer.color.Auras.update(mc.level);
         if (!wanted() || mc.level == null || failed || mc.gameRenderer.isPanoramicMode()) return;
         try {
             RenderTarget target = mc.getMainRenderTarget();
@@ -255,6 +256,19 @@ public final class PostProcessor {
         GL20.glUniform4f(composite.loc("u_Fog"), fog[0], fog[1], fog[2], density);
         GL20.glUniformMatrix4fv(composite.loc("u_InvProj"), false, matrix);
         GL20.glUniform2f(composite.loc("u_Aspect"), (float) target.width / target.height, 0);
+        int auras = org.pioneers.renderer.color.Auras.count();
+        GL20.glUniform1i(composite.loc("u_AuraCount"), auras);
+        if (auras > 0) {
+            float[] turn = new float[9];
+            org.pioneers.renderer.Util.viewToWorld(camera).get(turn);
+            GL20.glUniformMatrix3fv(composite.loc("u_ViewToWorld"), false, turn);
+            net.minecraft.world.phys.Vec3 eye = camera.getPosition();
+            for (int i = 0; i < auras; i++) {
+                net.minecraft.core.BlockPos at = org.pioneers.renderer.color.Auras.get(i);
+                GL20.glUniform3f(composite.loc("u_Auras[" + i + "]"), (float) (at.getX() + 0.5 - eye.x),
+                        (float) (at.getY() + 0.5 - eye.y), (float) (at.getZ() + 0.5 - eye.z));
+            }
+        }
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
 
         // put things back

@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -43,6 +44,7 @@ public final class Hud {
     public static void init(Game host) {
         game = host;
         ImageStore.init(host);
+        Voice.self = host::playerId;
         TooltipArt.init(host);
         Muffler.init(host);
         ELEMENTS.clear();
@@ -57,6 +59,9 @@ public final class Hud {
         ELEMENTS.add(new Element("cooldown", "Attack cooldown", 0.5f, 0.54f, Hud::cooldown));
         ELEMENTS.add(new Element("inputs", "Input timeline", 0.01f, 0.02f, InputTimeline::draw));
         ELEMENTS.add(new Element("flushed", "Handled inputs", 0.99f, 0.45f, InputTimeline::drawFlushed));
+        ELEMENTS.add(new Element("warn_effects", "Effect running out warning", 0.5f, 0.4f, (c, p) -> warnings(c, p, Kind.EFFECTS)));
+        ELEMENTS.add(new Element("mirror", "Rear view mirror", 0.5f, 0.01f, Hud::mirror));
+        ELEMENTS.add(new Element("voice", "Voice visualizer", 0.99f, 0.24f, (c, p) -> Voice.draw(c, game, p)));
     }
 
     /** the fixed elements, then one for each of the user's pictures */
@@ -86,6 +91,56 @@ public final class Hud {
             if (screenOpen && e.id.equals("inventory") && Config.data.inventory.hideInScreens) continue;
             draw(c, e, false);
         }
+        toast(c);
+    }
+
+    /** what is still drawn with the HUD hidden */
+    public static void renderHidden(Canvas c) {
+        if (Config.data.voice.respectHudHidden) return;
+        for (Element e : elements()) {
+            if (e.id.equals("voice")) draw(c, e, false);
+        }
+    }
+
+    private static String message = "";
+    private static long messageAt;
+
+    /** a short note above the middle of the screen */
+    static void toast(String text) {
+        message = text;
+        messageAt = System.currentTimeMillis();
+    }
+
+    private static void toast(Canvas c) {
+        long age = System.currentTimeMillis() - messageAt;
+        if (age > 1500) return;
+        int alpha = (int) (255 * Math.min(1, (1500 - age) / 300f));
+        if (alpha < 8) return;
+        c.text(message, (c.width() - c.textWidth(message)) / 2f, c.height() - 72, alpha << 24 | 0xFFFFFF);
+    }
+
+    static String lore(Game.Stack s) {
+        return game == null || s.handle() == null ? "" : game.lore(s.handle());
+    }
+
+    /** whether the mirror is to be drawn, so the game renders the view behind */
+    public static boolean mirrorShown() {
+        Config.Mirror cfg = Config.data.mirror;
+        return cfg.key == Config.MirrorKey.HOLD ? Keys.mirrorHeld() : cfg.enabled;
+    }
+
+    private static Size mirror(Canvas c, boolean preview) {
+        Config.Mirror cfg = Config.data.mirror;
+        if (!preview && !mirrorShown()) return Size.NONE;
+        float w = cfg.width, h = cfg.height;
+        c.fill(-1, -1, w + 1, h + 1, cfg.border);
+        if (preview && !mirrorShown()) {
+            c.fill(0, 0, w, h, 0xFF39435C);
+            c.text("rear view", (w - c.textWidth("rear view")) / 2, h / 2 - 4, 0xFFFFFFFF);
+        } else {
+            c.mirror(0, 0, w, h, cfg.flip);
+        }
+        return new Size(w, h);
     }
 
     /** the element's rectangle in screen coordinates */
@@ -218,7 +273,7 @@ public final class Hud {
             float h = cfg.horizontal ? 28 : 18;
             c.fill(x, y, x + w, y + h, shade(cfg.opacity));
             c.item(s.handle(), cfg.horizontal ? x + (w - 16) / 2 : x + 1, y + 1,
-                    cfg.durability == Config.DurabilityText.BAR && s.maxDamage() > 0);
+                    (cfg.durability == Config.DurabilityText.BAR || cfg.bar) && s.maxDamage() > 0);
             if (!text.isEmpty()) {
                 int colour = 0xFFFFFFFF;
                 if (s.maxDamage() > 0) {
@@ -285,15 +340,28 @@ public final class Hud {
             LONGEST.keySet().retainAll(active);
         }
         Set<String> now = new HashSet<>();
-        for (Warning w : warnings()) now.add(w.kind + (w.kind == Kind.ARMOUR ? w.item.id() : ""));
+        for (Warning w : warnings()) now.add(w.kind + w.key);
         // a sound only for something that was not already being warned about
         if (!warned.containsAll(now) && Config.data.warnings.sound) game.playWarning();
         warned = now;
     }
 
-    private enum Kind { HEALING, POTIONS, APPLES, ARMOUR }
+    private enum Kind { HEALING, POTIONS, APPLES, ARMOUR, EFFECTS }
 
-    private record Warning(Kind kind, String text, Game.Stack item) {
+    /** key: what tells two warnings of a kind apart; effect: the icon to show, or null */
+    private record Warning(Kind kind, String text, Game.Stack item, String key, Object effect) {
+        Warning(Kind kind, String text, Game.Stack item) {
+            this(kind, text, item, item.empty() ? "" : item.id(), null);
+        }
+    }
+
+    /** whether a comma separated list of names, empty for all, takes this one */
+    static boolean listed(String list, String name) {
+        if (list == null || list.isBlank()) return true;
+        for (String part : list.split(",")) {
+            if (!part.isBlank() && name.toLowerCase(Locale.ROOT).contains(part.trim().toLowerCase(Locale.ROOT))) return true;
+        }
+        return false;
     }
 
     private static Warning armourWarning(Game.Stack s, int percent) {
@@ -338,7 +406,20 @@ public final class Hud {
                 if (percent <= cfg.armourPercent) out.add(armourWarning(s, percent));
             }
         }
+        if (cfg.effects) {
+            for (Game.Effect e : game.effects()) {
+                if (e.infinite() || e.ticks() > cfg.effectSeconds * 20 || !listed(cfg.effectFilter, e.name())) continue;
+                if (cfg.effectSkipAmbient && game.ambient(e.handle())) continue;
+                out.add(effectWarning(e));
+            }
+        }
         return out;
+    }
+
+    private static Warning effectWarning(Game.Effect e) {
+        String level = e.amplifier() > 0 ? " " + (e.amplifier() + 1) : "";
+        return new Warning(Kind.EFFECTS, e.name() + level + " ends in " + (e.ticks() + 19) / 20 + "s", Game.Stack.EMPTY,
+                e.name(), e.handle());
     }
 
     private static Warning sample(Kind kind) {
@@ -347,6 +428,7 @@ public final class Hud {
             case POTIONS -> new Warning(kind, "Healing potions low: 1", Game.Stack.EMPTY);
             case APPLES -> new Warning(kind, "Golden apples low: 3", Game.Stack.EMPTY);
             case ARMOUR -> armourWarning(game.stackOf("minecraft:diamond_chestplate"), 12);
+            case EFFECTS -> new Warning(kind, "Fire Resistance ends in 9s", Game.Stack.EMPTY, "", null);
         };
     }
 
@@ -359,12 +441,13 @@ public final class Hud {
         int colour = cfg.colour;
         if (cfg.pulse && System.currentTimeMillis() % 1000 > 500) colour = colour & 0xFFFFFF | 0xB0000000;
         float width = 0;
-        for (Warning w : lines) width = Math.max(width, c.textWidth(w.text) * 1.5f + (w.item.empty() ? 0 : 19));
+        for (Warning w : lines) width = Math.max(width, c.textWidth(w.text) * 1.5f + (w.item.empty() && w.effect == null ? 0 : 19));
         float y = 0;
         for (Warning w : lines) {
-            float icon = w.item.empty() ? 0 : 19, row = w.item.empty() ? 15 : 18;
+            float icon = w.item.empty() && w.effect == null ? 0 : 19, row = icon == 0 ? 15 : 18;
             float x = (width - c.textWidth(w.text) * 1.5f - icon) / 2;
-            if (icon > 0) c.item(w.item.handle(), x, y, false);
+            if (w.effect != null) c.effectIcon(w.effect, x, y, 17);
+            else if (icon > 0) c.item(w.item.handle(), x, y, false);
             c.push(x + icon, y + (icon > 0 ? 2.5f : 0), 1.5f);
             c.text(w.text, 0, 0, colour);
             c.pop();

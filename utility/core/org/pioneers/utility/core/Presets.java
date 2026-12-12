@@ -58,7 +58,9 @@ public final class Presets {
         add(out, "backgrounds", d.background.file);
         for (Config.HudImage image : d.images) add(out, "images", image.file);
         add(out, "tooltips", d.tooltips.style.picture);
-        for (Config.TooltipRule rule : d.tooltips.rules) add(out, "tooltips", rule.style.picture);
+        for (Config.ItemRule rule : d.rules) {
+            if (rule.tooltip != null) add(out, "tooltips", rule.tooltip.picture);
+        }
         Path panorama = Config.file("panoramas", d.background.panorama);
         for (int i = 0; panorama != null && i < 6; i++) {
             Path face = panorama.resolve("panorama_" + i + ".png");
@@ -116,8 +118,8 @@ public final class Presets {
                 image.file = names.getOrDefault("images/" + image.file, image.file);
             }
             next.tooltips.style.picture = names.getOrDefault("tooltips/" + next.tooltips.style.picture, next.tooltips.style.picture);
-            for (Config.TooltipRule rule : next.tooltips.rules) {
-                rule.style.picture = names.getOrDefault("tooltips/" + rule.style.picture, rule.style.picture);
+            for (Config.ItemRule rule : next.rules) {
+                if (rule.tooltip != null) rule.tooltip.picture = names.getOrDefault("tooltips/" + rule.tooltip.picture, rule.tooltip.picture);
             }
             apply(next);
         } catch (RuntimeException bad) {

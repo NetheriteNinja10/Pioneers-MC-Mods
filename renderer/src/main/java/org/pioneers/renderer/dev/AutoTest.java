@@ -125,6 +125,9 @@ public final class AutoTest {
             keepScreen = true;
             mc.options.hideGui = false;
             mc.setScreen(new net.minecraft.client.gui.screens.options.VideoSettingsScreen(null, mc, mc.options));
+        } else if (step.startsWith("window ")) {
+            String[] size = step.split(" ");
+            org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), Integer.parseInt(size[1]), Integer.parseInt(size[2]));
         } else if (step.equals("screen close")) {
             keepScreen = false;
             mc.setScreen(null);

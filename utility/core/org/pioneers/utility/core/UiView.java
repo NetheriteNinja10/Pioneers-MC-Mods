@@ -30,6 +30,11 @@ public abstract class UiView {
     public void dropped(List<Path> files) {
     }
 
+    /** text pasted whole; false to have it typed letter by letter instead */
+    public boolean paste(String text) {
+        return false;
+    }
+
     /** true while a text box is open, so Escape closes the box and not the screen */
     public boolean typing() {
         return false;

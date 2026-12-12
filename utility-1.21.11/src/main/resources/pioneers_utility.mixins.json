@@ -42,7 +42,9 @@
     "ScreenMixin",
     "ShieldRendererMixin",
     "SoundEngineMixin",
-    "SplashRendererMixin"
+    "SplashRendererMixin",
+    "MirrorMixin",
+    "PlayerTabMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

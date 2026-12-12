@@ -91,6 +91,29 @@ float pr_leave(vec3 q, vec3 dir, vec3 inv, float size) {
     return min(t.x, min(t.y, t.z));
 }
 
+// A plant is two crossed planes with blades of uneven height: how much of a ray through its block gets past them.
+float pr_plantPass(vec3 q, vec3 dir, float code) {
+    vec3 cell = floor(q);
+    vec3 o = q - cell;
+    float tall = code < 0.262 ? 0.8 : code < 0.286 ? 1.0 : 0.75;
+    float through = 1.0;
+    for (int plane = 0; plane < 2; plane++) {
+        float denom = plane == 0 ? dir.x - dir.z : dir.x + dir.z;
+        if (abs(denom) < 1e-4) continue;
+        float t = (plane == 0 ? o.z - o.x : 1.0 - o.x - o.z) / denom;
+        if (t < 0.01) continue;
+        vec3 hit = o + dir * t;
+        if (hit.x < 0.08 || hit.x > 0.92 || hit.z < 0.08 || hit.z > 0.92 || hit.y < 0.0 || hit.y > tall) continue;
+        float blade = fract(sin(dot(vec3(floor(hit.x * 16.0), cell.x + float(plane) * 17.0, cell.z), vec3(12.99, 78.23, 37.72))) * 43758.55);
+        if (hit.y < tall * (0.3 + 0.7 * blade)) through *= 0.4;
+    }
+    return through;
+}
+
+bool pr_isPlant(float code) {
+    return code > 0.24 && code < 0.31;
+}
+
 // How much of the light along a ray from origin survives. origin sits "lift" blocks off the receiving surface and the
 // ray climbs "rise" blocks per block travelled away from it. clear comes back as the narrowest miss, in cone radii.
 //
@@ -109,6 +132,10 @@ vec3 pr_trace(vec3 origin, vec3 dir, float maxDist, float lift, float rise, out 
     float stretch = 1.0 / max(abs(dir.x), max(abs(dir.y), abs(dir.z)));
     bool soft = spread > 0.0;
     bool passed = false; // just left a partial blocker: its own wall is not a near miss
+    // a plant standing on the lit surface shades it from inside the very first block
+    vec3 first = origin + pr_staticOffset;
+    float standing = texelFetch(pr_shade, ivec3(mod(floor(first), size)), 0).r;
+    if (pr_isPlant(standing) && fract(first.y) < 0.12) transmit *= pr_plantPass(first, dir, standing);
     // the block the ray starts in is the surface's own air: begin at the next one
     float t = pr_leave(origin + pr_staticOffset, dir, inv, 1.0) + 0.002;
     for (int i = 0; i < 112; i++) {
@@ -120,7 +147,8 @@ vec3 pr_trace(vec3 origin, vec3 dir, float maxDist, float lift, float rise, out 
         ivec3 at = ivec3(mod(floor(q), size));
         float blocked = texelFetch(pr_shade, at, 0).r;
         if (blocked > 0.0) {
-            if (blocked > 0.02) transmit *= 1.0 - blocked;
+            if (pr_isPlant(blocked)) transmit *= pr_plantPass(q, dir, blocked);
+            else if (blocked > 0.02) transmit *= 1.0 - blocked;
             else transmit *= texelFetch(pr_filter, at, 0).rgb;
             if (max(transmit.r, max(transmit.g, transmit.b)) < 0.04) return vec3(0.0);
             passed = true;

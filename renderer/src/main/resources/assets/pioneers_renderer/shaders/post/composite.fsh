@@ -20,6 +20,9 @@ uniform sampler2D u_Hand;   // the depth left after the hand pass: only the hand
 uniform float u_HandMask;   // 1 when u_Hand is this frame's
 uniform float u_FlareVis;   // 0 when the sun is below the horizon or hidden by weather, up to 1       // 0..1 how much highlight compression
 out vec4 fragColor;
+uniform int u_AuraCount;
+uniform vec3 u_Auras[24];   // crying obsidian block centres relative to the camera
+uniform mat3 u_ViewToWorld;
 
 vec3 viewPosition(vec2 coord, float depth) {
     vec4 ndc = vec4(coord * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
@@ -92,6 +95,18 @@ float ambientOcclusion(float depth) {
     return weight > 0.0 ? sum / weight : 1.0;
 }
 
+// The faint violet breath around crying obsidian: how closely the view ray passes each block before it hits anything.
+float aura(vec3 dir, float reach) {
+    float most = 0.0;
+    for (int i = 0; i < u_AuraCount; i++) {
+        vec3 c = u_Auras[i];
+        float t = clamp(dot(c, dir), 0.0, reach);
+        float d = length(max(abs(dir * t - c) - 0.5, 0.0));
+        most = max(most, exp(-d * 6.0) * (1.0 - smoothstep(24.0, 32.0, length(c))));
+    }
+    return most;
+}
+
 void main() {
     vec3 colour;
     if (u_Fx.y > 0.0) {
@@ -117,6 +132,12 @@ void main() {
         colour = mix(colour, haze, amount * 0.6);
     }
 
+    if (u_AuraCount > 0 && !hand) {
+        vec3 view = viewPosition(uv, min(depth, 0.99999));
+        float reach = depth < 0.99999 ? length(view) : 1000.0;
+        float breath = 0.85 + 0.15 * sin(u_Fx.w * 1.8849556);
+        colour += vec3(0.50, 0.14, 1.0) * 0.26 * breath * aura(normalize(u_ViewToWorld * view), reach);
+    }
     if (u_Effects.x > 0.0) colour += texture(u_Bloom, uv).rgb * u_Effects.x;
     if (u_Effects.y > 0.0 && !hand) colour += texture(u_Rays, uv).rgb * u_SunColor * u_Effects.y;
     if (u_Effects.z > 0.0 && u_FlareVis > 0.0) {

@@ -245,6 +245,75 @@ public final class McGame implements Game {
         return p == null ? null : new Where(p.getX(), p.getY(), p.getZ(), p.level().dimension().location().toString());
     }
 
+    private final McComponents components = new McComponents();
+
+    @Override
+    public org.pioneers.utility.core.ComponentsApi components() {
+        return components;
+    }
+
+    @Override
+    public String lore(Object handle) {
+        var lore = ((ItemStack) handle).get(net.minecraft.core.component.DataComponents.LORE);
+        if (lore == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (var line : lore.lines()) out.append(line.getString()).append('\n');
+        return out.toString();
+    }
+
+    @Override
+    public String nameOf(String uuid) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() == null) return null;
+        var info = mc.getConnection().getPlayerInfo(java.util.UUID.fromString(uuid));
+        if (info == null) return null;
+        var shown = info.getTabListDisplayName();
+        return shown != null ? shown.getString() : info.getProfile().getName();
+    }
+
+    @Override
+    public boolean chatOpen() {
+        return Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+    }
+
+    @Override
+    public float reach() {
+        return player() == null ? 3 : (float) player().entityInteractionRange();
+    }
+
+    @Override
+    public float spearReach() {
+        // this version has no spears of its own; a mod's counts by its name
+        ItemStack held = player() == null ? ItemStack.EMPTY : player().getMainHandItem();
+        boolean spear = !held.isEmpty()
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(held.getItem()).getPath().endsWith("spear");
+        return spear ? Math.max(4.5f, reach()) : 0;
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public boolean ambient(Object effect) {
+        if (player() == null || effect == null) return false;
+        var on = player().getEffect((net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>) effect);
+        return on != null && on.isAmbient();
+    }
+
+    @Override
+    public int modifiers() {
+        return (net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 1 : 0)
+                | (net.minecraft.client.gui.screens.Screen.hasControlDown() ? 2 : 0);
+    }
+
+    @Override
+    public String clipboard() {
+        return Minecraft.getInstance().keyboardHandler.getClipboard();
+    }
+
+    @Override
+    public void clipboard(String text) {
+        Minecraft.getInstance().keyboardHandler.setClipboard(text);
+    }
+
     @Override
     public String playerName() {
         return Minecraft.getInstance().getUser().getName();

@@ -47,6 +47,8 @@ public final class Config {
         @Opt("Custom item sizes") public boolean itemSizes = true;
         @Opt("Item sizes apply in third person") public boolean sizesThirdPerson = false;
         @Opt("Item sizes apply to dropped items") public boolean sizesDropped = false;
+        @Opt(value = "Particle cosmetics", note = "yours and other players'") public boolean particles = true;
+        @Opt(value = "Ping numbers", note = "in the player list") public boolean pingNumbers = false;
         /** item id to scale, edited on its own screen */
         public Map<String, Float> sizes = new LinkedHashMap<>();
     }
@@ -70,6 +72,7 @@ public final class Config {
         @Opt("Off hand") public boolean offHand = true;
         @Opt("Horizontal") public boolean horizontal = false;
         @Opt("Durability display") public DurabilityText durability = DurabilityText.VALUE;
+        @Opt("Durability bar as well") public boolean bar = false;
         @Opt("Arrow count") public boolean arrows = true;
         @Opt("Free inventory slots") public boolean freeSlots = true;
         @Opt("Background opacity") public float opacity = 0;
@@ -99,6 +102,10 @@ public final class Config {
         @Opt(value = "Warn at this many hearts or fewer", min = 0.5f, max = 20, step = 0.5f) public float hearts = 5;
         @Opt("Low healing potion warning") public boolean potions = false;
         @Opt(value = "Warn at this many potions or fewer", min = 0, max = 36, step = 1) public int potionThreshold = 2;
+        @Opt("Potion effect running out") public boolean effects = false;
+        @Opt(value = "Warn this many seconds before", min = 1, max = 120, step = 1, hard = 3600) public int effectSeconds = 15;
+        @Opt(value = "Only these effects", note = "names with commas, empty: all") public String effectFilter = "";
+        @Opt("Skip beacon and conduit effects") public boolean effectSkipAmbient = true;
     }
 
     public static final class Crosshair {
@@ -137,6 +144,75 @@ public final class Config {
         @Opt("No pearl interpolation") public boolean noPearl = false;
         @Opt("Pearl: ghost at the real hitbox") public boolean pearlGhost = true;
         @Opt(value = "Raw input buffer", note = "Windows only") public boolean rawInput = false;
+    }
+
+    public static final class HitRange {
+        @Opt(value = "Hit range circle", note = "has its own key binding") public boolean enabled = false;
+        @Opt(value = "Colour", colour = true) public int colour = 0xC0FF5555;
+        @Opt(value = "Line width", min = 0.01f, max = 0.2f, step = 0.01f) public float width = 0.04f;
+        @Opt("Spear reach circle") public boolean spear = false;
+        @Opt("Spear circle only with a spear in hand") public boolean spearOnlyHeld = true;
+        @Opt(value = "Spear circle colour", colour = true) public int spearColour = 0xC055C8FF;
+    }
+
+    public enum MirrorKey { TOGGLE, HOLD }
+
+    public static final class Mirror {
+        @Opt("Rear view mirror") public boolean enabled = false;
+        @Opt(value = "Its key", note = "toggles it, or shows it while held") public MirrorKey key = MirrorKey.TOGGLE;
+        @Opt(value = "Width", min = 60, max = 320, step = 4, hard = 1000) public int width = 160;
+        @Opt(value = "Height", min = 24, max = 160, step = 2, hard = 600) public int height = 50;
+        @Opt(value = "Pictures per second", min = 5, max = 60, step = 5, hard = 240) public int rate = 30;
+        @Opt("Mirrored, like a real one") public boolean flip = true;
+        @Opt(value = "Border colour", colour = true) public int border = 0xFF15171C;
+    }
+
+    public enum VoiceSort { RECENT, DISTANCE, ALPHABETICAL }
+
+    public enum VoiceAlign { LEFT, RIGHT }
+
+    public enum VoiceStack { DOWN, UP }
+
+    public enum Indicator { WAVE, BARS, DOT }
+
+    public enum VoiceDistance { OFF, BLOCKS }
+
+    public static final class Voice {
+        @Opt(value = "Voice visualizer", note = "needs Simple Voice Chat") public boolean enabled = false;
+        @Opt("Show yourself") public boolean showSelf = true;
+        @Opt("Order") public VoiceSort sort = VoiceSort.RECENT;
+        @Opt(value = "Most shown", min = 1, max = 32, step = 1) public int maxEntries = 8;
+        @Opt("Alignment") public VoiceAlign alignment = VoiceAlign.RIGHT;
+        @Opt("List grows") public VoiceStack stack = VoiceStack.DOWN;
+        @Opt(value = "Space between rows", min = 0, max = 40, step = 1) public int entrySpacing = 0;
+        @Opt("Face") public boolean showFace = true;
+        @Opt(value = "Face size", min = 4, max = 48, step = 1) public int iconSize = 8;
+        @Opt("Name") public boolean showName = true;
+        @Opt(value = "Name scale", min = 0.5f, max = 2, step = 0.05f) public float nameScale = 1;
+        @Opt(value = "Longest name", min = 20, max = 260, step = 5) public int maxNameWidth = 120;
+        @Opt("Distance") public VoiceDistance distance = VoiceDistance.OFF;
+        @Opt("Speaking indicator") public boolean showIndicator = true;
+        @Opt("Indicator style") public Indicator indicator = Indicator.WAVE;
+        @Opt(value = "Level sensitivity", min = 0.2f, max = 3, step = 0.1f) public float sensitivity = 1;
+        @Opt("Show whispering differently") public boolean whisperDistinct = true;
+        @Opt(value = "Whisper dimming", min = 0.1f, max = 1, step = 0.05f) public float whisperDim = 0.55f;
+        @Opt("Row background") public boolean background = false;
+        @Opt(value = "Background colour", colour = true) public int backgroundColour = 0xFF000000;
+        @Opt(value = "Background opacity", min = 0, max = 1) public float backgroundOpacity = 0.45f;
+        @Opt("Row border") public boolean border = false;
+        @Opt(value = "Border colour", colour = true) public int borderColour = 0xFFFFFFFF;
+        @Opt(value = "Corner radius", min = 0, max = 8, step = 1) public int cornerRadius = 3;
+        @Opt(value = "Padding", min = 0, max = 16, step = 1) public int innerPadding = 4;
+        @Opt(value = "Name colour", colour = true) public int nameColour = 0xFFFFFFFF;
+        @Opt(value = "Speaking colour", colour = true) public int speakingColour = 0xFF55FF55;
+        @Opt(value = "Whisper colour", colour = true) public int whisperColour = 0xFFAAAAAA;
+        @Opt(value = "Stays after the last sound (ms)", min = 50, max = 2000, step = 50) public int speakingTimeoutMs = 300;
+        @Opt(value = "Holds (ms)", min = 0, max = 2000, step = 50) public int holdMs = 150;
+        @Opt(value = "Fade in (ms)", min = 0, max = 2000, step = 20) public int fadeInMs = 120;
+        @Opt(value = "Fade out (ms)", min = 0, max = 4000, step = 50) public int fadeOutMs = 400;
+        @Opt("Slide in") public boolean slideIn = true;
+        @Opt("Hide with the HUD (F1)") public boolean respectHudHidden = true;
+        @Opt("Hide while chat is open") public boolean hideWhenChatOpen = false;
     }
 
     public static final class Banner {
@@ -385,7 +461,7 @@ public final class Config {
     }
 
     /** What a rule for item borders or tooltips looks at. The most particular wins: item, then name, then colour. */
-    public enum MatchBy { ITEM, GROUP, NAME, COLOUR }
+    public enum MatchBy { ITEM, GROUP, NAME, NAME_IN_GROUP, COLOUR }
 
     /** A named set of items that border and tooltip rules and item sizes can take as one. */
     public static final class ItemGroup {
@@ -459,6 +535,16 @@ public final class Config {
         public MatchBy by = MatchBy.ITEM;
         /** an item id, the name of an item group, part of a name, or a name colour as RRGGBB */
         public String match = "";
+        /** name rules: also look in the item's lore */
+        public boolean lore;
+        /** NAME_IN_GROUP rules: the group the item must be in too */
+        public String group = "";
+    }
+
+    /** One rule for both looks; a null style leaves that look to the rules below it, then to the global style. */
+    public static final class ItemRule extends Rule {
+        public TooltipStyle tooltip;
+        public BorderStyle border;
     }
 
     public static final class BorderRule extends Rule {
@@ -474,20 +560,22 @@ public final class Config {
         @Opt("In inventories and chests") public boolean inventories = true;
         @Opt("On the hotbar") public boolean hotbar = true;
         public BorderStyle style = new BorderStyle();
-        public List<BorderRule> rules = new ArrayList<>();
+        /** only read from settings of older versions; see Data.rules */
+        public List<BorderRule> rules;
     }
 
     public static final class Tooltips {
         @Opt("Fancy item tooltips") public boolean enabled = false;
         public TooltipStyle style = new TooltipStyle();
-        public List<TooltipRule> rules = new ArrayList<>(List.of(dragonEgg()));
+        /** only read from settings of older versions; see Data.rules */
+        public List<TooltipRule> rules;
     }
 
     /** The one rule that comes ready made; it can be changed or removed like any other. */
-    static TooltipRule dragonEgg() {
-        TooltipRule rule = new TooltipRule();
+    static ItemRule dragonEgg() {
+        ItemRule rule = new ItemRule();
         rule.match = "minecraft:dragon_egg";
-        TooltipStyle s = rule.style;
+        TooltipStyle s = rule.tooltip = new TooltipStyle();
         s.background = TooltipBackground.VOID;
         s.top = 0xF61B0632;
         s.bottom = 0xF6030108;
@@ -509,6 +597,11 @@ public final class Config {
         public Background background = new Background();
         public Shulker shulker = new Shulker();
         public List<ItemGroup> groups = new ArrayList<>();
+        /** item borders and tooltips, the first that fits an item wins */
+        public List<ItemRule> rules = new ArrayList<>(List.of(dragonEgg()));
+        public HitRange hitRange = new HitRange();
+        public Mirror mirror = new Mirror();
+        public Voice voice = new Voice();
         public Borders borders = new Borders();
         public Tooltips tooltips = new Tooltips();
         public Glint glint = new Glint();
@@ -535,7 +628,7 @@ public final class Config {
     }
 
     static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
     public static Data data = new Data();
     public static Path dir;
 
@@ -579,8 +672,45 @@ public final class Config {
             d.hits.enabled = false;
             d.chams.enabled = false;
         }
+        if (d.version < 4) combineRules(d);
         d.version = VERSION;
         return d;
+    }
+
+    /** Border and tooltip rules were two lists ranked by kind; now one list in order, tooltip rules first. */
+    private static void combineRules(Data d) {
+        d.rules = new ArrayList<>();
+        if (d.tooltips.rules == null) d.rules.add(dragonEgg());
+        for (MatchBy by : MatchBy.values()) {
+            if (d.tooltips.rules == null) break;
+            for (TooltipRule old : d.tooltips.rules) {
+                if (old.by != by) continue;
+                ItemRule rule = new ItemRule();
+                rule.by = old.by;
+                rule.match = old.match;
+                rule.tooltip = old.style;
+                d.rules.add(rule);
+            }
+        }
+        for (MatchBy by : MatchBy.values()) {
+            if (d.borders.rules == null) break;
+            for (BorderRule old : d.borders.rules) {
+                if (old.by != by) continue;
+                ItemRule same = null;
+                for (ItemRule rule : d.rules) {
+                    if (rule.by == by && rule.border == null && rule.match.equalsIgnoreCase(old.match)) same = rule;
+                }
+                if (same == null) {
+                    same = new ItemRule();
+                    same.by = old.by;
+                    same.match = old.match;
+                    d.rules.add(same);
+                }
+                same.border = old.style;
+            }
+        }
+        d.tooltips.rules = null;
+        d.borders.rules = null;
     }
 
     /** A file the user named, inside one of our folders; null when the name is not a plain file name. */

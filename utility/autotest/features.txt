@@ -1,0 +1,84 @@
+# keys, hit range, mirror, voice visualizer, armour bar, effect warning, ping numbers, rules and the component editor
+wait 20
+/gamemode creative
+/time set noon
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule sendCommandFeedback false
+/gamerule announceAdvancements false
+/gamerule doMobSpawning false
+templates
+/tp @s 0 -60 0 0 25
+/fill -5 -60 -7 5 -57 -7 minecraft:red_wool
+/setblock 2 -60 -4 minecraft:gold_block
+/item replace entity @s weapon.mainhand with diamond_sword[enchantments={levels:{"minecraft:sharpness":5}},custom_name='{"text":"Blade","italic":false}']
+/item replace entity @s armor.chest with iron_chestplate[damage=100]
+/effect give @s speed 14 1
+set hitRange.enabled true
+set hitRange.spear true
+set hitRange.spearOnlyHeld false
+set mirror.enabled true
+set voice.enabled true
+set voice.background true
+set armour.enabled true
+set armour.bar true
+set warnings.effects true
+wait 160
+speak
+wait 2
+speak
+wait 2
+speak
+shot features_hud
+look 0 55
+wait 5
+speak
+shot features_ring
+look 0 25
+action VELOCITY
+wait 2
+shot features_toast
+set view.pingNumbers true
+/scoreboard objectives add p dummy
+/scoreboard objectives setdisplay list p
+key list down
+wait 20
+shot features_ping
+key list up
+screen rules
+wait 10
+shot features_rules
+screen components
+wait 10
+shot comp_open
+vclick 20 52
+press 269
+press 263
+press 263
+type ,"unbr
+wait 10
+shot comp_suggest
+press 258
+type 3
+wait 5
+
+wait 10
+shot comp_completed
+vclick 215 224
+wait 10
+shot comp_applied
+held
+vclick 20 41
+wait 5
+vclick 40 29
+type food
+wait 10
+shot comp_add
+press 258
+wait 10
+shot comp_added
+press 258
+wait 10
+shot comp_values
+screen close
+quit

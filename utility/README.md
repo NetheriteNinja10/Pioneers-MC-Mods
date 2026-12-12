@@ -112,13 +112,35 @@ They are drawn only for you and change nothing on the server.
 - Reach display now starts off. Totem chams spread farther when dispersal is on (it still starts off). Settings saved by
   0.2.0 are moved over once.
 
+## Added in 0.6.0
+
+- **Key bindings** (Options, Controls, "Pioneers Utility"; none is bound to start with): particle cosmetics, velocity
+  effects, hit effects, hit range circle, rear view mirror, voice visualizer and its settings, and the component editor.
+- **Armour HUD**: "Durability bar as well" keeps the bar under each piece while the number or percentage is shown.
+- **Potion timer warning** (Warnings): names an effect that is about to run out, a chosen number of seconds ahead, for all
+  effects or the ones you list; beacon and conduit effects can be left out.
+- **Ping numbers** (View & items): milliseconds in the player list instead of the bars.
+- **Hit range circle**: your reach drawn on the ground around you, and optionally a second circle for a held spear's
+  longer reach.
+- **Rear view mirror**: a small live view behind you, placed in the HUD editor; the key toggles it or shows it while held.
+  It draws the world a second time, so it costs frames; "Pictures per second" limits how often.
+- **Voice visualizer** (needs Simple Voice Chat): who is speaking, with face, name and a level display. It follows the
+  behaviour and settings of [voice-chat-vizualizer](https://github.com/Maciej-Borkowski/voice-chat-vizualizer) (MIT,
+  (c) Maciej Borkowski), written again for this mod. Its "only in game" setting is left out: this HUD only ever draws in
+  a world.
+- **Component editor** (its key, or "Edit held item's components..." in the menu): every component of the held item, with
+  Tab completion for names and values, a check as you type, formatting, and a text writer for names and lore. Mods'
+  components are listed with the rest. Applying needs creative mode; elsewhere "Copy /give" copies the command.
+- **Border and tooltip rules are one list.** The higher rule wins and the arrows move rules up and down; a rule can give a
+  tooltip, a border or both. Name rules can also search the lore, and a rule can ask for a name within an item group.
+  Older settings are moved over, tooltip rules first.
+
 ## Added in 0.5.0
 
 - **Item groups**: name a set of items once and give it a border, a tooltip style and a size in one go. Menu, Item groups:
   add items by searching (add or remove everything shown, the item in your hand, or everything you carry), then use the
   group's Border, Tooltip and Size buttons. Borders and Tooltips also take a group as a rule ("Add a group of items..."),
-  and Item sizes takes one too. For one item the order is: a rule for that item, then a group rule, then a name rule,
-  then a colour rule. A group can hold up to 2000 items, and there can be 64 groups.
+  and Item sizes takes one too. A group can hold up to 2000 items, and there can be 64 groups.
 - **More tooltip looks** (Item tooltips): seven new backgrounds (glass, stripes, grid, checker, bricks, waves, lava), six
   new borders (rounded, bevel, dashed, neon, brackets, stitch) and eight new effects (snow, rain, fireflies, lightning,
   aurora, scanlines, pulse, bubbles) next to the ones from 0.4.0. Checked on 1.21.1, 1.21.11, 26.3 and 26.4.
@@ -142,8 +164,7 @@ They are drawn only for you and change nothing on the server.
 - **Item tooltips** (off by default): own background, border, name effect, item picture, particles and an extra line.
   A background can be your own picture: put it in `config/pioneers_utility/tooltips/`. The dragon egg comes with a
   rule of its own, which you can change or remove.
-- Both have a global style plus rules for one item, part of a name, or a name colour (rarity). An item rule beats a name
-  rule, which beats a colour rule.
+- Both have a global style plus rules for one item, part of a name, or a name colour (rarity).
 - **Enchant glint** (off by default): one colour, two, or a rainbow, on your items and armour. With player sync on,
   others who use it see your colours and you see theirs; dropped items and mobs keep the vanilla glint. The sync
   server has to be redeployed from this version for that.

@@ -110,6 +110,33 @@ public interface Game {
      */
     Signed sign(byte[] message) throws java.io.IOException;
 
+    /** the text under the item's name, lines joined by newlines */
+    String lore(Object stack);
+
+    /** the name of a player in the player list (including yourself), or null */
+    String nameOf(String uuid);
+
+    boolean chatOpen();
+
+    /** how far the player's attacks reach, in blocks */
+    float reach();
+
+    /** how far the spear in the main hand reaches, or 0 when it is not one */
+    float spearReach();
+
+    /** whether an effect of this kind on the player comes from a beacon or conduit */
+    boolean ambient(Object effect);
+
+    /** 1 for shift, 2 for control, added together */
+    int modifiers();
+
+    String clipboard();
+
+    void clipboard(String text);
+
+    /** what reads and changes the held item's data components */
+    ComponentsApi components();
+
     /** the other players in the world */
     List<Other> players();
 

@@ -62,11 +62,24 @@ public final class ViewScreen extends Screen {
     public boolean keyPressed(KeyEvent e) {
         boolean typing = view.typing();
         if (typing && e.isPaste()) {
-            minecraft.keyboardHandler.getClipboard().strip().chars().forEach(ch -> view.typed((char) ch));
+            String clip = minecraft.keyboardHandler.getClipboard();
+            if (!view.paste(clip)) clip.strip().chars().forEach(ch -> view.typed((char) ch));
             return true;
         }
-        view.key(glfw(e.key()));
+        int code = glfw(e.key());
+        // the editor's Ctrl shortcuts, numbered as the older versions number letters
+        if (code == 0 && minecraft.hasControlDown()) code = letter(e.key());
+        view.key(code);
         return typing || super.keyPressed(e);
+    }
+
+    private static int letter(int key) {
+        if (key == InputConstants.KEY_A) return 'A';
+        if (key == InputConstants.KEY_C) return 'C';
+        if (key == InputConstants.KEY_V) return 'V';
+        if (key == InputConstants.KEY_X) return 'X';
+        if (key == InputConstants.KEY_Z) return 'Z';
+        return 0;
     }
 
     /** 26.x numbers keys as SDL does; the shared views expect the older numbers. */
@@ -79,6 +92,12 @@ public final class ViewScreen extends Screen {
         if (key == InputConstants.KEY_LEFT) return 263;
         if (key == InputConstants.KEY_DOWN) return 264;
         if (key == InputConstants.KEY_UP) return 265;
+        if (key == InputConstants.KEY_TAB) return 258;
+        if (key == InputConstants.KEY_DELETE) return 261;
+        if (key == InputConstants.KEY_PAGEUP) return 266;
+        if (key == InputConstants.KEY_PAGEDOWN) return 267;
+        if (key == InputConstants.KEY_HOME) return 268;
+        if (key == InputConstants.KEY_END) return 269;
         return 0;
     }
 

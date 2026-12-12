@@ -76,6 +76,31 @@ public record McCanvas(GuiGraphicsExtractor graphics) implements Canvas {
     }
 
     @Override
+    public void face(String uuid, float x, float y, float size, int argb) {
+        Minecraft mc = Minecraft.getInstance();
+        java.util.UUID id = java.util.UUID.fromString(uuid);
+        var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(id);
+        var skin = info != null ? info.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(size / 8, size / 8);
+        net.minecraft.client.gui.components.PlayerFaceExtractor.extractRenderState(graphics, skin, 0, 0, 8, argb);
+        graphics.pose().popMatrix();
+    }
+
+    @Override
+    public void mirror(float x, float y, float w, float h, boolean flip) {
+        if (!MirrorView.ready()) return;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(w / 1024, h / 1024);
+        // the copy has its rows bottom up, and the sky's alpha is nothing: draw it turned over and unblended
+        ((org.pioneers.utility.mc.mixin.GuiBlitAccessor) graphics).pioneers$blit(GuiPipeline.OPAQUE_TEXTURED_BACKGROUND,
+                MirrorView.view(), MirrorView.sampler(), 0, 0, 1024, 1024, flip ? 1 : 0, flip ? 0 : 1, 1, 0, -1);
+        graphics.pose().popMatrix();
+    }
+
+    @Override
     public float pixel() {
         return (float) (1.0 / Minecraft.getInstance().getWindow().getGuiScale());
     }

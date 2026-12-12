@@ -42,12 +42,28 @@ public final class Utility implements ClientModInitializer {
         OptOut.register();
         AutoTest.init();
 
+        net.minecraft.client.KeyMapping.Category category =
+                net.minecraft.client.KeyMapping.Category.register(Identifier.fromNamespaceAndPath(ID, "keys"));
+        for (org.pioneers.utility.core.Keys.Action action : org.pioneers.utility.core.Keys.Action.values()) {
+            KEYS.put(action, net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
+                    new net.minecraft.client.KeyMapping(action.label,
+                            com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category)));
+        }
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
+                (handler, client) -> org.pioneers.utility.core.Voice.clear());
+
         ClientTickEvents.START_CLIENT_TICK.register(mc -> InputTimeline.tick());
         ClientTickEvents.END_CLIENT_TICK.register(Utility::tick);
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(ID, "hud"), (graphics, delta) -> {
+        // below the player list, which would otherwise be covered by the mirror
+        HudElementRegistry.attachElementBefore(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.PLAYER_LIST,
+                Identifier.fromNamespaceAndPath(ID, "hud"), (graphics, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.gui.hud.isHidden()) return;
+            if (mc.player == null) return;
             McCanvas canvas = new McCanvas(graphics);
+            if (mc.gui.hud.isHidden()) {
+                if (!(mc.gui.screen() instanceof ViewScreen)) Hud.renderHidden(canvas);
+                return;
+            }
             if (!(mc.gui.screen() instanceof ViewScreen)) Hud.render(canvas, mc.gui.screen() != null);
             Fx.impactOverlay(canvas);
         });
@@ -71,12 +87,23 @@ public final class Utility implements ClientModInitializer {
         });
     }
 
+    private static final java.util.Map<org.pioneers.utility.core.Keys.Action, net.minecraft.client.KeyMapping> KEYS =
+            new java.util.EnumMap<>(org.pioneers.utility.core.Keys.Action.class);
+
+    private static void keys() {
+        org.pioneers.utility.core.Keys.holding(KEYS.get(org.pioneers.utility.core.Keys.Action.MIRROR).isDown());
+        KEYS.forEach((action, key) -> {
+            while (key.consumeClick()) org.pioneers.utility.core.Keys.pressed(GAME, action);
+        });
+    }
+
     private static void tick(Minecraft mc) {
         AutoTest.tick(mc);
         if (mc.level == null || mc.player == null) {
             Tracker.reset();
             return;
         }
+        keys();
         Hud.tick();
         Sync.tick(GAME);
         org.pioneers.utility.core.Panorama.tick(GAME);

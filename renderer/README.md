@@ -38,6 +38,8 @@ the other files for light colours).
 | Pixelated shadows | Shadow rays sample on a snapped texel grid (`shadowPixels`, 0 = smooth, default 16 per block on a fresh install and in every preset; 0.4 moves saved 4s, and 8s from the old Low preset, to 16) | verified: `docs/screenshots/a1_pixel_shadow_0_4_8.png` |
 | Shadow quality | Grazing-angle bias, soft penumbra floor (`shadowEdge`) so barely shadowed surfaces stay light | verified by screenshots: no acne in any shadow shot; the "lift floor" tuning is by eye |
 | Lens flare occlusion | 9 depth taps around the sun against a depth copy taken before the hand pass clears depth; fades off the horizon, behind blocks and off screen | verified, 4 cases: `a4_*` screenshots on all three builds |
+| Plant shadows | Grass, flowers, crops, saplings and sugar cane cast shadows in the voxel trace, as two crossed planes of uneven blades. The game's small random offset of each plant is not followed | verified by screenshot on 1.21.1 and 1.21.11 (`autotest/plants_aura.txt`) |
+| Crying obsidian glow | A faint breathing violet halo round exposed crying obsidian within 32 blocks, up to 24 of them (`cryingAura`, on) | verified by screenshot on 1.21.1 and 1.21.11 |
 | Glowing armor trims | `renderTrim` light pulled towards full brightness (`trimGlow`, `trimGlowStrength`) | verified night screenshots on all three builds; no editor tab (settings screen and Sodium tab only) |
 | Video Settings integration | Sodium config API page (`SodiumConfig`, also on NeoForge via `@ConfigEntryPointForge`) and a vanilla button | verified screenshots; applying a changed value by clicking in the Sodium screen was not exercised |
 | Quality presets (Low/Medium/High/Ultra) and per-feature toggles | `RenderConfig`, settings screen | verified, M6 |
@@ -58,8 +60,8 @@ the other files for light colours).
 
 * **Shadows are ray-marched through a voxel volume, not cascaded shadow maps.** Sodium builds chunk meshes for the
   camera only, so redrawing terrain from the light's view would mean replaying Sodium's internals. Voxel rays give
-  block-accurate edges and cost nothing per chunk, but are not a general shadow map: only full blocks and leaves cast,
-  non-cubic shapes (slabs, fences, plants) do not.
+  block-accurate edges and cost nothing per chunk, but are not a general shadow map: only full blocks, leaves and plants
+  cast; other non-cubic shapes (slabs, fences) do not.
 * Water has no refraction and no reflection of terrain (it would need the opaque scene copied mid-frame inside Sodium).
 * **Without Sodium** (vanilla mode, also the only mode on 1.20.1): coloured light, entities, dynamic lights, sky light,
   coarse per-vertex sun shadows and the whole post pass work. Pixel-grid / per-pixel shadows and water effects live in

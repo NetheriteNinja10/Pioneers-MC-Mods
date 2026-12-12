@@ -275,8 +275,14 @@ final class StaticVolume {
                     for (int x = 0; x < 16; x++) {
                         int rx = ox + x;
                         if (rx < 0 || rx >= SPAN) continue;
-                        if (cells.get(ids[y << 8 | z << 4 | x]).shade() >= 100) {
+                        int shade = cells.get(ids[y << 8 | z << 4 | x]).shade();
+                        if (shade >= 100) {
                             field[(rz * SPAN + ry) * SPAN + rx] = 0;
+                            any = true;
+                        } else if (shade >= 60) {
+                            // a plant counts as one block further off: rays walk past it cell by cell without a soft edge
+                            int at = (rz * SPAN + ry) * SPAN + rx;
+                            field[at] = (byte) Math.min(field[at], 1);
                             any = true;
                         }
                     }

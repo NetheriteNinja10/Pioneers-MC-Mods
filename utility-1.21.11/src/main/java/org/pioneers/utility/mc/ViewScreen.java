@@ -61,7 +61,8 @@ public final class ViewScreen extends Screen {
     public boolean keyPressed(KeyEvent e) {
         boolean typing = view.typing();
         if (typing && e.isPaste()) {
-            minecraft.keyboardHandler.getClipboard().strip().chars().forEach(ch -> view.typed((char) ch));
+            String clip = minecraft.keyboardHandler.getClipboard();
+            if (!view.paste(clip)) clip.strip().chars().forEach(ch -> view.typed((char) ch));
             return true;
         }
         view.key(e.key());

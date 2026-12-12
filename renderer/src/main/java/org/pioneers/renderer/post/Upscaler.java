@@ -66,8 +66,14 @@ public final class Upscaler {
     /** Start of the world pass: from here until {@link #finish} the main target is the small one. */
     public static void begin(Minecraft mc) {
         active = false;
+        // a panorama, or another mod's mirror: drawn as it is, and the buffers are kept for the next real frame
+        if (mc.gameRenderer.isPanoramicMode()) return;
         if (!wanted() || mc.level == null || unsupported(mc)) {
-            if (low != null || midTexture != 0) release();
+            if (low != null || midTexture != 0) {
+                release();
+                // letting go of the buffers leaves the window bound
+                mc.getMainRenderTarget().bindWrite(true);
+            }
             return;
         }
         RenderTarget main = mc.getMainRenderTarget();

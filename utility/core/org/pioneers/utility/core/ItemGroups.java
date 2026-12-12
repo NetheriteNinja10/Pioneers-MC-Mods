@@ -135,8 +135,7 @@ public final class ItemGroups {
         if (next.isEmpty() || (other != null && other != group)) return false;
         String old = group.name;
         group.name = next;
-        for (Config.BorderRule r : Config.data.borders.rules) renameRule(r, old, next);
-        for (Config.TooltipRule r : Config.data.tooltips.rules) renameRule(r, old, next);
+        for (Config.ItemRule r : Config.data.rules) renameRule(r, old, next);
         Map<String, Float> sizes = Config.data.view.sizes, moved = new LinkedHashMap<>();
         for (Map.Entry<String, Float> e : sizes.entrySet()) {
             moved.put(e.getKey().equalsIgnoreCase(KEY + old) ? KEY + next : e.getKey(), e.getValue());
@@ -148,38 +147,39 @@ public final class ItemGroups {
 
     private static void renameRule(Config.Rule r, String old, String next) {
         if (r.by == Config.MatchBy.GROUP && old.equalsIgnoreCase(r.match)) r.match = next;
+        if (r.by == Config.MatchBy.NAME_IN_GROUP && old.equalsIgnoreCase(r.group)) r.group = next;
     }
 
     /** removes the group and everything that was set for it */
     public static void delete(Config.ItemGroup group) {
         all().remove(group);
-        Config.data.borders.rules.removeIf(r -> r.by == Config.MatchBy.GROUP && group.name.equalsIgnoreCase(r.match));
-        Config.data.tooltips.rules.removeIf(r -> r.by == Config.MatchBy.GROUP && group.name.equalsIgnoreCase(r.match));
+        Config.data.rules.removeIf(r -> r.by == Config.MatchBy.GROUP && group.name.equalsIgnoreCase(r.match)
+                || r.by == Config.MatchBy.NAME_IN_GROUP && group.name.equalsIgnoreCase(r.group));
         Config.data.view.sizes.keySet().removeIf(k -> k.equalsIgnoreCase(KEY + group.name));
     }
 
-    /** the rule that styles this group, made from the global style when there is none yet */
-    public static Config.BorderRule borderRule(Config.ItemGroup group) {
-        for (Config.BorderRule r : Config.data.borders.rules) {
+    /** the rule for this group, made below the others when there is none yet */
+    private static Config.ItemRule rule(Config.ItemGroup group) {
+        for (Config.ItemRule r : Config.data.rules) {
             if (r.by == Config.MatchBy.GROUP && group.name.equalsIgnoreCase(r.match)) return r;
         }
-        Config.BorderRule r = new Config.BorderRule();
+        Config.ItemRule r = new Config.ItemRule();
         r.by = Config.MatchBy.GROUP;
         r.match = group.name;
-        r.style = Config.GSON.fromJson(Config.GSON.toJson(Config.data.borders.style), Config.BorderStyle.class);
-        Config.data.borders.rules.add(r);
+        Config.data.rules.add(r);
         return r;
     }
 
-    public static Config.TooltipRule tooltipRule(Config.ItemGroup group) {
-        for (Config.TooltipRule r : Config.data.tooltips.rules) {
-            if (r.by == Config.MatchBy.GROUP && group.name.equalsIgnoreCase(r.match)) return r;
-        }
-        Config.TooltipRule r = new Config.TooltipRule();
-        r.by = Config.MatchBy.GROUP;
-        r.match = group.name;
-        r.style = Config.GSON.fromJson(Config.GSON.toJson(Config.data.tooltips.style), Config.TooltipStyle.class);
-        Config.data.tooltips.rules.add(r);
+    /** the group's rule with a border style, copied from the global one when it has none */
+    public static Config.ItemRule borderRule(Config.ItemGroup group) {
+        Config.ItemRule r = rule(group);
+        if (r.border == null) r.border = Config.GSON.fromJson(Config.GSON.toJson(Config.data.borders.style), Config.BorderStyle.class);
+        return r;
+    }
+
+    public static Config.ItemRule tooltipRule(Config.ItemGroup group) {
+        Config.ItemRule r = rule(group);
+        if (r.tooltip == null) r.tooltip = Config.GSON.fromJson(Config.GSON.toJson(Config.data.tooltips.style), Config.TooltipStyle.class);
         return r;
     }
 }

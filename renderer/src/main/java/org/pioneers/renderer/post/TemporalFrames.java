@@ -71,6 +71,8 @@ public final class TemporalFrames {
      */
     public static boolean generate(Minecraft mc, float partialTick) {
         generatedNow = false;
+        // a panorama or a mirror's view in between must not restart the count of generated frames
+        if (mc.gameRenderer.isPanoramicMode()) return false;
         if (!wanted()) {
             if (texture != 0) release();
             return false;

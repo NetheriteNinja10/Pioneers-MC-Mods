@@ -85,6 +85,34 @@ public record McCanvas(GuiGraphics graphics) implements Canvas {
     }
 
     @Override
+    public void face(String uuid, float x, float y, float size, int argb) {
+        Minecraft mc = Minecraft.getInstance();
+        java.util.UUID id = java.util.UUID.fromString(uuid);
+        var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(id);
+        var skin = info != null ? info.getSkin() : net.minecraft.client.resources.DefaultPlayerSkin.get(id);
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale(size / 8, size / 8, 1);
+        RenderSystem.enableBlend();
+        graphics.setColor(1, 1, 1, (argb >>> 24) / 255f);
+        net.minecraft.client.gui.components.PlayerFaceRenderer.draw(graphics, skin, 0, 0, 8);
+        graphics.setColor(1, 1, 1, 1);
+        graphics.pose().popPose();
+    }
+
+    @Override
+    public void mirror(float x, float y, float w, float h, boolean flip) {
+        if (!MirrorView.ready()) return;
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 0);
+        graphics.pose().scale(w / 1024, h / 1024, 1);
+        RenderSystem.disableBlend();
+        graphics.blit(MirrorView.TEXTURE, 0, 0, 0, 0, 1024, 1024, 1024, 1024);
+        RenderSystem.enableBlend();
+        graphics.pose().popPose();
+    }
+
+    @Override
     public float pixel() {
         return (float) (1 / Minecraft.getInstance().getWindow().getGuiScale());
     }

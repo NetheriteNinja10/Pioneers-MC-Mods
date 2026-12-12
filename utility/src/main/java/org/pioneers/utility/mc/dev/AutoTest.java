@@ -129,17 +129,38 @@ public final class AutoTest {
             // groupstyle name: the group (made when it is not there) gets its own border, tooltip and size
             case "groupstyle" -> {
                 Config.ItemGroup g = group(parts[1]);
-                Config.BorderStyle b = org.pioneers.utility.core.ItemGroups.borderRule(g).style;
+                Config.BorderStyle b = org.pioneers.utility.core.ItemGroups.borderRule(g).border;
                 b.colourFrom = Config.ColourFrom.CUSTOM;
                 b.colour = 0xFFFF4040;
                 b.fill = 0.35f;
-                Config.TooltipStyle t = org.pioneers.utility.core.ItemGroups.tooltipRule(g).style;
+                Config.TooltipStyle t = org.pioneers.utility.core.ItemGroups.tooltipRule(g).tooltip;
                 t.frame = Config.TooltipFrame.GLOW;
                 t.colourFrom = Config.ColourFrom.CUSTOM;
                 t.colour = 0xFFFF4040;
                 t.subtitle = "Part of the " + g.name + " group";
                 Config.data.view.sizes.put(org.pioneers.utility.core.ItemGroups.KEY + g.name, 1.6f);
             }
+            // the key binding actions, fake voice packets, and typing into the open screen
+            case "action" -> org.pioneers.utility.core.Keys.pressed(Utility.GAME, org.pioneers.utility.core.Keys.Action.valueOf(parts[1]));
+            case "speak" -> {
+                short[] audio = new short[960];
+                for (int i = 0; i < audio.length; i++) audio[i] = (short) (Math.sin(i * 0.2) * 9000);
+                org.pioneers.utility.core.Voice.heard(mc.player.getUUID(), false, 4, audio);
+            }
+            case "vclick" -> {
+                if (view != null) view.click(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), 0);
+            }
+            case "templates" -> {
+                var api = Utility.GAME.components();
+                api.templates().forEach((type, value) -> {
+                    String wrong = api.check(type, value);
+                    if (wrong != null) Utility.LOGGER.info("autotest: template {} is wrong: {}", type, wrong);
+                });
+                Utility.LOGGER.info("autotest: {} templates, {} component types, {} registries", api.templates().size(),
+                        api.types().size(), api.registries().size());
+            }
+            case "held" -> Utility.GAME.components().held().forEach(h -> Utility.LOGGER.info("autotest: held {} {} {}",
+                    h.id(), h.fromItem(), h.value()));
             case "groupadd" -> group(parts[1]).items.add(parts[2]);
             case "grouptrim" -> {
                 Config.ItemGroup g = group(parts[1]);
@@ -175,6 +196,7 @@ public final class AutoTest {
             case "camera" -> mc.options.setCameraType(CameraType.valueOf(parts[1]));
             case "key" -> {
                 KeyMapping key = switch (parts[1]) {
+                    case "list" -> mc.options.keyPlayerList;
                     case "attack" -> mc.options.keyAttack;
                     case "use" -> mc.options.keyUse;
                     case "jump" -> mc.options.keyJump;
@@ -205,13 +227,12 @@ public final class AutoTest {
                         case "borders" -> new org.pioneers.utility.core.StyleView(Utility.GAME, "Global border style",
                                 Config.data.borders.style, null);
                         case "egg" -> new org.pioneers.utility.core.StyleView(Utility.GAME, "minecraft:dragon_egg",
-                                Config.data.tooltips.rules.get(0).style, Config.data.tooltips.rules.get(0));
+                                Config.data.rules.get(0).tooltip, Config.data.rules.get(0));
                         default -> new org.pioneers.utility.core.StyleView(Utility.GAME, "Global tooltip style",
                                 Config.data.tooltips.style, null);
                     }, null);
-                    case "rules" -> new ViewScreen(view = parts[2].equals("borders")
-                            ? org.pioneers.utility.core.RulesView.borders(Utility.GAME)
-                            : org.pioneers.utility.core.RulesView.tooltips(Utility.GAME), null);
+                    case "rules" -> new ViewScreen(view = new org.pioneers.utility.core.RulesView(Utility.GAME), null);
+                    case "components" -> new ViewScreen(view = new org.pioneers.utility.core.ComponentsView(Utility.GAME), null);
                     case "particles" -> new ViewScreen(view = new ParticleView(Utility.GAME,
                             Config.Trigger.valueOf(parts[2])), null);
                     case "hud" -> new ViewScreen(view = new HudEditorView(), null);

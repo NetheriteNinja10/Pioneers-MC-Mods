@@ -1,0 +1,118 @@
+package org.pioneers.utility.mc;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.TextureFormat;
+import org.pioneers.utility.core.Config;
+import org.pioneers.utility.core.Hud;
+
+/** The rear view mirror: before the frame's world, one more looking backwards, kept as a picture for the HUD. */
+public final class MirrorView {
+    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Utility.ID, "mirror");
+    private static Picture target;
+    private static boolean flip = true;
+    private static long drawnAt;
+    private static boolean rendering, ready;
+
+    private MirrorView() {
+    }
+
+    static boolean ready() {
+        return ready && target != null;
+    }
+
+    public static void capture(GameRenderer renderer, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        if (rendering) return;
+        if (!Hud.mirrorShown() || mc.level == null || mc.player == null || mc.getCameraEntity() != mc.player
+                || mc.options.hideGui || renderer.isPanoramicMode()) {
+            ready = false;
+            return;
+        }
+        Config.Mirror cfg = Config.data.mirror;
+        long now = System.nanoTime();
+        if (ready && now - drawnAt < 1_000_000_000L / Math.max(1, cfg.rate)) return;
+        drawnAt = now;
+
+        LocalPlayer p = mc.player;
+        float yaw = p.getYRot(), yawO = p.yRotO, pitch = p.getXRot(), pitchO = p.xRotO, head = p.yHeadRot, headO = p.yHeadRotO;
+        CameraType camera = mc.options.getCameraType();
+        rendering = true;
+        try {
+            p.setYRot(yaw + 180);
+            p.yRotO = yawO + 180;
+            p.yHeadRot = head + 180;
+            p.yHeadRotO = headO + 180;
+            // a mirror stays level
+            p.setXRot(0);
+            p.xRotO = 0;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            renderer.setRenderBlockOutline(false);
+            double turned = Math.toRadians(yaw + 180);
+            renderer.setPanoramicScreenshotParameters(new net.minecraft.client.renderer.PanoramicScreenshotParameters(
+                    new org.joml.Vector3f((float) -Math.sin(turned), 0, (float) Math.cos(turned))));
+            // the camera was aimed before this: aim it again, the other way
+            renderer.updateCamera(delta);
+            renderer.renderLevel(delta);
+            keep(mc, cfg);
+        } finally {
+            renderer.setPanoramicScreenshotParameters(null);
+            renderer.setRenderBlockOutline(true);
+            mc.options.setCameraType(camera);
+            p.setYRot(yaw);
+            p.yRotO = yawO;
+            p.setXRot(pitch);
+            p.xRotO = pitchO;
+            p.yHeadRot = head;
+            p.yHeadRotO = headO;
+            renderer.updateCamera(delta);
+            rendering = false;
+        }
+    }
+
+    /** copies the middle band of the picture just drawn, shaped like the mirror */
+    private static void keep(Minecraft mc, Config.Mirror cfg) {
+        RenderTarget main = mc.getMainRenderTarget();
+        int h = Math.max(8, Math.min(main.height, main.width * cfg.height / Math.max(1, cfg.width)));
+        int w = Math.max(8, Math.min(main.width, h * cfg.width / Math.max(1, cfg.height)));
+        if (target == null) {
+            target = new Picture();
+            mc.getTextureManager().register(TEXTURE, target);
+        }
+        target.size(w, h);
+        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(main.getColorTexture(), target.getTexture(), 0, 0, 0,
+                (main.width - w) / 2, (main.height - h) / 2, w, h);
+        flip = cfg.flip;
+        ready = true;
+    }
+
+    static boolean flipped() {
+        return flip;
+    }
+
+    /** a texture the GUI can draw, filled by copying */
+    private static final class Picture extends AbstractTexture {
+        private int width, height;
+
+        void size(int w, int h) {
+            if (texture != null && w == width && h == height) return;
+            close();
+            width = w;
+            height = h;
+            var device = RenderSystem.getDevice();
+            texture = device.createTexture(() -> "pioneers mirror", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+                    TextureFormat.RGBA8, w, h, 1, 1);
+            textureView = device.createTextureView(texture);
+            sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        }
+    }
+}

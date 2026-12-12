@@ -89,7 +89,23 @@ public final class Cells {
         int filter = LightProps.filter(block).color();
         int shade = opacity >= 15 ? 255 : block instanceof net.minecraft.world.level.block.LeavesBlock ? 150
                 : filter != 0xFFFFFF ? 2 : 0; // 2: tinted glass, the shader looks its colour up
+        if (shade == 0) shade = plant(state);
         return new Cell(emission, color, opacity, closed, filter, shade);
+    }
+
+    /**
+     * Plants are two crossed planes, not blocks: they get codes of their own (below the 100 that casts a block's
+     * shadow) and the shader tests the planes. 64: low plant, 70: fills the block's height, 76: top of a tall plant.
+     */
+    private static int plant(BlockState state) {
+        Block block = state.getBlock();
+        if (block instanceof net.minecraft.world.level.block.WaterlilyBlock) return 0;
+        if (block instanceof net.minecraft.world.level.block.DoublePlantBlock) {
+            return state.getValue(net.minecraft.world.level.block.DoublePlantBlock.HALF)
+                    == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? 70 : 76;
+        }
+        if (block instanceof net.minecraft.world.level.block.SugarCaneBlock) return 70;
+        return block instanceof net.minecraft.world.level.block.VegetationBlock ? 64 : 0;
     }
 
     public Snapshot snapshot(LevelChunkSection section) {

@@ -43,6 +43,9 @@
     "ShieldRendererMixin",
     "SoundEngineMixin",
     "SplashRendererMixin",
+    "MirrorMixin",
+    "GuiBlitAccessor",
+    "PlayerTabMixin",
     "TotemAnimationMixin"
   ],
   "injectors": { "defaultRequire": 1 }
