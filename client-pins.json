@@ -66,11 +66,11 @@
           "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/KxcgERSN/c2me-fabric-mc1.21.1-0.4.0-alpha.0.30.jar"
         },
         {
-          "file": "pioneers-utility-0.5.4-mc1.21.1.jar",
+          "file": "pioneers-utility-0.6.0-mc1.21.1.jar",
           "id": "pioneers-utility",
-          "sha1": "e3bd4c72ad4d83198ed63df3e72423faac7c3f14",
-          "size": 442488,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.5.4/pioneers-utility-0.5.4-mc1.21.1.jar"
+          "sha1": "9426851e1cb4c1057b647576ec6ce54789ca7719",
+          "size": 521017,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.6.0/pioneers-utility-0.6.0-mc1.21.1.jar"
         },
         {
           "file": "appleskin-fabric-mc1.21-3.0.6.jar",
@@ -149,11 +149,11 @@
           "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.8.1/pioneers-renderer-0.8.1-mc1.21.11.jar"
         },
         {
-          "file": "pioneers-utility-0.5.4-mc1.21.11.jar",
+          "file": "pioneers-utility-0.6.0-mc1.21.11.jar",
           "id": "pioneers-utility",
-          "sha1": "fa9b8ec496f840983b603fa6de00bfe545e532eb",
-          "size": 453051,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.5.4/pioneers-utility-0.5.4-mc1.21.11.jar"
+          "sha1": "a4de46c6cb46612a0b47757ceb1090561dfdd708",
+          "size": 531478,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.6.0/pioneers-utility-0.6.0-mc1.21.11.jar"
         },
         {
           "file": "appleskin-fabric-mc1.21.11-3.0.8.jar",
@@ -211,11 +211,11 @@
           "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/2OBXCS1e/c2me-fabric-mc26.4-0.4.2-alpha.0.159.jar"
         },
         {
-          "file": "pioneers-utility-0.5.4-mc26.4.jar",
+          "file": "pioneers-utility-0.6.0-mc26.4.jar",
           "id": "pioneers-utility",
-          "sha1": "12a41928f365755b0d2336e57f438638fb4eb139",
-          "size": 455184,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.5.4/pioneers-utility-0.5.4-mc26.4.jar"
+          "sha1": "23e057719ba6e6d29caee5d9b07153ca66e53645",
+          "size": 534408,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.6.0/pioneers-utility-0.6.0-mc26.4.jar"
         }
       ],
       "loader": "fabric",
@@ -273,11 +273,11 @@
           "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/uJXIGMNg/c2me-fabric-mc26.3-0.4.2-alpha.0.126.jar"
         },
         {
-          "file": "pioneers-utility-0.5.4-mc26.3.jar",
+          "file": "pioneers-utility-0.6.0-mc26.3.jar",
           "id": "pioneers-utility",
-          "sha1": "61aa46496d3001287b2476da74ab8a194f2420c8",
-          "size": 453550,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.5.4/pioneers-utility-0.5.4-mc26.3.jar"
+          "sha1": "f916cf0d8f64b2118f2ff7df7a799736e1dcba2e",
+          "size": 532281,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.6.0/pioneers-utility-0.6.0-mc26.3.jar"
         },
         {
           "file": "appleskin-fabric-mc26.3-3.0.10.jar",
