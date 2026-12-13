@@ -47,6 +47,11 @@ public abstract class LevelRendererMixin {
         return org.pioneers.renderer.sky.SkyState.disc(size, false);
     }
 
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "renderSky", at = @At("HEAD"), argsOnly = true)
+    private boolean pioneers$skyInBossFog(boolean foggy) {
+        return foggy && !org.pioneers.renderer.sky.EndSky.throughBossFog();
+    }
+
     @Inject(method = "renderSky", at = @At("RETURN"))
     private void pioneers$nightSky(CallbackInfo ci) {
         org.pioneers.renderer.sky.NightSky.draw();

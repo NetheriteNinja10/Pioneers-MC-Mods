@@ -82,6 +82,11 @@ public final class PostProcessor {
         FOG[2] = colour.z;
     }
 
+    /** This frame's fog colour, red, green and blue. */
+    public static float[] fog() {
+        return FOG;
+    }
+
     public static void setProjection(Matrix4f projection) {
         PROJECTION.set(projection);
     }

@@ -15,6 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    /** The second boolean asks for the sky, which a boss's fog turns off. */
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "renderLevel", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    private boolean pioneers$skyInBossFog(boolean sky) {
+        return sky || org.pioneers.renderer.sky.EndSky.throughBossFog();
+    }
+
     /** The glow outlines are those of the last real frame, which would not turn with a reprojected picture. */
     @Inject(method = "doEntityOutline", at = @At("HEAD"), cancellable = true)
     private void pioneers$noOutlineOnGenerated(CallbackInfo ci) {

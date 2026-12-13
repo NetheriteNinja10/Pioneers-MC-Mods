@@ -46,9 +46,36 @@ public final class EndSky {
 
     private static boolean failed;
     private static int program, vao;
-    private static int inverseProjection, viewToWorld, star, time, dramatic;
+    private static int inverseProjection, viewToWorld, star, time, dramatic, fog, fogColour;
+
+    /** The dragon's fog colour, and how far the sky has turned to it. */
+    public static final float[] FOG_COLOUR = new float[3];
+    private static float fogged;
+    private static long lastDraw;
 
     private EndSky() {
+    }
+
+    private static boolean bossFog() {
+        return Minecraft.getInstance().gui.getBossOverlay().shouldCreateWorldFog();
+    }
+
+    /** Vanilla draws no sky in a boss's fog; true when ours is to be drawn, distorted, all the same. */
+    public static boolean throughBossFog() {
+        var level = Minecraft.getInstance().level;
+        return !failed && PioneersRenderer.enabled() && RenderConfig.settings.endAtmosphere && bossFog()
+                && level != null
+                && level.dimensionType().skybox() == net.minecraft.world.level.dimension.DimensionType.Skybox.END;
+    }
+
+    /** Eases in and out of the fog over a second and a half; a sky not drawn lately starts where it should be. */
+    private static float fogAmount() {
+        long now = System.nanoTime();
+        float passed = (now - lastDraw) / 1.0e9f, target = bossFog() ? 1 : 0;
+        lastDraw = now;
+        if (passed > 0.5f) fogged = target;
+        else fogged += Math.max(-passed / 1.5f, Math.min(target - fogged, passed / 1.5f));
+        return fogged;
     }
 
     /** False when the vanilla sky should be drawn instead. */
@@ -63,6 +90,8 @@ public final class EndSky {
                 star = GL20.glGetUniformLocation(program, "u_Star");
                 time = GL20.glGetUniformLocation(program, "u_Time");
                 dramatic = GL20.glGetUniformLocation(program, "u_Dramatic");
+                fog = GL20.glGetUniformLocation(program, "u_Fog");
+                fogColour = GL20.glGetUniformLocation(program, "u_FogColour");
             }
             Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             GlSnapshot state = new GlSnapshot();
@@ -83,6 +112,9 @@ public final class EndSky {
             GL20.glUniform3f(star, STAR[0], STAR[1], STAR[2]);
             GL20.glUniform1f(time, (float) seconds());
             GL20.glUniform1f(dramatic, RenderConfig.settings.endDramatic ? 1 : 0);
+            System.arraycopy(PostProcessor.fog(), 0, FOG_COLOUR, 0, 3);
+            GL20.glUniform1f(fog, fogAmount());
+            GL20.glUniform3f(fogColour, FOG_COLOUR[0], FOG_COLOUR[1], FOG_COLOUR[2]);
             GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
             state.close();
             return true;

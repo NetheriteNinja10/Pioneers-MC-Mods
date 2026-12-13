@@ -1,0 +1,22 @@
+# The End sky while the dragon's boss bar thickens the fog, and after it is gone
+/gamemode spectator
+/gamerule doMobSpawning false
+/execute in minecraft:the_end run tp @s 24 90 24 62 -30
+wait 200
+log hide gui
+shot bossfog_star
+skytime 40
+wait 10
+shot bossfog_star_later
+/execute in minecraft:the_end run tp @s 24 72 24 135 12
+wait 60
+shot bossfog_ground
+/execute in minecraft:the_end run tp @s 24 72 24 -45 -40
+wait 40
+shot bossfog_sky
+/kill @e[type=minecraft:ender_dragon]
+wait 300
+/execute in minecraft:the_end run tp @s 24 90 24 62 -30
+wait 60
+shot bossfog_gone
+quit

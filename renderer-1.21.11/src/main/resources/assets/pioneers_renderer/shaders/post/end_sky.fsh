@@ -7,6 +7,8 @@ uniform mat3 u_ViewToWorld;
 uniform vec3 u_Star;      // direction towards the black hole, which circles faster than the stars
 uniform float u_Time;     // seconds
 uniform float u_Dramatic; // 1: a larger hole that bends the sky around it, with jets
+uniform float u_Fog;      // 0 to 1: how far the dragon's fog has taken the sky
+uniform vec3 u_FogColour;
 out vec4 fragColor;
 
 #include "sky_common.glsl"
@@ -49,9 +51,65 @@ vec3 sky(vec3 d) {
     return colour;
 }
 
+// The dragon's fog churns the sky into something like a nether portal's picture: blocky pixels, and whirls that wind into
+// each other and flicker. Only the style: the colours stay dull.
+const float PIXELS = 36.0; // to each half of a cube face round the viewer
+const vec3 WHIRLS[12] = vec3[](
+    vec3(0.0, 0.526, 0.851), vec3(0.0, -0.526, 0.851), vec3(0.0, 0.526, -0.851), vec3(0.0, -0.526, -0.851),
+    vec3(0.526, 0.851, 0.0), vec3(-0.526, 0.851, 0.0), vec3(0.526, -0.851, 0.0), vec3(-0.526, -0.851, 0.0),
+    vec3(0.851, 0.0, 0.526), vec3(0.851, 0.0, -0.526), vec3(-0.851, 0.0, 0.526), vec3(-0.851, 0.0, -0.526));
+
+vec3 pixelated(vec3 d) {
+    vec3 a = abs(d);
+    vec3 p = d * 0.999 / max(a.x, max(a.y, a.z));
+    return normalize((floor(p * PIXELS) + 0.5) / PIXELS);
+}
+
+// 0 to 1 at the pixel in direction p.
+float portal(vec3 p) {
+    float t = floor(u_Time * 16.0) / 16.0; // moves in frames, as an animated texture does
+    float sum = 0.0, total = 0.0;
+    for (int i = 0; i < 12; i++) {
+        vec3 c = WHIRLS[i];
+        float near = dot(p, c);
+        if (near < 0.3) continue;
+        vec3 right = normalize(cross(c, vec3(0.36, 0.48, 0.80)));
+        vec3 up = cross(right, c);
+        float around = atan(dot(p, up), dot(p, right));
+        float out_ = acos(min(near, 1.0));
+        float spin = i % 2 == 0 ? 1.0 : -1.0;
+        float weight = pow((near - 0.3) / 0.7, 3.0);
+        sum += weight * sin(spin * (3.0 * around + out_ * 29.0) - t * 2.4 + float(i) * 2.0);
+        total += weight;
+    }
+    float wave = 0.5 + 0.5 * sum / max(total, 1e-4);
+    float flicker = hash(p * 97.0 + floor(t * 8.0) * 3.1) - 0.5;
+    return clamp(smoothstep(0.18, 0.82, wave) + flicker * 0.34, 0.0, 1.0);
+}
+
+// The sky behind only shows as a faint smear in it, and at the horizon it all sinks into the fog's own colour, where the
+// islands fade into it.
+vec3 churned(vec3 behind, vec3 p, float height) {
+    float v = portal(p);
+    vec3 pattern = mix(vec3(0.028, 0.023, 0.036), vec3(0.215, 0.185, 0.255), v * v);
+    float grey = dot(behind, vec3(0.299, 0.587, 0.114));
+    pattern += min(grey, 0.25) * 0.18;
+    return mix(u_FogColour, pattern, smoothstep(-0.15, 0.28, height));
+}
+
+// Smears what is behind the whirls until it is hard to make out.
+vec3 rippled(vec3 d) {
+    float t = u_Time * 0.22;
+    vec3 p = d * 3.2;
+    vec3 drift = vec3(noise(p + vec3(0.0, t, 0.0)), noise(p + vec3(19.1, 0.0, t)), noise(p + vec3(t, 7.7, 0.0))) - 0.5;
+    return normalize(d + u_Fog * 1.1 * drift);
+}
+
 void main() {
     vec4 v = u_InvProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 d = normalize(u_ViewToWorld * (v.xyz / v.w));
+    vec3 straight = d;
+    if (u_Fog > 0.0) d = rippled(d);
     float pixel = length(fwidth(d));
     bool dramatic = u_Dramatic > 0.5;
     float R = dramatic ? 0.170 : 0.130; // angular radius of the hole
@@ -125,6 +183,8 @@ void main() {
             }
         }
     }
+
+    if (u_Fog > 0.0) colour = mix(colour, churned(colour, pixelated(straight), straight.y), u_Fog);
 
     // a little noise against banding in the dark gradients
     colour += (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) / 255.0;
