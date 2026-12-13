@@ -38,11 +38,11 @@
           "url": "https://cdn.modrinth.com/data/NNAgCjsB/versions/sbniofKw/entityculling-fabric-1.12.2-mc1.21.1.jar"
         },
         {
-          "file": "pioneers-renderer-0.9.0-mc1.21.1.jar",
+          "file": "pioneers-renderer-0.9.1-mc1.21.1.jar",
           "id": "pioneers-renderer",
-          "sha1": "29800fe6c7da889f9465091621a347aa8f36e8bb",
-          "size": 252120,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.0/pioneers-renderer-0.9.0-mc1.21.1.jar"
+          "sha1": "f698bfc26f3ea43dc8472e8b2144e683351526eb",
+          "size": 253979,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.1/pioneers-renderer-0.9.1-mc1.21.1.jar"
         },
         {
           "file": "modernfix-fabric-5.25.1+mc1.21.1.jar",
@@ -142,11 +142,11 @@
           "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/olrVZpJd/c2me-fabric-mc1.21.11-0.3.6.0.0.jar"
         },
         {
-          "file": "pioneers-renderer-0.9.0-mc1.21.11.jar",
+          "file": "pioneers-renderer-0.9.1-mc1.21.11.jar",
           "id": "pioneers-renderer",
-          "sha1": "34f2d8be7b28885791cd102e7c893f152c3399da",
-          "size": 259600,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.0/pioneers-renderer-0.9.0-mc1.21.11.jar"
+          "sha1": "6b99e4d99dffaef2ad6fdae4e5347478be79e706",
+          "size": 261476,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.1/pioneers-renderer-0.9.1-mc1.21.11.jar"
         },
         {
           "file": "pioneers-utility-0.6.2-mc1.21.11.jar",
@@ -349,11 +349,11 @@
           "url": "https://cdn.modrinth.com/data/COlSi5iR/versions/VACgDPOc/c2me-neoforge-mc1.21.1-0.4.0-alpha.0.124.jar"
         },
         {
-          "file": "pioneers-renderer-0.9.0-mc1.21.1-neoforge.jar",
+          "file": "pioneers-renderer-0.9.1-mc1.21.1-neoforge.jar",
           "id": "pioneers-renderer",
-          "sha1": "49a09b6ef54c33a2fb87ab0b48bb6d3009c59c5a",
-          "size": 250658,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.0/pioneers-renderer-0.9.0-mc1.21.1-neoforge.jar"
+          "sha1": "a6f527b70df22f96011c8dd84fda730af3f963b4",
+          "size": 252585,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.1/pioneers-renderer-0.9.1-mc1.21.1-neoforge.jar"
         },
         {
           "file": "appleskin-neoforge-mc1.21-3.0.9.jar",
@@ -404,11 +404,11 @@
           "url": "https://cdn.modrinth.com/data/KuNKN7d2/versions/gbYUKrDP/noisium-forge-2.3.0%2Bmc1.20-1.20.1.jar"
         },
         {
-          "file": "pioneers-renderer-0.9.0-mc1.20.1-forge.jar",
+          "file": "pioneers-renderer-0.9.1-mc1.20.1-forge.jar",
           "id": "pioneers-renderer",
-          "sha1": "8202d8d68426edd17af43500ba8a20b4de281d3d",
-          "size": 230820,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.0/pioneers-renderer-0.9.0-mc1.20.1-forge.jar"
+          "sha1": "4f20de0158169bae32b46eba1aa79040dc327d2d",
+          "size": 232735,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.9.1/pioneers-renderer-0.9.1-mc1.20.1-forge.jar"
         },
         {
           "file": "appleskin-forge-mc1.20.1-2.5.1.jar",
