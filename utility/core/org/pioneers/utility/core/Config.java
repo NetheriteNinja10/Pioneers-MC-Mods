@@ -149,6 +149,8 @@ public final class Config {
     public static final class HitRange {
         @Opt(value = "Hit range circle", note = "has its own key binding") public boolean enabled = false;
         @Opt(value = "Colour", colour = true) public int colour = 0xC0FF5555;
+        @Opt(value = "Change colour when you can hit", note = "while you aim at something in reach") public boolean highlight = true;
+        @Opt(value = "Colour when you can hit", colour = true) public int hitColour = 0xE055FF55;
         @Opt(value = "Line width", min = 0.01f, max = 0.2f, step = 0.01f) public float width = 0.04f;
         @Opt("Spear reach circle") public boolean spear = false;
         @Opt("Spear circle only with a spear in hand") public boolean spearOnlyHeld = true;

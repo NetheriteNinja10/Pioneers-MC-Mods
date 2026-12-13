@@ -25,6 +25,7 @@ final class WorldFx {
             Vec3 feet = mc.player == null || mc.getCameraEntity() != mc.player ? null
                     : mc.player.getPosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
             float reach = Utility.GAME.reach(), spear = Utility.GAME.spearReach();
+            boolean canHit = mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY;
             collector.submitCustomGeometry(pose, RenderTypes.debugQuads(), (at, out) -> {
                     Fx.Sink sink = (x1, y1, z1, x2, y2, z2, width, argb) -> {
                         Vec3 a = new Vec3(x1 - camera.x, y1 - camera.y, z1 - camera.z);
@@ -37,7 +38,7 @@ final class WorldFx {
                         vertex(out, at, b.add(side), argb);
                     };
                     Fx.render(sink);
-                    if (feet != null) org.pioneers.utility.core.HitRange.render(sink, feet.x, feet.y, feet.z, reach, spear);
+                    if (feet != null) org.pioneers.utility.core.HitRange.render(sink, feet.x, feet.y, feet.z, reach, spear, canHit);
             });
         }
     }

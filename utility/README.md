@@ -121,7 +121,7 @@ They are drawn only for you and change nothing on the server.
   effects or the ones you list; beacon and conduit effects can be left out.
 - **Ping numbers** (View & items): milliseconds in the player list instead of the bars.
 - **Hit range circle**: your reach drawn on the ground around you, and optionally a second circle for a held spear's
-  longer reach.
+  longer reach. It changes colour while you aim at something close enough to hit.
 - **Rear view mirror**: a small live view behind you, placed in the HUD editor; the key toggles it or shows it while held.
   It draws the world a second time, so it costs frames; "Pictures per second" limits how often.
 - **Voice visualizer** (needs Simple Voice Chat): who is speaking, with face, name and a level display. It follows the

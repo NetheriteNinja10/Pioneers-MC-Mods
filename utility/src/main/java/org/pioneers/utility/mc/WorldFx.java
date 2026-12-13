@@ -37,7 +37,8 @@ final class WorldFx {
             Fx.render(sink);
             if (mc.player != null && mc.getCameraEntity() == mc.player) {
                 Vec3 feet = mc.player.getPosition(context.tickCounter().getGameTimeDeltaPartialTick(false));
-                org.pioneers.utility.core.HitRange.render(sink, feet.x, feet.y, feet.z, Utility.GAME.reach(), Utility.GAME.spearReach());
+                org.pioneers.utility.core.HitRange.render(sink, feet.x, feet.y, feet.z, Utility.GAME.reach(), Utility.GAME.spearReach(),
+                        mc.hitResult != null && mc.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.ENTITY);
             }
             buffers.endBatch(type);
         }
