@@ -124,7 +124,7 @@ They are drawn only for you and change nothing on the server.
   longer reach. It changes colour while you aim at something close enough to hit.
 - **Rear view mirror**: a small live view behind you, placed in the HUD editor; the key toggles it or shows it while held.
   It draws the world a second time, so it costs frames; "Pictures per second" limits how often.
-- **Voice visualizer** (needs Simple Voice Chat): who is speaking, with face, name and a level display. It follows the
+- **Voice visualizer** (needs Simple Voice Chat): who is speaking, with face, name and a line that follows the sound of their voice (or a level display). It follows the
   behaviour and settings of [voice-chat-vizualizer](https://github.com/Maciej-Borkowski/voice-chat-vizualizer) (MIT,
   (c) Maciej Borkowski), written again for this mod. Its "only in game" setting is left out: this HUD only ever draws in
   a world.

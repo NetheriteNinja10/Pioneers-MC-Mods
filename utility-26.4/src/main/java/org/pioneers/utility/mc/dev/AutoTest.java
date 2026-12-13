@@ -143,7 +143,7 @@ public final class AutoTest {
             case "action" -> org.pioneers.utility.core.Keys.pressed(Utility.GAME, org.pioneers.utility.core.Keys.Action.valueOf(parts[1]));
             case "speak" -> {
                 short[] audio = new short[960];
-                for (int i = 0; i < audio.length; i++) audio[i] = (short) (Math.sin(i * 0.2) * 9000);
+                for (int i = 0; i < audio.length; i++) audio[i] = (short) ((Math.sin(i * 0.035) + 0.6 * Math.sin(i * 0.11)) * 5500);
                 org.pioneers.utility.core.Voice.heard(mc.player.getUUID(), false, 4, audio);
             }
             case "vclick" -> {

@@ -18,9 +18,12 @@ public final class Voice {
         volatile float level;
         volatile boolean whisper;
         volatile float distance;
+        /** the shape of the last packet, -1 to 1; replaced whole, never changed */
+        volatile float[] wave;
     }
 
-    private record Row(UUID id, String name, float alpha, float appear, float level, boolean whisper, float distance, long first) {
+    private record Row(UUID id, String name, float alpha, float appear, float level, boolean whisper, float distance, long first,
+            float[] wave, long last) {
     }
 
     private static final Map<UUID, Speaker> SPEAKERS = new ConcurrentHashMap<>();
@@ -43,6 +46,7 @@ public final class Voice {
             // quick to rise, slow to fall
             s.level += (raw - s.level) * (raw > s.level ? 0.5f : 0.2f);
         }
+        s.wave = shape(audio);
         s.last = now;
         s.whisper = whisper;
         s.distance = distance;
@@ -70,6 +74,50 @@ public final class Voice {
         return Math.max(0, Math.min(1, Math.min(in, out)));
     }
 
+    private static final int POINTS = 96;
+    /** samples shown at once: 12.5 ms of 48 kHz audio, a few swings of a speaking voice */
+    private static final int SPAN = 600;
+
+    /**
+     * A stretch of the packet as the line draws it. It starts where the sound next rises through zero, as an
+     * oscilloscope would, so a steady tone stands still instead of jumping about.
+     */
+    private static float[] shape(short[] audio) {
+        float[] out = new float[POINTS];
+        if (audio == null || audio.length == 0) return out;
+        int span = Math.min(SPAN, audio.length), start = 0;
+        for (int i = 1; i <= audio.length - span; i++) {
+            if (audio[i - 1] < 0 && audio[i] >= 0) {
+                start = i;
+                break;
+            }
+        }
+        for (int p = 0; p < POINTS; p++) {
+            int from = start + p * span / POINTS, to = Math.max(from + 1, start + (p + 1) * span / POINTS);
+            float sum = 0;
+            for (int i = from; i < to; i++) sum += audio[i];
+            out[p] = sum / (to - from) / 32768f;
+        }
+        return out;
+    }
+
+    /** the sound itself; it settles to a flat line when packets stop */
+    private static void scope(Canvas c, float x, float y, int w, int h, float[] wave, long last, float gain, int colour) {
+        long silent = System.currentTimeMillis() - last;
+        float keep = silent <= 40 ? 1 : Math.max(0, 1 - (silent - 40) / 120f);
+        float step = Math.max(c.pixel(), 0.25f), thick = Math.max(step, 0.6f);
+        float mid = y + h / 2f, reach = h / 2f - thick / 2;
+        int columns = Math.round(w / step);
+        float previous = mid;
+        for (int i = 0; i < columns; i++) {
+            float v = wave == null ? 0 : wave[i * wave.length / columns] * gain * keep;
+            float at = mid - reach * Math.max(-1, Math.min(1, v));
+            float from = i == 0 ? at : previous;
+            c.fill(x + i * step, Math.min(from, at) - thick / 2, x + (i + 1) * step, Math.max(from, at) + thick / 2, colour);
+            previous = at;
+        }
+    }
+
     private static List<Row> rows(Game game, boolean preview) {
         Config.Voice cfg = Config.data.voice;
         List<Row> rows = new ArrayList<>();
@@ -78,7 +126,12 @@ public final class Voice {
             String[] names = {"Steve", "Alex", "Notch", "Whisperer"};
             for (int i = 0; i < 4; i++) {
                 float level = (float) Math.max(0.05, 0.4 + 0.45 * Math.sin(now / 260.0 + i * 1.3));
-                rows.add(new Row(new UUID(0, i), names[i], 1, 1, level, i == 3, 4 + i * 3, i));
+                float[] wave = new float[POINTS];
+                for (int p = 0; p < POINTS; p++) {
+                    double t = p / 9.0 + now / 90.0 + i;
+                    wave[p] = (float) (level * 0.3 * (Math.sin(t) + 0.5 * Math.sin(t * 2.7 + now / 70.0)));
+                }
+                rows.add(new Row(new UUID(0, i), names[i], 1, 1, level, i == 3, 4 + i * 3, i, wave, now));
             }
             return rows;
         }
@@ -95,7 +148,7 @@ public final class Voice {
             String name = game.nameOf(id);
             if (name == null) continue;
             float appear = cfg.fadeInMs <= 0 ? 1 : Math.min(1, (now - s.first) / (float) cfg.fadeInMs);
-            rows.add(new Row(e.getKey(), name, alpha, appear, s.level, s.whisper, s.distance, s.first));
+            rows.add(new Row(e.getKey(), name, alpha, appear, s.level, s.whisper, s.distance, s.first, s.wave, s.last));
         }
         Comparator<Row> order = switch (cfg.sort) {
             case DISTANCE -> Comparator.comparingDouble(Row::distance);
@@ -126,11 +179,13 @@ public final class Voice {
         int indicatorW = 0, indicatorH = 0;
         if (cfg.showIndicator) {
             indicatorW = switch (cfg.indicator) {
-                case WAVE -> cfg.iconSize + 6;
+                case WAVE -> cfg.followAudio ? cfg.waveWidth : cfg.iconSize + 6;
                 case BARS -> Math.max(6, Math.round(cfg.iconSize * 0.7f));
                 case DOT -> Math.max(6, Math.round(cfg.iconSize * 0.6f));
             };
             indicatorH = Math.max(6, Math.round(cfg.iconSize * 0.62f));
+            // a shape needs more height than a level does
+            if (cfg.indicator == Config.Indicator.WAVE && cfg.followAudio) indicatorH = Math.max(10, cfg.iconSize);
             content = Math.max(content, indicatorH);
         }
         int rowH = content + 2 * pad;
@@ -198,7 +253,13 @@ public final class Voice {
             boolean whisper = cfg.whisperDistinct && row.whisper;
             int colour = fade(whisper ? cfg.whisperColour : cfg.speakingColour, alpha * (whisper ? cfg.whisperDim : 1));
             float level = Math.min(1, row.level * cfg.sensitivity);
-            indicator(c, cfg.indicator, at, y + (h - indicatorH) / 2f, indicatorW, indicatorH, level, colour);
+            float top = y + (h - indicatorH) / 2f;
+            if (cfg.indicator == Config.Indicator.WAVE && cfg.followAudio) {
+                // speech rarely passes a third of full scale
+                scope(c, at, top, indicatorW, indicatorH, row.wave, row.last, 3 * cfg.sensitivity, colour);
+            } else {
+                indicator(c, cfg.indicator, at, top, indicatorW, indicatorH, level, colour);
+            }
         }
     }
 

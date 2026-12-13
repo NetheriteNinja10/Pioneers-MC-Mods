@@ -195,6 +195,9 @@ public final class Config {
         @Opt("Distance") public VoiceDistance distance = VoiceDistance.OFF;
         @Opt("Speaking indicator") public boolean showIndicator = true;
         @Opt("Indicator style") public Indicator indicator = Indicator.WAVE;
+        @Opt(value = "Wave follows the voice", note = "draws the sound itself; off: a sine as tall as it is loud")
+        public boolean followAudio = true;
+        @Opt(value = "Width of the voice wave", min = 14, max = 96, step = 2) public int waveWidth = 40;
         @Opt(value = "Level sensitivity", min = 0.2f, max = 3, step = 0.1f) public float sensitivity = 1;
         @Opt("Show whispering differently") public boolean whisperDistinct = true;
         @Opt(value = "Whisper dimming", min = 0.1f, max = 1, step = 0.05f) public float whisperDim = 0.55f;
