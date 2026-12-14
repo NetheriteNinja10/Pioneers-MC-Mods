@@ -164,6 +164,8 @@ public final class Config {
         public String text = "";
         /** the game's name for the key, such as "key.keyboard.g"; empty when unbound */
         public String key = "";
+        /** switched off, it keeps its text and key but sends nothing */
+        public boolean enabled = true;
     }
 
     public static final class Mirror {

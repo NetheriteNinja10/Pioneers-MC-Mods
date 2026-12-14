@@ -34,6 +34,22 @@ wait 30
 macros
 wait 20
 shot macros_screen
+# switch off the first of the two H macros: its key then sends only the other one
+vclick 374 74
+wait 10
+shot macros_off
+macrolist
+screen close
+wait 10
+keyevent key.keyboard.h down
+keyevent key.keyboard.h up
+wait 30
+shot macros_off_chat
+macros
+wait 20
+# and on again
+vclick 374 74
+wait 10
 # the second button down the key column is row 2: bind it to J, then call a binding off with Escape
 vclick 300 74
 wait 10

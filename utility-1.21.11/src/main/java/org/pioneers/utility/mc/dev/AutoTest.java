@@ -162,7 +162,7 @@ public final class AutoTest {
                 view = macros;
                 mc.setScreen(new ViewScreen(macros, null));
             }
-            case "macrolist" -> Config.data.macros.forEach(m -> Utility.LOGGER.info("autotest: macro [{}] [{}]", m.key, m.text));
+            case "macrolist" -> Config.data.macros.forEach(m -> Utility.LOGGER.info("autotest: macro [{}] [{}] {}", m.key, m.text, m.enabled ? "on" : "off"));
             case "vclick" -> {
                 if (view != null) view.click(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), 0);
             }

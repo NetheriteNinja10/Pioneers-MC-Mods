@@ -116,7 +116,7 @@ They are drawn only for you and change nothing on the server.
 
 The "Chat macros" page binds chat messages and commands (starting with `/`) to keys, or to the middle and side mouse
 buttons. A key sends once per press and only in play, never with a screen or chat open; several macros on one key all
-send, in order. A key the game also uses still does its own job too (the editor says which). Macros are left out of saved
+send, in order. The On/Off button beside a macro switches just that one off, keeping its text and key. A key the game also uses still does its own job too (the editor says which). Macros are left out of saved
 presets and a loaded preset cannot change them.
 
 ## Added in 0.6.0

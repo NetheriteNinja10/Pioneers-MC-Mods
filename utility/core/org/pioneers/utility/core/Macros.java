@@ -23,7 +23,7 @@ public final class Macros {
         for (Config.Macro macro : Config.data.macros) {
             // the game throws out anyone who sends the colour-code character
             String text = macro.text.replace("§", "").strip();
-            if (!macro.key.equals(key) || text.isEmpty()) continue;
+            if (!macro.enabled || !macro.key.equals(key) || text.isEmpty()) continue;
             game.sendChat(text.length() > LONGEST ? text.substring(0, LONGEST) : text);
         }
     }

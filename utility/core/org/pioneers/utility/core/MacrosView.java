@@ -27,7 +27,7 @@ public final class MacrosView extends UiView {
         height = c.height();
         panel = Math.min(width - 12, 400);
         left = (width - panel) / 2;
-        textWidth = panel - KEY - 30;
+        textWidth = panel - KEY - 60;
         List<Config.Macro> macros = Config.data.macros;
         first = Math.max(0, Math.min(first, macros.size() - shown()));
         int rows = Math.min(macros.size() - first, shown());
@@ -42,13 +42,17 @@ public final class MacrosView extends UiView {
             Config.Macro m = macros.get(first + i);
             float y = TOP + i * ROW, keyAt = left + textWidth + 4;
             entry.draw(c, m, m.text.isEmpty() ? "(click to type)" : m.text, left, y, textWidth);
-            String use = m.key.isEmpty() ? null : game.keyUse(m.key);
+            String use = m.key.isEmpty() || !m.enabled ? null : game.keyUse(m.key);
             String label = m == binding ? "press a key" : m.key.isEmpty() ? "not bound" : game.keyName(m.key);
             button(c, keyAt, y, KEY, 13, "", mx, my);
-            c.text(label, keyAt + (KEY - c.textWidth(label)) / 2, y + 3, use != null ? 0xFFFFD45A : 0xFFFFFFFF);
+            c.text(label, keyAt + (KEY - c.textWidth(label)) / 2, y + 3, !m.enabled ? 0xFF6C6C78 : use != null ? 0xFFFFD45A : 0xFFFFFFFF);
             if (use != null && (warning == null || inside(mx, my, keyAt, y, KEY, 13))) {
                 warning = game.keyName(m.key) + " is also: " + use;
             }
+            float onAt = left + panel - 52;
+            String on = m.enabled ? "On" : "Off";
+            button(c, onAt, y, 26, 13, "", mx, my);
+            c.text(on, onAt + (26 - c.textWidth(on)) / 2, y + 3, m.enabled ? 0xFF7CE07C : 0xFF9A9AA8);
             button(c, left + panel - 22, y, 22, 13, "X", mx, my);
         }
         if (macros.size() < MOST) button(c, left, bottom + 2, 90, 14, "Add a macro", mx, my);
@@ -68,6 +72,9 @@ public final class MacrosView extends UiView {
                 entry.startText(m, m.text, Macros.LONGEST, t -> m.text = t);
             } else if (inside(x, y, left + textWidth + 4, row, KEY, 13)) {
                 binding = m;
+            } else if (inside(x, y, left + panel - 52, row, 26, 13)) {
+                m.enabled = !m.enabled;
+                Config.save();
             } else if (inside(x, y, left + panel - 22, row, 22, 13)) {
                 macros.remove(m);
                 return true;
