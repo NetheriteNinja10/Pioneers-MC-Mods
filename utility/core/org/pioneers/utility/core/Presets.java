@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -77,7 +78,10 @@ public final class Presets {
     public static void save(String name) throws IOException {
         try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip(name)))) {
             out.putNextEntry(new ZipEntry("config.json"));
-            out.write(Config.GSON.toJson(Config.data).getBytes(StandardCharsets.UTF_8));
+            // macros stay out: a shared preset must not give away what they say, such as a login password
+            Config.Data shared = Config.GSON.fromJson(Config.GSON.toJson(Config.data), Config.Data.class);
+            shared.macros = new ArrayList<>();
+            out.write(Config.GSON.toJson(shared).getBytes(StandardCharsets.UTF_8));
             for (Map.Entry<String, Path> file : used(Config.data).entrySet()) {
                 out.putNextEntry(new ZipEntry(file.getKey()));
                 Files.copy(file.getValue(), out);
@@ -176,6 +180,7 @@ public final class Presets {
     static void apply(Config.Data next) {
         Config.Data now = Config.data;
         next.sync = now.sync;
+        next.macros = now.macros; // a preset never brings commands onto the keys
         next.optimizers = now.optimizers;
         next.fixes.rawInput = now.fixes.rawInput;
         Config.data = next;

@@ -1,0 +1,54 @@
+# Chat macros: firing, key repeats, screens, several on one key, and binding in the editor
+wait 40
+/gamemode survival
+macro key.keyboard.g /gamemode creative
+macro key.keyboard.h hello from a macro
+macro key.keyboard.h second line, same key
+macro key.mouse.4 from a side button
+wait 10
+keyevent key.keyboard.g down
+keyevent key.keyboard.g down
+keyevent key.keyboard.g down
+keyevent key.keyboard.g up
+wait 30
+keyevent key.keyboard.h down
+keyevent key.keyboard.h up
+wait 30
+keyevent key.mouse.4 down
+keyevent key.mouse.4 up
+wait 30
+# with a screen open nothing may be sent; afterwards the key works again
+keyevent key.keyboard.h down
+wait 10
+macros
+wait 20
+keyevent key.keyboard.h up
+keyevent key.keyboard.g down
+keyevent key.keyboard.g up
+wait 10
+screen close
+wait 10
+keyevent key.keyboard.h down
+keyevent key.keyboard.h up
+wait 30
+macros
+wait 20
+shot macros_screen
+# the second button down the key column is row 2: bind it to J, then call a binding off with Escape
+vclick 300 74
+wait 10
+shot macros_binding
+screenkey key.keyboard.j
+wait 10
+vclick 300 92
+screenkey key.keyboard.escape
+wait 10
+macrolist
+shot macros_bound
+screen close
+wait 10
+keyevent key.keyboard.j down
+keyevent key.keyboard.j up
+wait 40
+shot macros_chat
+quit

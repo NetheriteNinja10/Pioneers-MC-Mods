@@ -112,6 +112,13 @@ They are drawn only for you and change nothing on the server.
 - Reach display now starts off. Totem chams spread farther when dispersal is on (it still starts off). Settings saved by
   0.2.0 are moved over once.
 
+## Chat macros
+
+The "Chat macros" page binds chat messages and commands (starting with `/`) to keys, or to the middle and side mouse
+buttons. A key sends once per press and only in play, never with a screen or chat open; several macros on one key all
+send, in order. A key the game also uses still does its own job too (the editor says which). Macros are left out of saved
+presets and a loaded preset cannot change them.
+
 ## Added in 0.6.0
 
 - **Key bindings** (Options, Controls, "Pioneers Utility"; none is bound to start with): particle cosmetics, velocity

@@ -43,6 +43,7 @@ public final class MenuView extends UiView {
         add("HUD pictures", d -> null);
         add("Sound muffler", d -> d.sounds);
         add("Player sync", d -> d.sync);
+        add("Chat macros", d -> null);
         add("Presets", d -> null);
         add("Optimizers", d -> d.optimizers);
         add("Fixes", d -> d.fixes);
@@ -145,6 +146,8 @@ public final class MenuView extends UiView {
                 if (!Sync.status().isEmpty()) actions.add(new OptionList.Action(Sync.status(), () -> {
                 }));
             }
+            case "Chat macros" -> actions.add(new OptionList.Action("Edit macros: " + Config.data.macros.size() + "...",
+                    () -> game.open(new MacrosView(game))));
             case "Presets" -> actions.add(new OptionList.Action("Save or load presets...",
                     () -> game.open(new PresetView(game))));
             case "Replacements" -> {

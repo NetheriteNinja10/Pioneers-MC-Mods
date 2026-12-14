@@ -268,6 +268,31 @@ public final class McGame implements Game {
     }
 
     @Override
+    public void sendChat(String text) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return;
+        if (text.startsWith("/")) player.connection.sendCommand(text.substring(1));
+        else player.connection.sendChat(text);
+    }
+
+    @Override
+    public String keyName(String key) {
+        try {
+            return com.mojang.blaze3d.platform.InputConstants.getKey(key).getDisplayName().getString();
+        } catch (RuntimeException unknown) {
+            return key;
+        }
+    }
+
+    @Override
+    public String keyUse(String key) {
+        for (var mapping : Minecraft.getInstance().options.keyMappings) {
+            if (mapping.saveString().equals(key)) return net.minecraft.network.chat.Component.translatable(mapping.getName()).getString();
+        }
+        return null;
+    }
+
+    @Override
     public boolean chatOpen() {
         return Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen;
     }

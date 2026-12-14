@@ -159,6 +159,13 @@ public final class Config {
 
     public enum MirrorKey { TOGGLE, HOLD }
 
+    /** a chat message or command sent when its key is pressed */
+    public static final class Macro {
+        public String text = "";
+        /** the game's name for the key, such as "key.keyboard.g"; empty when unbound */
+        public String key = "";
+    }
+
     public static final class Mirror {
         @Opt("Rear view mirror") public boolean enabled = false;
         @Opt(value = "Its key", note = "toggles it, or shows it while held") public MirrorKey key = MirrorKey.TOGGLE;
@@ -606,6 +613,7 @@ public final class Config {
         public List<ItemRule> rules = new ArrayList<>(List.of(dragonEgg()));
         public HitRange hitRange = new HitRange();
         public Mirror mirror = new Mirror();
+        public List<Macro> macros = new ArrayList<>();
         public Voice voice = new Voice();
         public Borders borders = new Borders();
         public Tooltips tooltips = new Tooltips();

@@ -118,6 +118,15 @@ public interface Game {
 
     boolean chatOpen();
 
+    /** says it in chat, or runs it when it starts with a slash */
+    void sendChat(String text);
+
+    /** what to call a key, from the game's name for it */
+    String keyName(String key);
+
+    /** what one of the game's key bindings does with this key, or null when none has it */
+    String keyUse(String key);
+
     /** how far the player's attacks reach, in blocks */
     float reach();
 

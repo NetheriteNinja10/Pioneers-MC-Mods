@@ -7,6 +7,7 @@ final class Entry {
     private Object key;
     private String text = "";
     private boolean fresh, free;
+    private int longest;
     private Consumer<String> done;
 
     boolean active() {
@@ -15,7 +16,12 @@ final class Entry {
 
     /** Opens the box for words, such as a name or an address; typing adds to what is there. */
     void startText(Object key, String value, Consumer<String> done) {
+        startText(key, value, 200, done);
+    }
+
+    void startText(Object key, String value, int most, Consumer<String> done) {
         start(key, value, done);
+        longest = most;
         free = true;
         fresh = false;
     }
@@ -43,7 +49,7 @@ final class Entry {
         if (key == null || (free ? ch < 32 || ch == 127 : "0123456789abcdefABCDEF.,-#".indexOf(ch) < 0)) return;
         if (fresh) text = "";
         fresh = false;
-        if (text.length() < (free ? 200 : 9)) text += ch;
+        if (text.length() < (free ? longest : 9)) text += ch;
     }
 
     /** GLFW key codes: Enter keeps the value, Escape drops it. */

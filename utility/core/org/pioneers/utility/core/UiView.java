@@ -27,6 +27,15 @@ public abstract class UiView {
     public void typed(char ch) {
     }
 
+    /** true while the screen waits for a key to bind: the next key or mouse button goes to {@link #captured} */
+    public boolean capturing() {
+        return false;
+    }
+
+    /** the game's name for the key or button pressed, such as "key.keyboard.g"; null when it was called off */
+    public void captured(String key) {
+    }
+
     public void dropped(List<Path> files) {
     }
 

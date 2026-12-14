@@ -1,5 +1,6 @@
 package org.pioneers.utility.mc;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,6 +37,12 @@ public final class ViewScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+        if (view.capturing()) {
+            // the left and right buttons call it off; the middle and side ones can be bound
+            boolean plain = e.button() == InputConstants.MOUSE_BUTTON_LEFT || e.button() == InputConstants.MOUSE_BUTTON_RIGHT;
+            view.captured(plain ? null : InputConstants.Type.MOUSE.getOrCreate(e.button()).getName());
+            return true;
+        }
         return view.click(e.x(), e.y(), e.button()) || super.mouseClicked(e, doubled);
     }
 
@@ -59,6 +66,10 @@ public final class ViewScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent e) {
+        if (view.capturing()) {
+            view.captured(e.key() == InputConstants.KEY_ESCAPE ? null : InputConstants.getKey(e).getName());
+            return true;
+        }
         boolean typing = view.typing();
         if (typing && e.isPaste()) {
             String clip = minecraft.keyboardHandler.getClipboard();

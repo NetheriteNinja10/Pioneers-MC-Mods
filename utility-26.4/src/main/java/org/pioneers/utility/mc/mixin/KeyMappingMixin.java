@@ -4,7 +4,10 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import org.pioneers.utility.core.InputTimeline;
+import org.pioneers.utility.core.Macros;
+import org.pioneers.utility.mc.Utility;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,6 +21,10 @@ abstract class KeyMappingMixin {
 
     @Inject(method = "set", at = @At("HEAD"))
     private static void pioneers$record(InputConstants.Key key, boolean down, CallbackInfo ci) {
+        // macros only fire in play; letting go counts wherever it happens
+        if (!down || Minecraft.getInstance().gui.screen() == null && Minecraft.getInstance().player != null) {
+            Macros.key(Utility.GAME, key.getName(), down);
+        }
         // set() also fires for key repeats; only changes are inputs
         if (down ? pioneers$down.add(key) : pioneers$down.remove(key)) {
             boolean mouse = key.getType() == InputConstants.Type.MOUSE;
@@ -25,5 +32,10 @@ abstract class KeyMappingMixin {
                     : key.getDisplayName().getString();
             InputTimeline.input(name, mouse, down);
         }
+    }
+
+    @Inject(method = "releaseAll", at = @At("HEAD"))
+    private static void pioneers$releaseMacros(CallbackInfo ci) {
+        Macros.releaseAll();
     }
 }

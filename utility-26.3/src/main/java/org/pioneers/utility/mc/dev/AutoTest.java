@@ -146,6 +146,22 @@ public final class AutoTest {
                 for (int i = 0; i < audio.length; i++) audio[i] = (short) ((Math.sin(i * 0.035) + 0.6 * Math.sin(i * 0.11)) * 5500);
                 org.pioneers.utility.core.Voice.heard(mc.player.getUUID(), false, 4, audio);
             }
+            // macro key.name words: a chat macro; keyevent key.name down|up: as the keyboard reports it in play
+            case "macro" -> {
+                Config.Macro m = new Config.Macro();
+                m.key = parts[1];
+                m.text = step.split("\\s+", 3)[2];
+                Config.data.macros.add(m);
+            }
+            case "keyevent" -> KeyMapping.set(InputConstants.getKey(parts[1]), parts[2].equals("down"));
+            case "screenkey" -> mc.gui.screen().keyPressed(new net.minecraft.client.input.KeyEvent(InputConstants.getKey(parts[1]).getValue(), 0, 0));
+            case "macros" -> {
+                keepScreen = true;
+                var macros = new org.pioneers.utility.core.MacrosView(Utility.GAME);
+                view = macros;
+                mc.gui.setScreen(new ViewScreen(macros, null));
+            }
+            case "macrolist" -> Config.data.macros.forEach(m -> Utility.LOGGER.info("autotest: macro [{}] [{}]", m.key, m.text));
             case "vclick" -> {
                 if (view != null) view.click(Double.parseDouble(parts[1]), Double.parseDouble(parts[2]), 0);
             }
