@@ -1,5 +1,7 @@
 package org.pioneers.utility.mc;
 
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -77,11 +79,13 @@ public final class TrimTextures {
                     .withLocation(Identifier.fromNamespaceAndPath("pioneers_utility", "pipeline/trim_aura"))
                     .withBlend(BlendFunction.LIGHTNING)
                     .withCull(false)
+                    // the menu pipelines this starts from skip the depth test: without one it shows through walls
+                    .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
                     .withDepthWrite(false)
                     .build();
         }
         return GLOW.computeIfAbsent(texture, t -> RenderType.create("pioneers_trim_aura",
-                RenderSetup.builder(pipeline).withTexture("Sampler0", t).sortOnUpload().createRenderSetup()));
+                RenderSetup.builder(pipeline).withTexture("Sampler0", t).setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).sortOnUpload().createRenderSetup()));
     }
 
     private static Identifier make(Identifier sprite, int[] shades) {

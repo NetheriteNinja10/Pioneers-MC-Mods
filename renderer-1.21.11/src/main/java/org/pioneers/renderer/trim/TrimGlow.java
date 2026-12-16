@@ -1,5 +1,7 @@
 package org.pioneers.renderer.trim;
 
+import net.minecraft.client.renderer.rendertype.LayeringTransform;
+import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -67,11 +69,13 @@ public final class TrimGlow {
                 .withLocation(Identifier.fromNamespaceAndPath("pioneers_renderer", "pipeline/trim_glow"))
                 .withBlend(BlendFunction.LIGHTNING)
                 .withCull(false)
+                // the menu pipelines this starts from skip the depth test: without one it shows through walls
+                .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
                 .withDepthWrite(false)
                 .build();
         return RenderType.create("pioneers_trim_glow", RenderSetup.builder(pipeline)
                 .withTexture("Sampler0", texture)
-                .sortOnUpload()
+                .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).sortOnUpload()
                 .createRenderSetup());
     }
 
