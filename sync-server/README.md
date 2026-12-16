@@ -56,7 +56,9 @@ nothing can be published. A refusal says why, and the game logs it (`pioneers_ut
 
 A player can colour the armor trim of their item groups (item groups menu, Trim button) only if the admin has granted
 the account that. The grant lives in the KV namespace as `g:<uuid>`; a trim colour published by an account without one is
-dropped, and the server only shows one for an account that has it. Set an admin key once (any long random string):
+dropped, and the server only shows one for an account that has it. The grant covers one colour or one colour for each of
+the 8 shades of a trim picture. The glowing aura around trims is a second grant of its own, `a:<uuid>`, given on the
+admin page's "Trim aura" tab (or `PUT /v1/admin/auras/<uuid>`); neither includes the other. Set an admin key once (any long random string):
 
     npx wrangler secret put ADMIN_KEY
 

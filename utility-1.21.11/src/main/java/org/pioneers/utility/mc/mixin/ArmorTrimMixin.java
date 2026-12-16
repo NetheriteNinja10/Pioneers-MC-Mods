@@ -24,5 +24,6 @@ abstract class ArmorTrimMixin {
     private void pioneers$end(com.mojang.blaze3d.vertex.PoseStack pose, SubmitNodeCollector collector, ItemStack stack,
             EquipmentSlot slot, int light, HumanoidRenderState state, CallbackInfo ci) {
         TrimTint.colour = 0;
+        TrimTint.look = null;
     }
 }

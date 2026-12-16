@@ -2,7 +2,7 @@ package org.pioneers.utility.core;
 
 import java.util.List;
 
-/** The custom trim colour of one item group. */
+/** The custom trim of one item group: only what the account has been granted is offered. */
 public final class TrimView extends UiView {
     private final Game game;
     private final String title;
@@ -12,7 +12,12 @@ public final class TrimView extends UiView {
     public TrimView(Game game, String title, Config.TrimStyle style) {
         this.game = game;
         this.title = title;
-        list.bind(style, name -> false, List.of());
+        list.bind(style, name -> {
+            if (name.startsWith("aura")) return !Sync.auraGranted() || !name.equals("aura") && !style.aura;
+            if (!Sync.granted() || !name.equals("enabled") && !style.enabled) return true;
+            if (name.startsWith("shade")) return !style.perShade;
+            return name.startsWith("colour") && style.perShade;
+        }, List.of());
     }
 
     @Override
@@ -21,8 +26,8 @@ public final class TrimView extends UiView {
         left = (c.width() - width) / 2;
         height = c.height() - 12;
         c.fill(left - 4, 4, left + width + 4, height + 8, 0xD0101218);
-        c.text("Trim colour: " + title, left + 2, 11, 0xFFFFD45A);
-        c.text("Armor trims on this group's items use this colour.", left + 2, 23, 0xFF9A9AA8);
+        c.text("Trim: " + title, left + 2, 11, 0xFFFFD45A);
+        c.text("For armor trims on this group's items.", left + 2, 23, 0xFF9A9AA8);
         list.render(c, left, 38, width, height - 20, mx, my);
         button(c, left, height - 12, width, 14, "Done", mx, my);
     }

@@ -488,8 +488,27 @@ public final class Config {
     /** The custom trim colour of an item group; only an account the admin granted it to can switch it on. */
     public static final class TrimStyle {
         @Opt("Custom trim colour") public boolean enabled = false;
+        @Opt(value = "A colour for each shade", note = "trim pictures have 8 shades") public boolean perShade = false;
         @Opt(value = "Colour", colour = true) public int colour = 0xFFB46CFF;
         @Opt(value = "Fade into", colour = true, note = "alpha 0: one colour") public int colour2 = 0;
+        @Opt(value = "Shade 1 (lightest)", colour = true) public int shade1 = 0xFFFFF0FF;
+        @Opt(value = "Shade 2", colour = true) public int shade2 = 0xFFF0C0FF;
+        @Opt(value = "Shade 3", colour = true) public int shade3 = 0xFFD890FF;
+        @Opt(value = "Shade 4", colour = true) public int shade4 = 0xFFB46CFF;
+        @Opt(value = "Shade 5", colour = true) public int shade5 = 0xFF9050E0;
+        @Opt(value = "Shade 6", colour = true) public int shade6 = 0xFF7038B8;
+        @Opt(value = "Shade 7", colour = true) public int shade7 = 0xFF522888;
+        @Opt(value = "Shade 8 (darkest)", colour = true) public int shade8 = 0xFF361860;
+        @Opt("Glowing aura") public boolean aura = false;
+        @Opt(value = "Aura colour", colour = true, note = "alpha 0: the trim's colours") public int auraColour = 0;
+        @Opt(value = "Aura strength", min = 0.1f, max = 1f, step = 0.05f) public float auraStrength = 0.7f;
+        @Opt(value = "Aura size", min = 0.3f, max = 2.5f, step = 0.1f) public float auraSize = 1f;
+
+        /** the 8 shades as RRGGBB, lightest first */
+        public int[] shades() {
+            return new int[] {shade1 & 0xFFFFFF, shade2 & 0xFFFFFF, shade3 & 0xFFFFFF, shade4 & 0xFFFFFF,
+                    shade5 & 0xFFFFFF, shade6 & 0xFFFFFF, shade7 & 0xFFFFFF, shade8 & 0xFFFFFF};
+        }
     }
 
     public enum ColourFrom { ITEM_NAME, CUSTOM, RAINBOW }

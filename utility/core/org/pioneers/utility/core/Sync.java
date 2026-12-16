@@ -54,6 +54,8 @@ public final class Sync {
         Glints.Look glint;
         /** the sync server has granted this account the custom trim colour */
         boolean granted;
+        /** and, separately, the glowing aura around trims */
+        boolean aura;
         List<Trims.Entry> trims = List.of();
     }
 
@@ -204,6 +206,12 @@ public final class Sync {
         return p != null && p.granted && Config.data.sync.enabled;
     }
 
+    /** the same for the glowing aura, which is granted separately */
+    public static boolean auraGranted() {
+        Profile p = PROFILES.get(self);
+        return p != null && p.aura && Config.data.sync.enabled;
+    }
+
     /** the custom trim colours another player shares; none when they are hidden or the server did not grant them */
     static List<Trims.Entry> trims(String uuid) {
         Config.Sync cfg = Config.data.sync;
@@ -259,6 +267,7 @@ public final class Sync {
                     profile.effects = List.of();
                     profile.glint = null;
                     profile.granted = false;
+                    profile.aura = false;
                     profile.trims = List.of();
                     ImageStore.release(profile.shield);
                     profile.shield = null;
@@ -270,7 +279,8 @@ public final class Sync {
             List<Config.Emitter> effects = effectsIn(json);
             Glints.Look glint = Glints.shared(json.get("glint"));
             boolean granted = json.has("granted") && json.get("granted").getAsBoolean();
-            List<Trims.Entry> trims = granted ? Trims.parse(json.get("trim")) : List.of();
+            boolean aura = json.has("aura") && json.get("aura").getAsBoolean();
+            List<Trims.Entry> trims = Trims.parse(json.get("trim"), granted, aura);
             Images.Animation picture = null;
             if (shields && json.has("shield") && json.get("shield").isJsonObject()) {
                 JsonObject shield = json.getAsJsonObject("shield");
@@ -286,6 +296,7 @@ public final class Sync {
                 profile.effects = effects;
                 profile.glint = glint;
                 profile.granted = granted;
+                profile.aura = aura;
                 profile.trims = trims;
                 ImageStore.release(profile.shield);
                 profile.shield = image == null ? null : ImageStore.register(image);
@@ -376,7 +387,7 @@ public final class Sync {
         }
         profile.add("fx", effects);
         if (cfg.shareGlint && Glints.own() != null) profile.add("glint", Glints.share(Glints.own()));
-        if (cfg.shareTrim && granted()) {
+        if (cfg.shareTrim && (granted() || auraGranted())) {
             JsonArray trims = Trims.share(Trims.own());
             if (!trims.isEmpty()) profile.add("trim", trims);
         }

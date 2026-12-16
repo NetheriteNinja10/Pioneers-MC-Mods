@@ -41,7 +41,7 @@ public final class GroupsView extends UiView {
     }
 
     private boolean trims() {
-        return game.drawsTrimColours() && Sync.granted();
+        return game.drawsTrimColours() && (Sync.granted() || Sync.auraGranted());
     }
 
     private int count(Config.ItemGroup g) {
@@ -103,7 +103,7 @@ public final class GroupsView extends UiView {
             x += 33;
             if (trims()) {
                 button(c, x, y, 32, 16, "Trim", mx, my);
-                if (g.trim.enabled) c.fill(x + 28, y + 1, x + 31, y + 4, 0xFF55FF55);
+                if (g.trim.enabled && Sync.granted() || g.trim.aura && Sync.auraGranted()) c.fill(x + 28, y + 1, x + 31, y + 4, 0xFF55FF55);
                 x += 35;
             }
             button(c, x, y, 18, 16, g == sure ? "!" : "X", mx, my);

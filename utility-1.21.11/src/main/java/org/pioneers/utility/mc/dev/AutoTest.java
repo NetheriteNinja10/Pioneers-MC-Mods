@@ -183,6 +183,23 @@ public final class AutoTest {
                 g.trim.enabled = true;
                 g.trim.colour = 0xFF000000 | Integer.parseInt(parts[2], 16);
             }
+            case "groupshades" -> {
+                Config.ItemGroup g = group(parts[1]);
+                g.trim.enabled = true;
+                g.trim.perShade = true;
+                for (int i = 0; i < 8; i++) {
+                    try {
+                        g.trim.getClass().getField("shade" + (i + 1)).setInt(g.trim, 0xFF000000 | Integer.parseInt(parts[2 + i], 16));
+                    } catch (ReflectiveOperationException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+            case "groupaura" -> {
+                Config.ItemGroup g = group(parts[1]);
+                g.trim.aura = true;
+                if (parts.length > 2) g.trim.auraColour = 0xFF000000 | Integer.parseInt(parts[2], 16);
+            }
             case "hover" -> hover(mc, Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
             case "size" -> Config.data.view.sizes.put(parts[1], Float.parseFloat(parts[2]));
             case "clear" -> {

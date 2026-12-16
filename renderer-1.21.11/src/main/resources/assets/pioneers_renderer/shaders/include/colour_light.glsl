@@ -120,8 +120,11 @@ bool pr_isPlant(float code) {
 // Hits are exact: near blocks the ray walks cell by cell, so no corner is stepped over, and it strides by the
 // distance field only where that cannot pass a blocker. The soft edge comes from how closely the ray misses blocks,
 // measured where it crosses cell walls (points that move smoothly with the surface point, so no seams). The cone is
-// never wider than the ray's height over its own surface: a flat floor cannot shade itself.
-vec3 pr_trace(vec3 origin, vec3 dir, float maxDist, float lift, float rise, out float clear) {
+// never wider than the ray's height over its own surface: a flat floor cannot shade itself. In an inside corner the
+// blended distance field reads the two surfaces' distances multiplied together, far too near, and a ray running along
+// the corner printed a dark wedge wherever it crossed a cell wall (every block of a stair). room is the gap to the wall
+// beside the point, whose share is divided out again.
+vec3 pr_trace(vec3 origin, vec3 dir, float maxDist, float lift, float rise, float room, out float clear) {
     vec3 transmit = pr_casterTransmit(origin, dir, maxDist);
     vec3 size = vec3(textureSize(pr_shade, 0));
     vec3 slabSize = size * 0.0625;
@@ -164,9 +167,10 @@ vec3 pr_trace(vec3 origin, vec3 dir, float maxDist, float lift, float rise, out 
         }
         // nearer than the receiving surface itself, so something else
         float height = lift + rise * t;
-        if (soft && !passed && n < 5.9 && n - 0.5 < height - 0.02) {
+        float miss = n / min(room + 0.5, 1.0) - 0.5;
+        if (soft && !passed && n < 5.9 && miss < height - 0.02) {
             float radius = min(min(spread * t, height), 5.0);
-            clear = min(clear, (n - 0.5) / max(radius, 1e-3));
+            clear = min(clear, miss / max(radius, 1e-3));
         }
         passed = false;
         t += max(pr_leave(q, dir, inv, 1.0) + 0.002, (n - 1.9) * stretch);
@@ -197,8 +201,11 @@ vec3 pr_sunVisibility(vec3 p, vec3 normal, int rays, bool solid) {
     // push the start off the surface, more at grazing angles where self shadowing (acne) is worst
     float lift = 0.03 + 0.07 * (1.0 - clamp(ndl, 0.0, 1.0));
     vec3 origin = p + normal * lift;
+    // the gap to whatever stands beside the point, measured half a block out so its own surface does not count
+    vec3 beside = (origin + normal * 0.5 + pr_staticOffset) / vec3(textureSize(pr_shade, 0));
+    float room = max(5.5 - textureLod(pr_dist, beside, 0.0).r * (255.0 / 42.0), 0.0);
     float clear;
-    if (rays <= 1) return facing * pr_trace(origin, light, pr_sunDir.w, lift, max(ndl, 0.0), clear);
+    if (rays <= 1) return facing * pr_trace(origin, light, pr_sunDir.w, lift, max(ndl, 0.0), room, clear);
     vec3 a = normalize(cross(light, abs(light.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
     vec3 b = cross(light, a);
     float spread = max(pr_shadowSoft.x, 0.02);
@@ -206,7 +213,7 @@ vec3 pr_sunVisibility(vec3 p, vec3 normal, int rays, bool solid) {
     for (int r = 0; r < rays; r++) {
         float angle = 0.7853982 + 6.2831853 * float(r) / float(rays);
         vec3 dir = normalize(light + (a * cos(angle) + b * sin(angle)) * spread * 0.5);
-        vec3 seen = pr_trace(origin, dir, pr_sunDir.w, lift, max(dot(normal, dir), 0.0), clear);
+        vec3 seen = pr_trace(origin, dir, pr_sunDir.w, lift, max(dot(normal, dir), 0.0), room, clear);
         // well clear of everything by more than the rays are apart: the others would see the same open sky
         if (r == 0 && pr_shadowSoft.x > 0.0 && !pr_nearCaster && clear > 2.0 && seen.r + seen.g + seen.b > 2.99) return vec3(facing);
         lit += seen;

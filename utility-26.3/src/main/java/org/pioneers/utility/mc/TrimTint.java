@@ -15,17 +15,26 @@ import org.pioneers.utility.core.Trims;
 public final class TrimTint {
     /** ARGB, or 0 when the piece keeps its own trim colour */
     public static int colour;
+    /** what the piece's item group asks for, or null */
+    public static Trims.Entry look;
 
     private TrimTint() {
     }
 
     public static void begin(HumanoidRenderState state, ItemStack stack) {
         colour = 0;
+        look = null;
         Minecraft mc = Minecraft.getInstance();
         if (!(state instanceof AvatarRenderState avatar) || mc.level == null || stack.isEmpty()) return;
         if (!(mc.level.getEntity(avatar.id) instanceof Player player)) return;
         String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        colour = Trims.tint(player == mc.player ? null : player.getUUID().toString(), item, System.currentTimeMillis());
+        look = Trims.look(player == mc.player ? null : player.getUUID().toString(), item);
+        colour = Trims.tint(look, System.currentTimeMillis());
+    }
+
+    /** the 8 shades the piece's trim is drawn in, or null */
+    public static int[] shades() {
+        return look == null || look.shades().isEmpty() ? null : look.shades().stream().mapToInt(Integer::intValue).toArray();
     }
 
     /** Trim pictures are made in each trim material's colours; the palest one takes a new colour best. */

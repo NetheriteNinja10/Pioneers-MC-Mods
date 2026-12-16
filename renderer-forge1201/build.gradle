@@ -34,6 +34,7 @@ def mergeSources = tasks.register('mergeSources', Sync) {
         exclude 'org/pioneers/renderer/mixin/LevelRendererMixin.java'
         exclude 'org/pioneers/renderer/mixin/ModelPartMixin.java'
         exclude 'org/pioneers/renderer/dev/AutoTest.java'
+        exclude 'org/pioneers/renderer/trim/TrimGlow.java'
     }
     from('src/main/java')
     into mergedJava

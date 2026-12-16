@@ -1,0 +1,41 @@
+/gamemode creative
+/gamerule doDaylightCycle false
+/gamerule doWeatherCycle false
+/gamerule doMobSpawning false
+/weather clear
+/time set 6000
+/fill -4 -60 0 4 -60 9 minecraft:stone
+/fill -4 -59 1 4 -59 9 minecraft:stone
+/fill -4 -58 2 4 -58 9 minecraft:stone
+/fill -4 -57 3 4 -57 9 minecraft:stone
+/fill -4 -56 4 4 -56 9 minecraft:stone
+/fill -4 -55 5 4 -55 9 minecraft:stone
+/tp @s 0 -54 -3 0 40
+wait 60
+log hide gui
+wait 10
+/time set 1000
+wait 30
+shot stairs_1000
+/time set 3000
+wait 30
+shot stairs_3000
+/time set 5000
+wait 30
+shot stairs_5000
+/time set 6000
+wait 30
+shot stairs_6000
+/time set 7500
+wait 30
+shot stairs_7500
+/time set 9000
+wait 30
+shot stairs_9000
+/time set 11000
+wait 30
+shot stairs_11000
+/time set 12000
+wait 30
+shot stairs_12000
+quit

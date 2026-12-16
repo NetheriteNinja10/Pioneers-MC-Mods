@@ -44,7 +44,7 @@
 <body>
 <main>
   <h1>Pioneers sync admin</h1>
-  <p class="sub">Controls the player-sync server: who may colour their armor trim, who is banned, and what players share.</p>
+  <p class="sub">Controls the player-sync server: who may colour their armor trim or give it an aura, who is banned, and what players share.</p>
 
   <section id="connect">
     <div class="row">
@@ -68,6 +68,7 @@
   <div id="app" class="hidden">
     <nav>
       <button data-tab="grants" class="on">Custom trim colour</button>
+      <button data-tab="auras">Trim aura</button>
       <button data-tab="bans">Bans</button>
       <button data-tab="players">What players share</button>
     </nav>
@@ -109,6 +110,8 @@ const store = { get: (k) => localStorage.getItem('pioneers-admin-' + k) || '', s
 const TABS = {
   grants: { title: 'Accounts with the custom trim colour', add: 'Give custom trim colour', label: 'Player name or uuid',
     hint: 'A player with the grant gets a Trim button in the item groups menu. Taking it back also removes the colours they shared.', undo: 'Take back' },
+  auras: { title: 'Accounts with the glowing trim aura', add: 'Give trim aura', label: 'Player name or uuid',
+    hint: 'A player with this grant can switch on a glowing aura around armor trims, in the Trim menu of an item group. It is separate from custom trim colour. Taking it back also removes the auras they shared.', undo: 'Take back' },
   bans: { title: 'Banned accounts', add: 'Ban', label: 'Player name or uuid',
     hint: 'A banned account cannot publish, and what it shared is removed. Players can still look at others.', undo: 'Unban' },
   players: { title: 'Accounts that share something', add: null, label: '',

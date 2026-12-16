@@ -24,6 +24,24 @@ screen trim
 wait 10
 shot trim_view
 screen close
+wait 10
+# a colour for each shade, then the aura in the trim's colours and in one of its own
+groupshades Chest FF0000 FF8000 FFFF00 00FF00 00FFFF 0000FF 8000FF FF00FF
+wait 140
+shot trim_shades
+groupaura Chest
+wait 140
+shot trim_aura
+screen trim
+wait 10
+shot trim_view_shades
+screen close
+grouptrim Head 3AA0FF
+groupadd Head *_helmet
+groupaura Head FF2020
+/time set midnight
+wait 140
+shot trim_night
 set sync.enabled false
 wait 20
 shot trim_not_granted

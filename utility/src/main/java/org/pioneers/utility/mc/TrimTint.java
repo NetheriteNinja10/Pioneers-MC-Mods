@@ -13,18 +13,26 @@ import org.pioneers.utility.core.Trims;
 public final class TrimTint {
     /** ARGB, or 0 when the piece keeps its own trim colour */
     public static int colour;
+    /** what the piece's item group asks for, or null */
+    public static Trims.Entry look;
 
     private TrimTint() {
     }
 
     public static void begin(LivingEntity entity, EquipmentSlot slot) {
         colour = 0;
+        look = null;
         if (!(entity instanceof Player player)) return;
         ItemStack stack = entity.getItemBySlot(slot);
         if (stack.isEmpty()) return;
         String item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-        colour = Trims.tint(player == Minecraft.getInstance().player ? null : player.getUUID().toString(), item,
-                System.currentTimeMillis());
+        look = Trims.look(player == Minecraft.getInstance().player ? null : player.getUUID().toString(), item);
+        colour = Trims.tint(look, System.currentTimeMillis());
+    }
+
+    /** the 8 shades the piece's trim is drawn in, or null */
+    public static int[] shades() {
+        return look == null || look.shades().isEmpty() ? null : look.shades().stream().mapToInt(Integer::intValue).toArray();
     }
 
     /** Trim pictures are made in each trim material's colours; the palest one takes a new colour best. */

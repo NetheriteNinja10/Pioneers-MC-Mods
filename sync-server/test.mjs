@@ -192,3 +192,37 @@ test('the admin routes: key, CORS, bans and removing what a player shares', asyn
   assert.equal((await publish(env, {})).status, 200);
   assert.equal((await call('GET', '/nothing')).status, 404);
 });
+
+test('the trim aura and trim colours are granted separately', async () => {
+  const env = { ...store(), ADMIN_KEY: 'secret' };
+  const admin = (method, kind) => handle(new Request('https://sync.test/v1/admin/' + kind + '/' + UUID,
+    { method, headers: { authorization: 'Bearer secret' } }), env);
+  const shades = [1, 2, 3, 4, 5, 6, 7, 8];
+  const mine = { trim: [{ colour: 4, shades, aura: { colour: 0x123456, strength: 9, size: 0 }, items: ['*_helmet'] }] };
+  const seen = async () => (await get(env, '/v1/players/' + UUID)).json();
+  const share = async () => { env.values.delete('r:' + UUID); assert.equal((await publish(env, mine)).status, 200); };
+  const aura = { strength: 1, size: 0.3, colour: 0x123456 };
+
+  // the aura alone: the colours and shades are dropped
+  assert.equal((await admin('PUT', 'auras')).status, 200);
+  await share();
+  assert.deepEqual(await seen(), { fx: [], trim: [{ items: ['*_helmet'], aura }], aura: true });
+
+  // both
+  assert.equal((await admin('PUT', 'grants')).status, 200);
+  await share();
+  assert.deepEqual((await seen()).trim, [{ items: ['*_helmet'], colour: 4, shades, aura }]);
+
+  // taking one back leaves the other's part
+  assert.equal((await admin('DELETE', 'auras')).status, 200);
+  assert.deepEqual(await seen(), { fx: [], trim: [{ items: ['*_helmet'], colour: 4, shades }], granted: true });
+  assert.equal((await admin('DELETE', 'grants')).status, 200);
+  assert.equal((await get(env, '/v1/players/' + UUID)).status, 404);
+});
+
+test('shades must be all eight', async () => {
+  const env = { ...store(), ADMIN_KEY: 'secret' };
+  env.values.set('g:' + UUID, 'trim');
+  assert.equal((await publish(env, { trim: [{ shades: [1, 2, 3], items: ['x'] }] })).status, 200);
+  assert.equal(env.values.get('p:' + UUID), undefined);
+});

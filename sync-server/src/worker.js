@@ -97,21 +97,42 @@ const TRIM_MOST = 8; // trim colours a player may have
 const TRIM_ITEMS = 64; // item ids or patterns in one of them
 const ITEM_PATTERN = /^[a-z0-9_.:/*-]{1,80}$/;
 
-/** One trim colour and the items it is worn on: a colour, an optional second one to fade into, and item ids or patterns. */
-export function trim(from) {
+const TRIM_SHADES = 8; // shades in a trim picture
+
+const whole = (v) => Number.isInteger(v) ? v & 0xFFFFFF : null;
+const clampTo = (v, least, most) => Number.isFinite(v) ? Math.min(Math.max(v, least), most) : least;
+
+/**
+ * One custom trim and the items it is worn on: a colour, with an optional second one to fade into, or one colour for
+ * each shade; a glowing aura; and item ids or patterns. Only what the two grants allow is kept.
+ */
+export function trim(from, colours = true, auras = true) {
   if (!from || typeof from !== 'object') return null;
-  const colour = Number.isInteger(from.colour) ? from.colour & 0xFFFFFF : null;
-  if (colour === null) return null;
   const items = (Array.isArray(from.items) ? from.items : []).filter(i => typeof i === 'string' && ITEM_PATTERN.test(i));
   if (!items.length) return null;
-  const out = { colour, items: items.slice(0, TRIM_ITEMS) };
-  if (Number.isInteger(from.colour2)) out.colour2 = from.colour2 & 0xFFFFFF;
-  return out;
+  const out = { items: items.slice(0, TRIM_ITEMS) };
+  if (colours) {
+    if (whole(from.colour) !== null) out.colour = whole(from.colour);
+    if (whole(from.colour2) !== null) out.colour2 = whole(from.colour2);
+    if (Array.isArray(from.shades) && from.shades.length === TRIM_SHADES && from.shades.every(v => Number.isInteger(v))) {
+      out.shades = from.shades.map(whole);
+    }
+  }
+  if (auras && from.aura && typeof from.aura === 'object') {
+    out.aura = { strength: clampTo(from.aura.strength, 0.1, 1), size: clampTo(from.aura.size, 0.3, 2.5) };
+    if (whole(from.aura.colour) !== null) out.aura.colour = whole(from.aura.colour);
+  }
+  return out.colour === undefined && !out.shades && !out.aura ? null : out;
 }
 
-async function granted(env, uuid) {
-  return !!(await env.PROFILES.get('g:' + uuid));
+// the two things the admin grants, each on its own: trim colours (g:) and the glowing aura around trims (a:)
+async function grants(env, uuid) {
+  return { colours: !!(await env.PROFILES.get('g:' + uuid)), auras: !!(await env.PROFILES.get('a:' + uuid)) };
 }
+
+/** the stored trims with only what is granted left in */
+const allowed = (trims, may) => (Array.isArray(trims) ? trims : []).slice(0, TRIM_MOST)
+  .map(t => trim(t, may.colours, may.auras)).filter(Boolean);
 
 async function read(request, env, uuid, wantShield) {
   if (wantShield) {
@@ -120,11 +141,14 @@ async function read(request, env, uuid, wantShield) {
       : text('not found', 404);
   }
   const stored = await env.PROFILES.get('p:' + uuid);
-  const may = await granted(env, uuid);
-  if (!stored && !may) return text('not found', 404);
+  const may = await grants(env, uuid);
+  if (!stored && !may.colours && !may.auras) return text('not found', 404);
   const profile = stored ? JSON.parse(stored) : { fx: [] };
-  // a trim colour is only ever served to a player it is granted to; the player learns of the grant from the same answer
-  if (may) profile.granted = true;
+  // a custom trim is only ever served as far as it is granted; the player learns of the grants from the same answer
+  if (may.colours) profile.granted = true;
+  if (may.auras) profile.aura = true;
+  const trims = allowed(profile.trim, may);
+  if (trims.length) profile.trim = trims;
   else delete profile.trim;
   return new Response(JSON.stringify(profile), { headers: { 'content-type': 'application/json', 'cache-control': 'public, max-age=120', 'access-control-allow-origin': '*' } });
 }
@@ -147,11 +171,12 @@ const CORS = {
  * The admin's own routes (the admin page uses them). Off unless ADMIN_KEY is set; every one needs it as a bearer key.
  *   GET /v1/admin/check                          200 when the key is right
  *   GET|PUT|DELETE /v1/admin/grants[/<uuid>]     who may colour their armor trim (taking it back removes their colours)
+ *   GET|PUT|DELETE /v1/admin/auras[/<uuid>]      who may wear a glowing aura on it (likewise)
  *   GET|PUT|DELETE /v1/admin/bans[/<uuid>]       who may not publish (banning removes what they shared)
  *   GET|DELETE /v1/admin/players[/<uuid>]        who shares something; delete removes what a player shares
  */
 async function admin(request, env, path) {
-  const route = path.match(/^\/v1\/admin\/(check|grants|bans|players)(?:\/([0-9a-f]{32}))?$/);
+  const route = path.match(/^\/v1\/admin\/(check|grants|auras|bans|players)(?:\/([0-9a-f]{32}))?$/);
   if (!route || !env.ADMIN_KEY) return null;
   const reply = (body, status = 200) => new Response(body, { status, headers: CORS });
   if (request.method === 'OPTIONS') return reply(null, 204);
@@ -159,7 +184,7 @@ async function admin(request, env, path) {
   if (!sameKey(sent, String(env.ADMIN_KEY))) return reply('not allowed', 401);
   const [, kind, uuid] = route;
   if (kind === 'check') return reply('ok');
-  const prefix = { grants: 'g:', bans: 'b:', players: 'p:' }[kind];
+  const prefix = { grants: 'g:', auras: 'a:', bans: 'b:', players: 'p:' }[kind];
   if (!uuid) {
     if (request.method !== 'GET') return reply('not found', 404);
     const names = await env.PROFILES.list({ prefix });
@@ -173,19 +198,26 @@ async function admin(request, env, path) {
     await env.PROFILES.put('g:' + uuid, 'trim');
     return reply('granted');
   }
+  if (request.method === 'PUT' && kind === 'auras') {
+    await env.PROFILES.put('a:' + uuid, '1');
+    return reply('granted');
+  }
   if (request.method === 'PUT' && kind === 'bans') {
     await env.PROFILES.put('b:' + uuid, '1');
     await dropProfile();
     return reply('banned');
   }
-  if (request.method === 'DELETE' && kind === 'grants') {
-    await env.PROFILES.delete('g:' + uuid);
+  if (request.method === 'DELETE' && (kind === 'grants' || kind === 'auras')) {
+    await env.PROFILES.delete(prefix + uuid);
     const stored = await env.PROFILES.get('p:' + uuid);
     if (stored) {
       const profile = JSON.parse(stored);
       if (profile.trim) {
-        delete profile.trim;
-        if (!profile.fx.length && !profile.glint && !profile.shield) await env.PROFILES.delete('p:' + uuid);
+        // the other grant's part of each trim stays
+        const left = allowed(profile.trim, await grants(env, uuid));
+        if (left.length) profile.trim = left;
+        else delete profile.trim;
+        if (!profile.fx.length && !profile.glint && !profile.shield && !profile.trim) await env.PROFILES.delete('p:' + uuid);
         else await env.PROFILES.put('p:' + uuid, JSON.stringify(profile));
       }
     }
@@ -293,7 +325,7 @@ async function publish(request, env, ask) {
   if (picture) await env.PROFILES.put('s:' + uuid, picture.png);
   else await env.PROFILES.delete('s:' + uuid);
   const shimmer = glint(profile.glint);
-  const colours = (await granted(env, uuid) && Array.isArray(profile.trim) ? profile.trim : []).slice(0, TRIM_MOST).map(trim).filter(Boolean);
+  const colours = allowed(profile.trim, await grants(env, uuid));
   if (!effects.length && !picture && !shimmer && !colours.length) {
     await env.PROFILES.delete('p:' + uuid);
     return text('removed', 200);
