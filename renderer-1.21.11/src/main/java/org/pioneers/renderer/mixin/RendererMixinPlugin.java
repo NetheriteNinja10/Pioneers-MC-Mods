@@ -10,6 +10,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class RendererMixinPlugin implements IMixinConfigPlugin {
     private static final boolean SODIUM = RendererMixinPlugin.class.getClassLoader().getResource("net/caffeinemc/mods/sodium/client/SodiumClientMod.class") != null;
 
+    /** Voxy needs Sodium, so its hooks are only ever applied beside it. */
+    private static final boolean VOXY = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("voxy");
+
     @Override
     public void onLoad(String mixinPackage) {
     }
@@ -21,7 +24,9 @@ public final class RendererMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return SODIUM || !mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1).startsWith("Sodium");
+        String name = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
+        if (name.startsWith("Voxy")) return VOXY;
+        return SODIUM || !name.startsWith("Sodium");
     }
 
     @Override

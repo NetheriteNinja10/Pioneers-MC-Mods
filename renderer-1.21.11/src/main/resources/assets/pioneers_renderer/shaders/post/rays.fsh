@@ -21,7 +21,7 @@ void main() {
     p += step * noise;
     for (int i = 0; i < u_Steps; i++) {
         p += step;
-        float sky = texture(u_Depth, p).r >= 0.99999 ? 1.0 : 0.0;
+        float sky = texture(u_Depth, p).r >= 1.0 ? 1.0 : 0.0;
         light += sky * weight;
         weight *= 0.965;
     }

@@ -233,14 +233,32 @@ vec3 pr_combine(vec3 full, vec3 zero, vec4 tint, vec3 skyScale) {
 
 uniform vec4 pr_end;          // rgb: extra light on faces turned to the End's star, a: 1 in the End
 
+uniform sampler2D pr_farMap;    // for each 4 block column, the height below which the main light is blocked
+uniform sampler2D pr_farInfo;
+
+// The same question far away, answered by one texel of the far shadow map (Voxy's terrain asks it the same way).
+float pr_farBlocked(vec3 p, vec3 normal, bool solid) {
+    vec4 camera = texelFetch(pr_farInfo, ivec2(0, 0), 0);   // map texel x, z, camera height, shadow strength
+    if (camera.w <= 0.0) return 0.0;
+    if (solid && dot(normal, pr_sunDir.xyz) < -0.01) return 1.0;
+    vec3 q = p + normal * 3.0;
+    if (max(abs(q.x), abs(q.z)) >= texelFetch(pr_farInfo, ivec2(1, 0), 0).w) return 0.0;
+    float top = textureLod(pr_farMap, (camera.xy + q.xz * 0.25) / 2048.0, 0.0).r;
+    return smoothstep(0.5, 3.5, top - (camera.z + p.y));
+}
+
 // How much the main light is blocked at a surface, per colour: 0 is open, 1 is fully shadowed.
 vec3 pr_shadowDark(vec3 p, vec3 normal, int rays, bool solid) {
-    // shadows fade out with distance, and cost nothing past it
+    // traced shadows fade out with distance and cost nothing past it, where the far shadow map takes over
     float fade = 1.0 - smoothstep(pr_shadowStyle.z, pr_shadowStyle.w, length(p));
-    if (fade <= 0.0) return vec3(0.0);
-    vec3 visible = pr_sunVisibility(p, normal, rays, solid);
-    // darkness grows faster than the covered fraction, so a block only just in shadow stays near its lit brightness
-    return pow(clamp(1.0 - visible, 0.0, 1.0), vec3(pr_shadowStyle.y)) * fade;
+    vec3 dark = vec3(0.0);
+    if (fade > 0.0) {
+        vec3 visible = pr_sunVisibility(p, normal, rays, solid);
+        // darkness grows faster than the covered fraction, so a block only just in shadow stays near its lit brightness
+        dark = pow(clamp(1.0 - visible, 0.0, 1.0), vec3(pr_shadowStyle.y)) * fade;
+    }
+    if (fade < 1.0) dark = max(dark, vec3(pr_farBlocked(p, normal, solid) * (1.0 - fade)));
+    return dark;
 }
 
 // Sky light scale for a surface: tint, darkened where the main light is blocked. skyLevel is 0..1.

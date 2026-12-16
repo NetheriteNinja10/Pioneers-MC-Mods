@@ -226,7 +226,9 @@ public final class RenderSettingsScreen extends Screen {
         slider(1, 6, "Trim glow", 1f, () -> d.trimGlowStrength, v -> d.trimGlowStrength = v);
         slider(0, 7, "Shadow darkness", 1f, () -> d.shadowStrength, v -> d.shadowStrength = v);
         slider(1, 7, "Bloom", 1f, () -> d.bloomStrength, v -> d.bloomStrength = v);
-        footer(8);
+        toggle(0, 8, "Far shadows", () -> d.farShadows, v -> d.farShadows = v);
+        toggle(1, 8, "Far obsidian glow", () -> d.farGlow, v -> d.farGlow = v);
+        footer(9);
     }
 
     @Override

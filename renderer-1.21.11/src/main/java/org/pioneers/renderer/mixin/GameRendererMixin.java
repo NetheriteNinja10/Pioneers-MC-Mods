@@ -41,6 +41,7 @@ public abstract class GameRendererMixin {
             target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V", shift = At.Shift.BEFORE))
     private void pioneers$depth(DeltaTracker delta, CallbackInfo ci) {
         org.pioneers.renderer.dev.Perf.mark(1);
+        org.pioneers.renderer.far.FarGlow.render(Minecraft.getInstance(), Minecraft.getInstance().gameRenderer.getMainCamera());
         PostProcessor.captureDepth(Minecraft.getInstance());
     }
 

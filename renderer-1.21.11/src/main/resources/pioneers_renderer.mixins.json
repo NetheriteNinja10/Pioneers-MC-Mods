@@ -24,7 +24,10 @@
     "SpriteContentsAccessor",
     "SodiumChunkRendererMixin",
     "SodiumShaderLoaderMixin",
-    "VideoSettingsScreenMixin"
+    "VideoSettingsScreenMixin",
+    "VoxyCommonMixin",
+    "VoxyRenderSystemMixin",
+    "VoxyShaderLoaderMixin"
   ],
   "injectors": {
     "defaultRequire": 1

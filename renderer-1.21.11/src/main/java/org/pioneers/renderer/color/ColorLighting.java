@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo;
         int[] samplers;
     }
 
@@ -147,6 +147,8 @@ public final class ColorLighting {
         for (int i = 0; i < known.samplers.length; i++) {
             if (known.samplers[i] >= 0) GL20.glUniform1i(known.samplers[i], FIRST_UNIT + i);
         }
+        if (known.farMap >= 0) GL20.glUniform1i(known.farMap, org.pioneers.renderer.far.Far.UNIT);
+        if (known.farInfo >= 0) GL20.glUniform1i(known.farInfo, org.pioneers.renderer.far.Far.UNIT + 1);
         if (!active || !(inWorld || inHand)) {
             GL30.glUniform4i(known.mode, 0, 0, 0, 0);
             return;
@@ -280,6 +282,8 @@ public final class ColorLighting {
         found.portal = GL20.glGetUniformLocation(program, "pr_portal");
         found.portalConfig = GL20.glGetUniformLocation(program, "pr_portalCfg");
         found.portalOrigin = GL20.glGetUniformLocation(program, "pr_portalOrigin");
+        found.farMap = GL20.glGetUniformLocation(program, "pr_farMap");
+        found.farInfo = GL20.glGetUniformLocation(program, "pr_farInfo");
         found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");
         found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         found.casterU = GL20.glGetUniformLocation(program, "pr_casterU");

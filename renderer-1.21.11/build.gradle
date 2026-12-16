@@ -43,6 +43,8 @@ dependencies {
     // ./gradlew runClient -Pnosodium runs without it (the vanilla terrain path).
     modCompileOnly "maven.modrinth:sodium:${sodium_version}"
     if (!project.hasProperty('nosodium')) modLocalRuntime "maven.modrinth:sodium:${sodium_version}"
+    // Voxy's distant terrain is lit by hooks into it; it is all rights reserved, so it is only compiled against
+    modCompileOnly "maven.modrinth:voxy:H3w2nVdU"
 
     // The rest of the Pioneers client set, only to test compatibility in the dev client.
     // Entity Culling does not load in the Loom dev environment (its bundled libraries are not picked up), so it is

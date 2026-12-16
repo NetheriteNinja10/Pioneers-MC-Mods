@@ -58,6 +58,10 @@ public final class SodiumConfig implements ConfigEntryPoint {
                         OptionImpact.HIGH, () -> d.shadows, v -> d.shadows = v))
                 .addOption(bool("entity_shadows", "Entity shadows", "Mobs, players and items cast shadows too.",
                         OptionImpact.LOW, () -> d.entityShadows, v -> d.entityShadows = v))
+                        .addOption(bool("far_shadows", "Far shadows", "Sun and moon shadows out to the horizon, including on Voxy's terrain.",
+                                OptionImpact.LOW, () -> d.farShadows, v -> d.farShadows = v))
+                        .addOption(bool("far_glow", "Far crying obsidian glow", "Crying obsidian you have seen glows from very far away.",
+                                OptionImpact.LOW, () -> d.farGlow, v -> d.farGlow = v))
                 .addOption(percent("shadow_strength", "Shadow darkness", "How dark the sunlit/shadowed difference is.",
                         OptionImpact.LOW, 100, () -> d.shadowStrength, v -> d.shadowStrength = v))
                 .addOption(integer("shadow_pixels", "Pixelated shadows", "Shadow texels per block. Lower is blockier, off is smooth.",

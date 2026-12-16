@@ -109,7 +109,10 @@ public final class PioneersRenderer {
             if (minecraft.screen == null) minecraft.setScreen(new RenderSettingsScreen(null));
         }
         // free the volumes once there is no world to draw
-        if (minecraft.level == null) ColorLighting.close();
+        if (minecraft.level == null) {
+            ColorLighting.close();
+            org.pioneers.renderer.far.Far.leftWorld();
+        }
     }
 
     /** Recompiles every shader (ours are swapped in or out as the master switch says) and rebuilds the terrain. */

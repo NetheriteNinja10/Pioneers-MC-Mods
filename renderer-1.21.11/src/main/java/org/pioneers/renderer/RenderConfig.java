@@ -42,6 +42,10 @@ public final class RenderConfig {
         /** a faint violet glow around crying obsidian */
         public boolean cryingAura = true;
         public boolean shadows = true;
+        /** Shadows past the ray traced ones, out to Voxy's terrain. */
+        public boolean farShadows = true;
+        /** Crying obsidian glows from far away. */
+        public boolean farGlow = true;
         /** Entities cast shadows too (their bounding boxes). */
         public boolean entityShadows = true;
         /** Entity shadows follow the shape of the model; off uses the bounding box. */

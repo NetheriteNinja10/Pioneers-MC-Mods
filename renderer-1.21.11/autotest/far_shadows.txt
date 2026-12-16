@@ -1,0 +1,29 @@
+# far shadows and the far crying obsidian glow, past a short render distance (works with or without Voxy)
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+master true
+/weather clear
+/time set 10800
+/tp @s 160 -40 0
+wait 100
+/fill 150 -60 -4 157 -10 3 minecraft:white_concrete
+/fill 170 -60 -30 171 -30 30 minecraft:red_concrete
+/fill 120 -60 40 127 -58 47 minecraft:crying_obsidian
+wait 100
+/gamemode spectator
+/tp @s 230 -20 70 facing 160 -55 10
+wait 400
+/kill @e[type=slime]
+log hide gui
+wait 40
+shot far_shadows_on
+set farShadows false
+wait 60
+shot far_shadows_off
+set farShadows true
+/time set 18000
+wait 300
+shot far_glow_night
+quit

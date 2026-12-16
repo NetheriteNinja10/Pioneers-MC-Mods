@@ -65,7 +65,7 @@ float sunOcclusion() {
         for (int x = -1; x <= 1; x++) {
             vec2 tap = p + vec2(float(x) / u_Aspect.x, float(y)) * 0.012;
             if (all(greaterThanEqual(tap, vec2(0.0))) && all(lessThanEqual(tap, vec2(1.0)))
-                    && texture(u_Depth, tap).r >= 0.99999) open += 1.0;
+                    && texture(u_Depth, tap).r >= 1.0) open += 1.0;
         }
     }
     vec2 edge = min(p, 1.0 - p);
@@ -123,7 +123,7 @@ void main() {
     if (u_Fx.x > 0.0 && !hand && depth < 0.99999) colour *= mix(1.0, ambientOcclusion(depth), u_Fx.x);
 
     // atmospheric haze with a warm glow towards the light
-    if (u_Effects.w > 0.5 && u_Fog.a > 0.0 && !hand && depth < 0.99999) {
+    if (u_Effects.w > 0.5 && u_Fog.a > 0.0 && !hand && depth < 1.0) {
         vec3 view = viewPosition(uv, depth);
         float distance = length(view);
         float amount = 1.0 - exp(-distance * u_Fog.a);

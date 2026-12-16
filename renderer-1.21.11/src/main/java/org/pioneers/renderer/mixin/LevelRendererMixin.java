@@ -36,6 +36,7 @@ public abstract class LevelRendererMixin {
         org.pioneers.renderer.post.PostProcessor.setProjection(projection);
         org.pioneers.renderer.post.PostProcessor.setFog(fogColour);
         ColorLighting.frameStart(camera, delta.getGameTimeDeltaPartialTick(false));
+        org.pioneers.renderer.far.Far.frame(net.minecraft.client.Minecraft.getInstance().level, camera.position());
         org.pioneers.renderer.color.EntityShapes.level(true);
         org.pioneers.renderer.PioneersRenderer.glCheck("after ColorLighting.frameStart");
     }

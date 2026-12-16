@@ -40,6 +40,8 @@ the other files for light colours).
 | Lens flare occlusion | 9 depth taps around the sun against a depth copy taken before the hand pass clears depth; fades off the horizon, behind blocks and off screen | verified, 4 cases: `a4_*` screenshots on all three builds |
 | Plant shadows | Grass, flowers, crops, saplings and sugar cane cast shadows in the voxel trace, as two crossed planes of uneven blades. The game's small random offset of each plant is not followed | verified by screenshot on 1.21.1 and 1.21.11 (`autotest/plants_aura.txt`) |
 | Crying obsidian glow | A faint breathing violet halo round exposed crying obsidian within 32 blocks, up to 24 of them (`cryingAura`, on) | verified by screenshot on 1.21.1 and 1.21.11 |
+| Far shadows (1.21.11 only) | A 2048x2048 height map of 4 block columns (8 km), from loaded chunks and from Voxy's saved land, swept into a shadow map when the light moves, a quarter of one step per frame; each pixel past the traced shadows reads one texel. Edges are 4 blocks coarse, and overhangs shade like solid columns (`farShadows`, on) | verified by screenshot with and without Voxy (`autotest/far_shadows.txt`) |
+| Far crying obsidian glow (1.21.11 only) | Patches seen are remembered per world (`config/pioneers_renderer/glow/`) and drawn as small soft discs from 24 to 4096 blocks, the nearest 192; hidden behind hills by the height map (`farGlow`, on) | verified by screenshot, day, night and behind a wall |
 | Glowing armor trims | `renderTrim` light pulled towards full brightness, plus an unshaded additive second drawing of the trim (`trim/TrimGlow`; `trimGlow`, `trimGlowStrength`) | verified night screenshots on all three builds; no editor tab (settings screen and Sodium tab only) |
 | Video Settings integration | Sodium config API page (`SodiumConfig`, also on NeoForge via `@ConfigEntryPointForge`) and a vanilla button | verified screenshots; applying a changed value by clicking in the Sodium screen was not exercised |
 | Quality presets (Low/Medium/High/Ultra) and per-feature toggles | `RenderConfig`, settings screen | verified, M6 |
@@ -114,8 +116,11 @@ mid-frame inside Sodium), rain wetness, stars and aurora (sky is vanilla-drawn b
   `ShaderChunkRenderer.begin`. Only those two Sodium classes (and `GlProgram.delete`) are touched.
 * **Voxy 0.2.16-beta** (1.21.11, level of detail terrain): run together with the renderer on Sodium 0.8.12, the Sodium
   version Voxy accepts; a tower 160 blocks away at render distance 4 is drawn by Voxy beside the renderer's own
-  effects. Voxy draws its distant terrain itself, so the coloured light, shadows and water effects reach only what Sodium
-  draws. The same goes for Roxy, which runs the same Voxy jar on NeoForge 1.21.1: not run here yet.
+  effects. In the 1.21.11 build its two terrain shaders are patched as they load (`far/VoxyShaders`, only if they read
+  as expected; Voxy is compiled against, never rebuilt or shipped), so its land gets the same sky tint, sun and moon
+  shadows and reflective water, and the post pass counts it as land, not sky. Coloured block light still reaches only
+  what Sodium draws, and crying obsidian far off glows through the far glow above. In the other builds Voxy's land keeps
+  its own lighting. The same goes for Roxy, which runs the same Voxy jar on NeoForge 1.21.1: not run here yet.
 * **Figura**: the renderer never draws entities a second time (no shadow-map or reflection pass), so avatar scripts are
   not re-run. The earlier NeoForge mod needed Figura mixins only because Luxium did extra entity passes.
 * **Entity Culling**: shadow casters come from `ClientLevel.entitiesForRendering()`, so culled entities are simply not
