@@ -47,4 +47,32 @@ public final class CoreShaders {
         }
         return library;
     }
+
+    /** Fragment shaders of lit geometry, whose light is stepped to texture pixels. */
+    private static final java.util.Set<String> STEPPED = java.util.Set.of("core/entity", "core/terrain", "core/block",
+            "core/rendertype_item_entity_translucent_cull", "core/rendertype_entity_decal",
+            "core/rendertype_translucent_moving_block");
+
+    public static String patchFragment(String path, String source) {
+        int main = source.indexOf("void main()");
+        if (!PioneersRenderer.enabled() || !STEPPED.contains(path) || main < 0 || !source.contains("in vec2 texCoord0;")
+                || !source.contains("uniform sampler2D Sampler0;")) return source;
+        StringBuilder added = new StringBuilder(read("include/pixel_light.glsl"));
+        // from here on every read of a light colour goes through the stepping
+        for (String name : new String[] {"vertexColor", "lightMapColor", "vertexPerFaceColorBack", "vertexPerFaceColorFront"}) {
+            if (source.contains("in vec4 " + name + ";")) {
+                added.append("#define ").append(name).append(" pr_stepped(").append(name).append(")\n");
+            }
+        }
+        return source.substring(0, main) + added + source.substring(main);
+    }
+
+    private static String read(String name) {
+        String path = "assets/pioneers_renderer/shaders/" + name;
+        try (java.io.InputStream in = CoreShaders.class.getClassLoader().getResourceAsStream(path)) {
+            return new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("missing shader " + path, e);
+        }
+    }
 }

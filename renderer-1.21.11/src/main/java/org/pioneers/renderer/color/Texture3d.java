@@ -9,6 +9,7 @@ import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL44;
 import org.lwjgl.opengl.GL45;
 
 /**
@@ -63,13 +64,13 @@ final class Texture3d {
     void upload(int x, int y, int z, int w, int h, int d, byte[] pixels) {
         int size = w * h * d * pixelBytes;
         if (size == 0) return;
+        if (pixels == null) {
+            clear(x, y, z, w, h, d);
+            return;
+        }
         if (staging.capacity() < size) staging = BufferUtils.createByteBuffer(Math.max(size, staging.capacity() * 2));
         staging.clear();
-        if (pixels == null) {
-            for (int i = 0; i < size; i++) staging.put((byte) 0);
-        } else {
-            staging.put(pixels, 0, size);
-        }
+        staging.put(pixels, 0, size);
         staging.flip();
         GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
         GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -83,10 +84,9 @@ final class Texture3d {
     }
 
     void clear(int x, int y, int z, int w, int h, int d) {
-        // in slabs, so clearing a whole volume does not need a buffer its size
-        for (int slab = 0; slab < d; slab += 16) {
-            upload(x, y, z + slab, w, h, Math.min(16, d - slab), null);
-        }
+        if (w <= 0 || h <= 0 || d <= 0) return;
+        // done by the graphics card: nothing to fill or send
+        GL44.glClearTexSubImage(id, 0, x, y, z, w, h, d, format, GL11.GL_UNSIGNED_BYTE, (ByteBuffer) null);
     }
 
     void delete() {

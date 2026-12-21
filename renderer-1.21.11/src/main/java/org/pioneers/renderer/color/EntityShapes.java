@@ -105,8 +105,13 @@ public final class EntityShapes {
         }
     }
 
+    private static final float[] BOUNDS = new float[6];
+
     private static float[] bounds(Matrix4f pose, float x0, float y0, float z0, float x1, float y1, float z1) {
-        float[] box = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
+        // one array for every cuboid of every entity: add() copies what it keeps
+        float[] box = BOUNDS;
+        box[0] = box[1] = box[2] = Float.MAX_VALUE;
+        box[3] = box[4] = box[5] = -Float.MAX_VALUE;
         for (int i = 0; i < 8; i++) {
             pose.transformPosition((i & 1) == 0 ? x0 / 16f : x1 / 16f, (i & 2) == 0 ? y0 / 16f : y1 / 16f,
                     (i & 4) == 0 ? z0 / 16f : z1 / 16f, TMP);

@@ -2,6 +2,7 @@ package org.pioneers.renderer.far;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.FloatBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
@@ -16,7 +17,10 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL21;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL33;
@@ -42,6 +46,8 @@ public final class Far {
     private static ShadowSweep sweep;
     private static int info;
     private static final float[] numbers = new float[INFO * 4];
+    /** Outside the Java heap, so the driver is given an address that stays put. */
+    private static final FloatBuffer STAGING = BufferUtils.createFloatBuffer(INFO * 4);
     private static final float[] fog = {0.6f, 0.75f, 1f};
     private static int scan;
     private static boolean failed, glowFailed;
@@ -190,7 +196,16 @@ public final class Far {
             GL45.glTextureParameteri(info, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL45.glTextureParameteri(info, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         }
-        GL45.glTextureSubImage2D(info, 0, 0, 0, INFO, 1, GL11.GL_RGBA, GL11.GL_FLOAT, numbers);
+        // the game and other mods leave a pixel buffer or an unpack offset behind: with one the driver reads past the
+        // end of the numbers, which can crash it
+        GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, 0);
+        GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 4);
+        STAGING.clear();
+        STAGING.put(numbers).flip();
+        GL45.glTextureSubImage2D(info, 0, 0, 0, INFO, 1, GL11.GL_RGBA, GL11.GL_FLOAT, STAGING);
         GL33.glBindSampler(UNIT + 1, 0);
         GL45.glBindTextureUnit(UNIT + 1, info);
     }

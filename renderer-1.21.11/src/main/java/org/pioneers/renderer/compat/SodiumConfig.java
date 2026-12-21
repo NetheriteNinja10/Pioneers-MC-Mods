@@ -67,6 +67,9 @@ public final class SodiumConfig implements ConfigEntryPoint {
                 .addOption(integer("shadow_pixels", "Pixelated shadows", "Shadow texels per block. Lower is blockier, off is smooth.",
                         OptionImpact.LOW, 0, 32, 1, n -> n == 0 ? Component.literal("Smooth") : Component.literal(n + " per block"),
                         () -> d.shadowPixels, v -> d.shadowPixels = v))
+                .addOption(integer("light_pixels", "Pixelated light", "Block, moving and entity light texels per block. Off is smooth.",
+                        OptionImpact.LOW, 0, 32, 1, n -> n == 0 ? Component.literal("Smooth") : Component.literal(n + " per block"),
+                        () -> d.lightPixels, v -> d.lightPixels = v))
                 .addOption(integer("shadow_rays", "Shadow softness rays", "Rays per pixel near shadow edges. More give smoother, wider edges.",
                         OptionImpact.HIGH, 1, 8, 1, n -> Component.literal(n + (n == 1 ? " ray" : " rays")),
                         () -> d.shadowRays, v -> d.shadowRays = v))

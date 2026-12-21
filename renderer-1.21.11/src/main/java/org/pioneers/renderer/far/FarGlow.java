@@ -2,6 +2,7 @@ package org.pioneers.renderer.far;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -41,7 +42,7 @@ public final class FarGlow {
     private static final double REACH = 4096;
 
     /** By 16-block section, so what a loaded chunk says replaces what was there before. */
-    private static final Map<Long, Patch> patches = new HashMap<>();
+    private static final Long2ObjectOpenHashMap<Patch> patches = new Long2ObjectOpenHashMap<>();
     private static Path file;
     private static boolean unsaved;
     private static long savedAt;
@@ -129,7 +130,8 @@ public final class FarGlow {
             List<Map.Entry<Long, Patch>> all = new ArrayList<>();
             for (var entry : patches.entrySet()) {
                 double d = distance(entry.getValue(), eye);
-                if (d > NEAR && d < REACH) all.add(entry);
+                // a copy: the map's own entries stop being valid when it changes
+                if (d > NEAR && d < REACH) all.add(Map.entry(entry.getKey(), entry.getValue()));
             }
             all.sort(Comparator.comparingDouble(e -> distance(e.getValue(), eye)));
             near = all.size() > MOST ? new ArrayList<>(all.subList(0, MOST)) : all;

@@ -1,0 +1,31 @@
+# held light while nothing moves: it must still follow blocks placed or removed, and the item being swapped
+/gamemode creative
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+master true
+/weather clear
+/time set 18000
+/tp @s 0 -60 0 -90 25
+wait 100
+/kill @e[type=slime]
+/item replace entity @s weapon.mainhand with minecraft:torch
+log hide gui
+wait 100
+shot still_torch
+/fill 3 -60 -4 3 -58 4 minecraft:stone
+wait 60
+shot still_wall
+/fill 3 -60 -4 3 -58 4 minecraft:air
+wait 60
+shot still_wall_gone
+/item replace entity @s weapon.mainhand with minecraft:air
+wait 60
+shot still_empty
+/item replace entity @s weapon.mainhand with minecraft:soul_torch
+wait 60
+shot still_soul
+/tp @s 30 -60 0 -90 25
+wait 100
+shot still_moved
+quit

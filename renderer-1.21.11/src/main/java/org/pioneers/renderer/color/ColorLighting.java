@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo, lightPixels;
         int[] samplers;
     }
 
@@ -77,7 +77,7 @@ public final class ColorLighting {
         if (fixedLight == null) {
             level = current;
             fixedLight = new StaticVolume(cells, range);
-            movingLight = new DynamicVolume(cells, fixedLight::snapshot);
+            movingLight = new DynamicVolume(cells, fixedLight::snapshot, fixedLight::changes);
         }
         fixedLight.follow(SectionPos.posToSectionCoord(camera.x), SectionPos.posToSectionCoord(camera.y),
                 SectionPos.posToSectionCoord(camera.z));
@@ -149,6 +149,10 @@ public final class ColorLighting {
         }
         if (known.farMap >= 0) GL20.glUniform1i(known.farMap, org.pioneers.renderer.far.Far.UNIT);
         if (known.farInfo >= 0) GL20.glUniform1i(known.farInfo, org.pioneers.renderer.far.Far.UNIT + 1);
+        // interface models stay as the game draws them
+        if (known.lightPixels >= 0) {
+            GL20.glUniform1i(known.lightPixels, active && (inWorld || inHand) ? RenderConfig.settings.lightPixels : 0);
+        }
         if (!active || !(inWorld || inHand)) {
             GL30.glUniform4i(known.mode, 0, 0, 0, 0);
             return;
@@ -284,6 +288,7 @@ public final class ColorLighting {
         found.portalOrigin = GL20.glGetUniformLocation(program, "pr_portalOrigin");
         found.farMap = GL20.glGetUniformLocation(program, "pr_farMap");
         found.farInfo = GL20.glGetUniformLocation(program, "pr_farInfo");
+        found.lightPixels = GL20.glGetUniformLocation(program, "pr_lightPixels");
         found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");
         found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         found.casterU = GL20.glGetUniformLocation(program, "pr_casterU");

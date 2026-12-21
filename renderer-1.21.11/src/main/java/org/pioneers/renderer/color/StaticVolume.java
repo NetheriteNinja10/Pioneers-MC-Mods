@@ -61,6 +61,8 @@ final class StaticVolume {
     private final Thread worker;
     private volatile boolean closed;
     private volatile int epoch;
+    /** Counts changes to the block data taken off the world. */
+    private int changes;
     private volatile int cameraX, cameraY, cameraZ;
     private boolean placed;
 
@@ -170,6 +172,7 @@ final class StaticVolume {
                     ? Cells.Snapshot.EMPTY : cells.snapshot(chunk.getSection(index));
             Cells.Snapshot previous = snapshots.put(section, next);
             if (previous != null && previous.sameAs(next)) continue;
+            changes++;
             for (int dy = -1; dy <= 1; dy++) {
                 for (int dz = -1; dz <= 1; dz++) {
                     for (int dx = -1; dx <= 1; dx++) {
@@ -196,11 +199,16 @@ final class StaticVolume {
     void refresh() {
         epoch++;
         snapshots.clear();
+        changes++;
         tasks.clear();
         queued.clear();
         needSnapshot.clear();
         Arrays.fill(owner, NONE);
         placed = false;
+    }
+
+    int changes() {
+        return changes;
     }
 
     Cells.Snapshot snapshot(long section) {

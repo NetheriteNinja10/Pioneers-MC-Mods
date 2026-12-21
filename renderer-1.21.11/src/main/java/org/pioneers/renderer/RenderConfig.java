@@ -57,6 +57,8 @@ public final class RenderConfig {
         public float shadowStrength = 0.5f;
         /** Shadow texels per block; 0 is smooth, 2 to 16 gives blocky pixel shadows. */
         public int shadowPixels = 16;
+        /** Block, moving and entity light in texels per block, like the shadows; 0 is smooth. */
+        public int lightPixels = 16;
         /** Above 1, barely shadowed surfaces stay close to their lit brightness. */
         public float shadowEdge = 1.6f;
         /** Penumbra width: 0 is hard, 0.05 is a soft edge that grows with the distance to the blocker. */
@@ -186,6 +188,7 @@ public final class RenderConfig {
         switch (preset) {
             case LOW -> {
                 d.shadowPixels = 16;
+                d.lightPixels = 16;
                 d.shadowRays = 1;
                 d.shadowDistance = 24;
                 d.entityShadows = false;
@@ -197,6 +200,7 @@ public final class RenderConfig {
             }
             case MEDIUM -> {
                 d.shadowPixels = 16;
+                d.lightPixels = 16;
                 d.shadowRays = 2;
                 d.shadowDistance = 48;
                 d.entityShadows = true;
@@ -208,6 +212,7 @@ public final class RenderConfig {
             }
             case HIGH -> {
                 d.shadowPixels = 16;
+                d.lightPixels = 16;
                 d.shadowRays = 2;
                 d.shadowDistance = 64;
                 d.entityShadows = true;
@@ -219,6 +224,7 @@ public final class RenderConfig {
             }
             case ULTRA -> {
                 d.shadowPixels = 16;
+                d.lightPixels = 16;
                 d.shadowRays = 4;
                 d.shadowDistance = 96;
                 d.entityShadows = true;

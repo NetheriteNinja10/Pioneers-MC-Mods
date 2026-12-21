@@ -19,6 +19,8 @@ public final class Perf {
     private static int count, total;
     private static long last;
     private static float startYaw;
+    /** Blocks per second to travel while measuring, so that new land keeps loading; set by the "fly" step. */
+    static double speed;
     private static final int MARKS = 4;
     private static int[] queries;
     private static boolean[] issued;
@@ -48,6 +50,9 @@ public final class Perf {
         long now = System.nanoTime();
         if (count == 0) startYaw = mc.player.getYRot();
         if (last != 0 && count >= 0) times[count] = now - last;
+        if (speed > 0 && last != 0 && count >= 0) {
+            mc.player.setPos(mc.player.getX() + speed * (now - last) / 1e9, mc.player.getY(), mc.player.getZ());
+        }
         last = now;
         count++;
         if (count >= total) {
@@ -101,6 +106,10 @@ public final class Perf {
                 label, String.format("%.3f", avgMs), String.format("%.0f", 1000 / avgMs),
                 String.format("%.3f", sorted[sorted.length / 2] / 1e6), String.format("%.3f", lowMs),
                 String.format("%.0f", 1000 / lowMs), sorted.length);
+        int slow = 0;
+        for (long t : sorted) if (t > 8_333_333L) slow++;
+        PioneersRenderer.LOGGER.info("autotest: STUTTER {} frames over 8.3 ms {}, worst {} ms, seconds {}", label, slow,
+                String.format("%.1f", sorted[sorted.length - 1] / 1e6), String.format("%.1f", sum / 1e9));
         PioneersRenderer.LOGGER.info("autotest: GPU {} ms: world {}, post {}, total {}", label, span(0, 1), span(2, 3),
                 span(0, 3));
         GL15.glDeleteQueries(queries);

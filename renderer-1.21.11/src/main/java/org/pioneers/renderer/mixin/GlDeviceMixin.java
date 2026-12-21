@@ -20,6 +20,6 @@ public abstract class GlDeviceMixin {
         if (source == null || !id.getNamespace().equals("minecraft")) return source;
         String portal = EndPortalShader.source(id.getPath(), type == ShaderType.FRAGMENT);
         if (portal != null) return portal;
-        return type == ShaderType.VERTEX ? CoreShaders.patch(id.getPath(), source) : source;
+        return type == ShaderType.VERTEX ? CoreShaders.patch(id.getPath(), source) : CoreShaders.patchFragment(id.getPath(), source);
     }
 }

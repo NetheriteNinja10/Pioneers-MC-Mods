@@ -29,6 +29,8 @@ loom {
             }
             if (project.hasProperty('glcheck')) property 'pioneers.renderer.glcheck', 'true'
             if (project.hasProperty('disable')) property 'pioneers.renderer.disable', 'true'
+            if (project.hasProperty('terrain')) property 'pioneers.renderer.autotest.terrain', 'true'
+            if (project.hasProperty('gcflags')) project.property('gcflags').split(' ').each { vmArg it }
         }
     }
 }

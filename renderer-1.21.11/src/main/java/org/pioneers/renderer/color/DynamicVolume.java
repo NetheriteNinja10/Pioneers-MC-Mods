@@ -1,5 +1,6 @@
 package org.pioneers.renderer.color;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -7,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.IntSupplier;
 import java.util.function.LongFunction;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
@@ -48,17 +50,25 @@ final class DynamicVolume {
     private final SynchronousQueue<Job> jobs = new SynchronousQueue<>();
     private final AtomicReference<Result> finished = new AtomicReference<>();
     private boolean busy;
+    /** What was last handed to the worker: the same again would give the same picture, so it is not redone. */
+    private Job submitted;
+    private int submittedChanges;
+    private final IntSupplier worldChanges;
     private final Thread worker;
     private int lightCount;
 
     // worker scratch
     private final Flood flood = new Flood(WIDTH, HEIGHT, WIDTH);
     private final byte[] pixels = new byte[WIDTH * HEIGHT * WIDTH * 4];
-    private long lastSection = Long.MIN_VALUE;
-    private Cells.Snapshot lastSnapshot;
+    /** The sections under the box, looked up once per job: 8 by 4 by 8, one more where the box straddles them. */
+    private final Cells.Snapshot[] around = new Cells.Snapshot[9 * 5 * 9];
+    private final boolean[] fetched = new boolean[around.length];
+    private final IntArrayList written = new IntArrayList();
+    private byte[] box = new byte[0];
 
-    DynamicVolume(Cells cells, LongFunction<Cells.Snapshot> snapshots) {
+    DynamicVolume(Cells cells, LongFunction<Cells.Snapshot> snapshots, IntSupplier worldChanges) {
         this.cells = cells;
+        this.worldChanges = worldChanges;
         this.snapshots = snapshots;
         worker = new Thread(this::work, "pioneers-moving-light");
         worker.setDaemon(true);
@@ -81,6 +91,7 @@ final class DynamicVolume {
         lightCount = lights.size();
         if (lights.isEmpty()) {
             clearBox();
+            submitted = null;
             return;
         }
         // snapped, so the box does not slide on every step
@@ -88,7 +99,14 @@ final class DynamicVolume {
         int y = Math.floorDiv((int) Math.floor(camera.y) - HEIGHT / 2, 8) * 8;
         int z = Math.floorDiv((int) Math.floor(camera.z) - WIDTH / 2, 8) * 8;
         // offer fails while the worker is still going back to wait; the next frame takes it
-        busy = jobs.offer(new Job(x, y, z, lights));
+        Job job = new Job(x, y, z, lights);
+        int changes = worldChanges.getAsInt();
+        if (changes == submittedChanges && job.equals(submitted)) return;
+        busy = jobs.offer(job);
+        if (busy) {
+            submitted = job;
+            submittedChanges = changes;
+        }
     }
 
     private void apply(Result result) {
@@ -169,22 +187,24 @@ final class DynamicVolume {
 
     private Cells.Cell cell(Job job, int x, int y, int z) {
         int wx = job.originX + x, wy = job.originY + y, wz = job.originZ + z;
-        long section = SectionPos.asLong(wx >> 4, wy >> 4, wz >> 4);
-        if (section != lastSection) {
-            lastSection = section;
-            lastSnapshot = snapshots.apply(section);
+        int slot = (((wy >> 4) - (job.originY >> 4)) * 9 + (wz >> 4) - (job.originZ >> 4)) * 9
+                + (wx >> 4) - (job.originX >> 4);
+        if (!fetched[slot]) {
+            fetched[slot] = true;
+            around[slot] = snapshots.apply(SectionPos.asLong(wx >> 4, wy >> 4, wz >> 4));
         }
-        if (lastSnapshot == null || lastSnapshot.cells() == null) return Cells.AIR;
-        return cells.get(lastSnapshot.cells()[(wy & 15) << 8 | (wz & 15) << 4 | (wx & 15)]);
+        Cells.Snapshot snapshot = around[slot];
+        if (snapshot == null || snapshot.cells() == null) return Cells.AIR;
+        return cells.get(snapshot.cells()[(wy & 15) << 8 | (wz & 15) << 4 | (wx & 15)]);
     }
 
     private Result compute(Job job) {
-        lastSection = Long.MIN_VALUE;
+        Arrays.fill(fetched, false);
+        written.clear();
         IntOpenHashSet colors = new IntOpenHashSet();
         job.lights.forEach(light -> colors.add(light.color));
         int[] min = {WIDTH, HEIGHT, WIDTH};
         int[] max = {-1, -1, -1};
-        List<int[]> written = new ArrayList<>();
         for (int color : colors) {
             flood.begin();
             for (Light light : job.lights) {
@@ -202,18 +222,20 @@ final class DynamicVolume {
                 max[1] = Math.max(max[1], y);
                 max[2] = Math.max(max[2], z);
             }
-            written.add(flood.touched.toIntArray());
+            written.addElements(written.size(), flood.touched.elements(), 0, flood.touched.size());
         }
         if (max[0] < 0) return new Result(job.originX, job.originY, job.originZ, 0, 0, 0, 0, 0, 0, null);
         int w = max[0] - min[0] + 1, h = max[1] - min[1] + 1, d = max[2] - min[2] + 1;
-        byte[] box = new byte[w * h * d * 4];
+        // reused: the render thread has uploaded the last one before it hands out the next job
+        if (box.length < w * h * d * 4) box = new byte[Math.max(w * h * d * 4, box.length * 2)];
         for (int z = 0; z < d; z++) {
             for (int y = 0; y < h; y++) {
                 System.arraycopy(pixels, flood.index(min[0], min[1] + y, min[2] + z) * 4, box, (z * h + y) * w * 4, w * 4);
             }
         }
-        for (int[] indices : written) {
-            for (int index : indices) Arrays.fill(pixels, index * 4, index * 4 + 4, (byte) 0);
+        for (int i = 0; i < written.size(); i++) {
+            int index = written.getInt(i);
+            Arrays.fill(pixels, index * 4, index * 4 + 4, (byte) 0);
         }
         return new Result(job.originX, job.originY, job.originZ, min[0], min[1], min[2], w, h, d, box);
     }

@@ -55,8 +55,19 @@ public final class RenderSettingsScreen extends Screen {
         return top() + (compact() ? 22 + row * 19 : 30 + row * 24);
     }
 
-    private static Component pixelLabel(int pixels) {
-        return Component.literal("Shadow pixels: " + (pixels == 0 ? "Smooth" : pixels + " per block"));
+    private static Component pixelLabel(String name, int pixels) {
+        return Component.literal(name + ": " + (pixels == 0 ? "soft" : pixels + "px"));
+    }
+
+    /** A half width button that steps through the texel sizes. */
+    private void pixels(int x, int y, String name, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
+        addRenderableWidget(Button.builder(pixelLabel(name, get.getAsInt()), button -> {
+            int[] steps = {0, 2, 4, 8, 16, 32};
+            int next = 0;
+            for (int i = 0; i < steps.length; i++) if (steps[i] == get.getAsInt()) next = (i + 1) % steps.length;
+            set.accept(steps[next]);
+            button.setMessage(pixelLabel(name, get.getAsInt()));
+        }).bounds(x, y, 74, rowHeight()).build());
     }
 
     private void toggle(int column, int row, String name, BooleanSupplier get, Consumer<Boolean> set) {
@@ -215,13 +226,8 @@ public final class RenderSettingsScreen extends Screen {
         addRenderableWidget(Button.builder(Component.literal("Light colours..."),
                 button -> minecraft.setScreen(new LightEditorScreen(this))).bounds(width / 2 - 154 + 158, rowY(4), 150, rowHeight()).build());
         toggle(0, 5, "Armor trim glow", () -> d.trimGlow, v -> d.trimGlow = v);
-        addRenderableWidget(Button.builder(pixelLabel(d.shadowPixels), button -> {
-            int[] steps = {0, 2, 4, 8, 16, 32};
-            int next = 0;
-            for (int i = 0; i < steps.length; i++) if (steps[i] == d.shadowPixels) next = (i + 1) % steps.length;
-            d.shadowPixels = steps[next];
-            button.setMessage(pixelLabel(d.shadowPixels));
-        }).bounds(width / 2 - 154 + 158, rowY(5), 150, rowHeight()).build());
+        pixels(width / 2 + 4, rowY(5), "Shadow", () -> d.shadowPixels, v -> d.shadowPixels = v);
+        pixels(width / 2 + 80, rowY(5), "Light", () -> d.lightPixels, v -> d.lightPixels = v);
         slider(0, 6, "Water strength", 1f, () -> d.waterStrength, v -> d.waterStrength = v);
         slider(1, 6, "Trim glow", 1f, () -> d.trimGlowStrength, v -> d.trimGlowStrength = v);
         slider(0, 7, "Shadow darkness", 1f, () -> d.shadowStrength, v -> d.shadowStrength = v);

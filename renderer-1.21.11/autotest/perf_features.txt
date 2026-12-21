@@ -1,0 +1,60 @@
+# frame time on ordinary land at the player's settings, one feature off at a time (run with -Pterrain -Pres=2560x1440)
+/gamemode spectator
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+/weather clear
+/time set 9500
+wait 100
+/tp @s 0 95 0
+wait 900
+log hide gui
+wait 40
+shot perf_scene
+master true
+wait 200
+perf all 900
+master false
+wait 300
+perf master_off 900
+master true
+wait 300
+set shadows false
+wait 100
+perf no_shadows 900
+set shadows true
+set bloom false
+set godRays false
+set lensFlare false
+set fog false
+set grading false
+set ambientOcclusion false
+wait 100
+perf no_post 900
+set bloom true
+set godRays true
+set lensFlare true
+set fog true
+set grading true
+set ambientOcclusion true
+set water false
+wait 100
+perf no_water 900
+set water true
+set shadowRays 1
+wait 100
+perf one_ray 900
+set shadowRays 2
+set farShadows false
+set farGlow false
+wait 100
+perf no_far 900
+set farShadows true
+set farGlow true
+set lightPixels 0
+wait 100
+perf no_lightpixels 900
+set lightPixels 16
+wait 100
+perf all_again 900
+quit

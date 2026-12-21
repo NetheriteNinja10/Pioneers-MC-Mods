@@ -15,7 +15,8 @@ in float fadeFactor;
 flat in uint v_Material;
 
 uniform sampler2D u_BlockTex; // The block texture
-uniform sampler2D u_LightTex; // The light map texture
+uniform sampler2D u_LightTex;
+uniform int pr_lightPixels;  // texels per block for block and moving light, 0 = smooth // The light map texture
 
 uniform vec4 u_FogColor; // The color of the shader fog
 uniform vec2 u_EnvironmentFog; // The start and end position for environmental fog
@@ -156,7 +157,28 @@ void main() {
         around += 1.6 * vec2(sin(PR_K * (11.0 * around.y + 7.0 * around.x)), sin(PR_K * (9.0 * around.x - 5.0 * around.y)));
         color = pr_waterTexel(around, pr_water[0], dPosX, dPosY);
     }
-    color *= v_Color;
+    // Pixelated light: everything lit is worked out at the middle of this texel of the block's face. The vertex colour
+    // (ambient occlusion) and light map coordinate are carried there along their own slopes across the screen.
+    vec3 litPos = v_RelPos;
+    vec3 vertexRgb = v_Color.rgb;
+    vec2 lightCoord = v_LightCoord;
+    if (pr_mode.x != 0 && pr_lightPixels > 0) {
+        float res = float(pr_lightPixels);
+        vec3 face = normalize(cross(dPosX, dPosY));
+        vec3 w = v_RelPos + pr_staticOffset;
+        vec3 to = ((floor(w * res) + 0.5) / res - w) * step(abs(face), vec3(0.5));
+        float xx = dot(dPosX, dPosX), xy = dot(dPosX, dPosY), yy = dot(dPosY, dPosY);
+        float det = xx * yy - xy * xy;
+        if (det > 1e-20) {
+            vec2 r = vec2(dot(dPosX, to), dot(dPosY, to));
+            vec2 screen = vec2(r.x * yy - r.y * xy, r.y * xx - r.x * xy) / det;
+            litPos += to;
+            vertexRgb = clamp(vertexRgb + dFdx(v_Color.rgb) * screen.x + dFdy(v_Color.rgb) * screen.y, 0.0, 1.0);
+            lightCoord = clamp(lightCoord + dFdx(v_LightCoord) * screen.x + dFdy(v_LightCoord) * screen.y,
+                    vec2(8.0 / 256.0), vec2(248.0 / 256.0));
+        }
+    }
+    color *= vec4(vertexRgb, v_Color.a);
 
 #ifdef USE_FRAGMENT_DISCARD
     if (color.a < _material_alpha_cutoff(v_Material)) {
@@ -164,7 +186,6 @@ void main() {
     }
 #endif
 
-    vec2 lightCoord = v_LightCoord;
     vec4 tint = vec4(1.0, 1.0, 1.0, 0.0);
     vec3 skyScale = vec3(1.0);
     vec3 normal = vec3(0.0, 1.0, 0.0);
@@ -178,7 +199,7 @@ void main() {
         vec3 aligned = step(vec3(0.999), abs(normal));
         if (aligned.x + aligned.y + aligned.z > 0.5) normal = aligned * sign(normal);
         float moving;
-        tint = pr_sample(v_RelPos + normal * 0.5, moving);
+        tint = pr_sample(litPos + normal * 0.5, moving);
         if (moving > 0.0) {
             lightCoord.x = max(lightCoord.x, (moving * 240.0 + 8.0) / 256.0);
         }

@@ -152,6 +152,8 @@ public final class AutoTest {
             Perf.start(parts[0], parts.length > 1 ? Integer.parseInt(parts[1]) : 600);
         } else if (step.startsWith("camera ")) {
             mc.options.setCameraType(net.minecraft.client.CameraType.valueOf(step.substring(7).strip()));
+        } else if (step.startsWith("fly ")) {
+            Perf.speed = Double.parseDouble(step.substring(4).strip());
         } else if (step.equals("fps")) {
             mc.options.enableVsync().set(false);
             mc.options.framerateLimit().set(260);
@@ -177,9 +179,12 @@ public final class AutoTest {
         String name = "pr_test_" + System.currentTimeMillis();
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.EASY, true,
                 new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(name, settings, WorldOptions.defaultWithRandomSeed(),
-                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
-                        .value().createWorldDimensions(),
+        // -Dpioneers.renderer.autotest.terrain: ordinary land from a fixed seed, for frame time measurements
+        boolean terrain = Boolean.getBoolean("pioneers.renderer.autotest.terrain");
+        WorldOptions options = terrain ? new WorldOptions(20261221L, true, false) : WorldOptions.defaultWithRandomSeed();
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, options,
+                registries -> registries.lookupOrThrow(Registries.WORLD_PRESET)
+                        .getOrThrow(terrain ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                 new TitleScreen());
     }
 }
