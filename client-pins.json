@@ -142,11 +142,11 @@
           "url": "https://cdn.modrinth.com/data/VSNURh3q/versions/olrVZpJd/c2me-fabric-mc1.21.11-0.3.6.0.0.jar"
         },
         {
-          "file": "pioneers-renderer-0.10.0-mc1.21.11.jar",
+          "file": "pioneers-renderer-0.11.0-mc1.21.11.jar",
           "id": "pioneers-renderer",
-          "sha1": "693d9fcb7738a81f76a5f56e760c9247eaf7ae6e",
-          "size": 304306,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.10.0/pioneers-renderer-0.10.0-mc1.21.11.jar"
+          "sha1": "12efa62c229e7b53cdbe2d083d2fa0cf19ad7c31",
+          "size": 308374,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.11.0/pioneers-renderer-0.11.0-mc1.21.11.jar"
         },
         {
           "file": "pioneers-utility-0.8.1-mc1.21.11.jar",
