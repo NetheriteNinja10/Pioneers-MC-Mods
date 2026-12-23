@@ -1,0 +1,26 @@
+time 6000
+fill -6 99 -6 6 99 6 1
+pos 0.5 102 0.5 0 30
+set inventory.enabled true
+set armour.enabled true
+set warnings.apples true
+set hitRange.enabled true
+set crosshair.enabled true
+set crosshair.colour 0xFF55FF55
+set inputs.enabled true
+hold 322 3
+wait 60
+shot client_hud
+menu
+wait 10
+shot client_menu
+menu Keys
+wait 5
+shot client_keys
+menu View & items
+wait 5
+shot client_view
+hudeditor
+wait 5
+shot client_editor
+quit

@@ -1,0 +1,29 @@
+fill -16 98 -16 16 99 16 1
+fill -16 100 -16 16 110 16 0
+fill -5 100 6 1 103 6 5
+fill 5 99 -2 11 99 5 9
+block -2 100 2 50
+block 1 100 3 89
+block -8 100 3 10
+pos 0.5 101.7 -5 0 5
+hud off
+time 18000
+wait 160
+shot p_night
+render upscaling true
+render renderScale 0.5
+wait 20
+shot p_night_fsr
+render sharpness 0
+render fsr false
+wait 20
+shot p_night_bilinear
+render upscaling false
+time 800
+pos 0.5 101.7 -5 -90 -12
+wait 80
+shot p_sunrise
+menu Renderer
+wait 10
+shot p_menu
+quit

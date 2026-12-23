@@ -1,0 +1,35 @@
+time 6000
+fill -16 98 -16 16 99 16 1
+fill -16 100 -16 16 110 16 0
+fill -5 100 6 1 103 6 5
+fill 5 99 -2 11 99 5 9
+block -2 100 2 50
+block 1 100 3 89
+block -8 100 3 10
+hold 50 1
+pos 0.5 101.7 -5 0 22
+hud off
+wait 160
+shot r_day
+time 1500
+wait 40
+shot r_morning
+time 18000
+wait 120
+shot r_night
+render colouredLight false
+render lightStacking 0
+wait 80
+shot r_night_white
+render enabled false
+wait 40
+shot r_night_vanilla
+render enabled true
+render colouredLight true
+render lightStacking 1
+time 6000
+third on
+pos 0.5 101.7 -1 0 30
+wait 80
+shot r_third
+quit

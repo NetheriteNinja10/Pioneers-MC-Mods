@@ -1,0 +1,32 @@
+# copy testdata/avatar to run/figura/avatars/test and testdata/probe to .../probe first
+time 6000
+fill -6 99 -6 6 99 6 1
+pos 0.5 102 0.5 0 10
+wait 60
+third on
+wait 60
+shot avatar_none
+avatar test
+wait 60
+shot avatar_back
+pos 0.5 102 0.5 180 10
+wait 30
+shot avatar_front
+inventory
+wait 30
+shot avatar_inventory
+close
+third off
+wait 20
+shot avatar_hand
+menu Avatar
+wait 10
+shot avatar_menu
+close
+third on
+avatar probe
+wait 30
+shot avatar_probe
+wait 40
+shot avatar_probe_stopped
+quit

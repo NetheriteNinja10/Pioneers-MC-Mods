@@ -1,0 +1,19 @@
+# after avatar.txt's copies, and: python testdata/arm/make.py testdata/avatar run/figura/avatars/arm
+time 6000
+fill -6 99 -6 6 99 6 1
+pos 0.5 102 0.5 0 10
+wait 60
+avatar arm
+wait 40
+shot arm_first
+third on
+wait 30
+shot arm_third
+avatar probe
+wait 100
+shot probe_end
+third off
+avatar
+wait 20
+shot none_first
+quit

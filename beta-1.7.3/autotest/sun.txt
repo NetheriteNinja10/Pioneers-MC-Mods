@@ -1,0 +1,16 @@
+fill -16 98 -16 16 99 16 1
+fill -16 100 -16 16 110 16 0
+fill -3 100 3 3 104 3 1
+pos 0.5 106 -10 0 35
+hud off
+time 1000
+wait 160
+shot s_wall_morning
+time 11000
+pos 0.5 101.7 -5 0 -22
+wait 80
+shot s_west
+render enabled false
+wait 20
+shot s_west_vanilla
+quit

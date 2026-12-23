@@ -1,0 +1,24 @@
+time 6000
+fill -16 98 -16 16 99 16 1
+fill -5 100 6 1 103 6 5
+fill 5 99 -2 11 99 5 9
+block -2 100 2 50
+block 1 100 3 89
+pos 0.5 101.7 -5 0 12
+wait 1200
+fps 200
+render shadows false
+wait 20
+fps 200
+render shadows true
+render bloom false
+render godRays false
+render haze false
+render ambientOcclusion false
+render grading false
+wait 20
+fps 200
+render enabled false
+wait 20
+fps 200
+quit

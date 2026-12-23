@@ -1,0 +1,29 @@
+time 6000
+fill -16 98 -16 16 99 16 1
+fill -16 100 -16 16 110 16 0
+fill -5 100 6 1 103 6 5
+pos 0.5 101.7 -5 0 12
+hud off
+wait 160
+shot c_day
+scene holdTime true
+scene time 18000
+scene lightColour 0xFF3388FF
+pos -3 101.7 3 0 12
+light
+scene lightColour 0xFFFF33AA
+pos 4 101.7 3 0 12
+light
+pos 0.5 101.7 -5 0 12
+wait 40
+shot c_scene
+scene time 11000
+scene lightStrength 1
+render bigSun true
+pos 0.5 101.7 -5 0 -22
+wait 40
+shot c_bigsun
+menu Scene editor
+wait 5
+shot c_menu
+quit

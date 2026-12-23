@@ -1,0 +1,10 @@
+# after: python testdata/arm/mesh.py testdata/avatar run/figura/avatars/mesh
+time 18000
+fill -6 99 -6 6 99 6 1
+pos 0.5 102 0.5 0 10
+wait 60
+third on
+avatar mesh
+wait 80
+shot mesh_third
+quit

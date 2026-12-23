@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "pioneers_beta",
+  "version": "${version}",
+  "name": "Pioneers Beta",
+  "description": "The Pioneers client and renderer for Minecraft beta 1.7.3.",
+  "authors": ["Pioneers"],
+  "license": "MIT",
+  "environment": "client",
+  "mixins": ["pioneers_beta.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.14",
+    "java": ">=21"
+  }
+}

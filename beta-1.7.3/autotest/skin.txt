@@ -1,0 +1,20 @@
+# a platform in the sky, seen with the player model
+time 6000
+fill -6 99 -6 6 99 6 1
+pos 0.5 102 0.5 0 10
+wait 60
+shot skin_first
+third on
+wait 100
+shot skin_third
+pos 0.5 102 0.5 180 10
+wait 30
+shot skin_front
+hold 50
+third off
+wait 20
+shot skin_hand
+inventory
+wait 20
+shot skin_inventory
+quit

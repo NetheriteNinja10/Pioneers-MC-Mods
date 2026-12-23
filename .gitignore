@@ -4,6 +4,7 @@ run/
 .idea/
 *.iml
 libs/
+dist/
 
 # per-run logs written next to the projects
 run-*.log

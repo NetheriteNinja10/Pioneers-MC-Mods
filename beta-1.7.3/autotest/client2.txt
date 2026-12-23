@@ -1,0 +1,25 @@
+time 6000
+fill -6 99 -6 6 99 6 1
+pos 0.5 102 0.5 0 55
+set hitRange.enabled true
+set crosshair.enabled true
+set crosshair.colour 0xFF55FF55
+set view.itemSizes true
+hold 276 1
+wait 40
+shot range
+third on
+wait 10
+shot range_third
+third off
+set view.hideFire false
+menu Hit range circle
+wait 5
+shot menu_range
+menu Particle effects
+wait 5
+shot menu_particles
+menu Sound muffler
+wait 5
+shot menu_sound
+quit
