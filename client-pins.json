@@ -85,6 +85,13 @@
           "sha1": "523f15be49024b0333ddd4ac054dd1551cd79264",
           "size": 314343,
           "url": "https://cdn.modrinth.com/data/cudtvDnd/versions/TvdB7Zj5/IAS-9.0.8%2B1.21.1-fabric.jar"
+        },
+        {
+          "file": "figura-0.1.6+1.21.1-fabric-mc.jar",
+          "id": "figura",
+          "sha1": "7b0a9addd1d29781b5c38ab440583488705dc643",
+          "size": 2568372,
+          "url": "https://cdn.modrinth.com/data/s9gIPDom/versions/ugF3NunW/figura-0.1.6%2B1.21.1-fabric-mc.jar"
         }
       ],
       "loader": "fabric",
@@ -168,6 +175,13 @@
           "sha1": "63353bc5531c6444cf43e76cc26a572bdca7a629",
           "size": 320896,
           "url": "https://cdn.modrinth.com/data/cudtvDnd/versions/MwO8YI2m/IAS-9.0.8%2B1.21.11-fabric.jar"
+        },
+        {
+          "file": "figura-0.1.6-mc1.21.11.jar",
+          "id": "figura",
+          "sha1": "7ecaf0231e563d7d03a1e27d1b49d40636383457",
+          "size": 2604936,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/figura-0.1.6-mc1.21.11/figura-0.1.6-mc1.21.11.jar"
         }
       ],
       "loader": "fabric",
@@ -368,6 +382,13 @@
           "sha1": "b03a274c6de0ade1343337c493302dcadea6a280",
           "size": 313465,
           "url": "https://cdn.modrinth.com/data/cudtvDnd/versions/7QbPsHq7/IAS-9.0.8%2B1.21.1-neoforge.jar"
+        },
+        {
+          "file": "figura-0.1.6+1.21.1-neoforge-mc.jar",
+          "id": "figura",
+          "sha1": "8405ee52683307711961db8623201240f240f82e",
+          "size": 2253181,
+          "url": "https://cdn.modrinth.com/data/s9gIPDom/versions/AvgeQoZm/figura-0.1.6%2B1.21.1-neoforge-mc.jar"
         }
       ],
       "loader": "neoforge",
@@ -423,10 +444,30 @@
           "sha1": "f92e0b00554f5fbf0cc8546976f67e60651f5a65",
           "size": 321450,
           "url": "https://cdn.modrinth.com/data/cudtvDnd/versions/abrqjDH5/IAS-9.0.8%2B1.20.1-forge.jar"
+        },
+        {
+          "file": "figura-0.1.6+1.20.1-forge-mc.jar",
+          "id": "figura",
+          "sha1": "72a64c2dbbe2e047d03487ef52ae281047beb1af",
+          "size": 2401921,
+          "url": "https://cdn.modrinth.com/data/s9gIPDom/versions/LXMnmMxn/figura-0.1.6%2B1.20.1-forge-mc.jar"
         }
       ],
       "loader": "forge",
       "mc": "1.20.1"
+    },
+    {
+      "mc": "b1.7.3",
+      "loader": "babric",
+      "components": [
+        {
+          "id": "pioneers-beta",
+          "file": "pioneers-beta-1.0.0-mcb1.7.3.jar",
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/beta-1.0.0/pioneers-beta-1.0.0-mcb1.7.3.jar",
+          "sha1": "b0c217a4944bb22a2c33b04f4a7302373546b734",
+          "size": 896564
+        }
+      ]
     }
   ],
   "version": 1
