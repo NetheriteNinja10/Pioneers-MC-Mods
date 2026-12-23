@@ -28,8 +28,8 @@ public final class Cells {
     public static final Cell AIR = new Cell(0, 0, 0, 0, 0xFFFFFF, 0);
 
     /** One 16 block section; {@code cells} is null when it is all air. Indexed y, z, x. */
-    public record Snapshot(short[] cells, boolean emits, boolean filters) {
-        public static final Snapshot EMPTY = new Snapshot(null, false, false);
+    public record Snapshot(short[] cells, boolean emits, boolean filters, short[] emitters) {
+        public static final Snapshot EMPTY = new Snapshot(null, false, false, null);
 
         boolean sameAs(Snapshot other) {
             return Arrays.equals(cells, other.cells);
@@ -133,6 +133,15 @@ public final class Cells {
                 }
             }
         }
-        return solid ? new Snapshot(cells, emits, filters) : Snapshot.EMPTY;
+        return solid ? new Snapshot(cells, emits, filters, emits ? emitters(cells) : null) : Snapshot.EMPTY;
+    }
+
+    /** Where the light blocks of a section are, so that nothing has to search for them again. */
+    private short[] emitters(short[] cells) {
+        it.unimi.dsi.fastutil.shorts.ShortArrayList found = new it.unimi.dsi.fastutil.shorts.ShortArrayList();
+        for (int i = 0; i < cells.length; i++) {
+            if (palette[cells[i]].emission() > 0) found.add((short) i);
+        }
+        return found.toShortArray();
     }
 }

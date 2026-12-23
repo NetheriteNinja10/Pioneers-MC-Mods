@@ -14,13 +14,13 @@ public final class GuiHooks {
     public static boolean crosshair(GuiGraphics graphics) {
         Minecraft mc = Minecraft.getInstance();
         // spectators and the debug crosshair keep vanilla behaviour
-        if (!Config.data.crosshair.enabled || mc.getDebugOverlay().showDebugScreen()
+        if (Config.data.hudOff || !Config.data.crosshair.enabled || mc.getDebugOverlay().showDebugScreen()
                 || mc.gameMode.getPlayerMode() == GameType.SPECTATOR) return false;
         if (mc.options.getCameraType().isFirstPerson()) Hud.crosshair(new McCanvas(graphics));
         return true;
     }
 
     public static boolean hideEffects() {
-        return Config.data.potions.enabled && Config.data.potions.hideVanilla;
+        return !Config.data.hudOff && Config.data.potions.enabled && Config.data.potions.hideVanilla;
     }
 }

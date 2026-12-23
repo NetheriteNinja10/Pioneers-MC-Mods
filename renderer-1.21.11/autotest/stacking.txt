@@ -1,0 +1,33 @@
+# light blocks strengthening each other: one torch, then a cluster of five, with stacking on and off
+/gamemode spectator
+/gamerule advance_time false
+/gamerule advance_weather false
+/gamerule spawn_mobs false
+master true
+/weather clear
+/time set 18000
+/fill -30 -61 -30 30 -61 30 minecraft:smooth_stone
+/setblock -8 -60 -12 minecraft:torch
+/setblock 8 -60 8 minecraft:torch
+/setblock 9 -60 8 minecraft:torch
+/setblock 8 -60 9 minecraft:torch
+/setblock 7 -60 8 minecraft:torch
+/setblock 8 -60 7 minecraft:torch
+/tp @s -6 -38 -2 -90 75
+wait 100
+/kill @e[type=slime]
+log hide gui
+set lightStacking 0
+wait 80
+shot stack_off
+set lightStacking 1
+wait 120
+shot stack_on
+/setblock 9 -60 8 minecraft:air
+/setblock 8 -60 9 minecraft:air
+/setblock 7 -60 8 minecraft:air
+/setblock 8 -60 7 minecraft:air
+wait 80
+shot stack_on_broken
+fps
+quit

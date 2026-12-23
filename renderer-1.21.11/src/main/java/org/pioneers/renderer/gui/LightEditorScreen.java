@@ -179,10 +179,15 @@ public final class LightEditorScreen extends Screen {
         int w = Math.min(220, width - 20);
         int x = (width - w) / 2;
         int y = 32;
-        int step = org.pioneers.renderer.Util.clamp((height - 90) / 6, 20, 24);
+        int step = org.pioneers.renderer.Util.clamp((height - 90) / 7, 20, 24);
         toggle("Coloured lighting", settings.enabled, x, y, w, value -> settings.enabled = value);
         toggle("Light from held items and entities", settings.movingLights, x, y += step, w,
                 value -> settings.movingLights = value);
+        toggle("Nearby lights strengthen each other", org.pioneers.renderer.RenderConfig.settings.lightStacking > 0,
+                x, y += step, w, value -> {
+                    org.pioneers.renderer.RenderConfig.settings.lightStacking = value ? 1 : 0;
+                    org.pioneers.renderer.RenderConfig.save();
+                });
         toggle("Coloured sunlight through glass", settings.sunThroughGlass, x, y += step, w,
                 value -> settings.sunThroughGlass = value);
         addRenderableWidget(new ValueSlider(x, y += step, w, settings.strength,

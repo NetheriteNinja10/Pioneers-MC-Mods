@@ -17,7 +17,16 @@ public final class RenderConfig {
     /** Bumped when a default changes; see {@link #migrate}. */
     private static final int VERSION = 4;
 
-    public static final class Data {
+    public static final class Data implements Cloneable {
+        /** A copy to change for one frame; every setting is a plain value, so this is enough. */
+        public Data copy() {
+            try {
+                return (Data) clone();
+            } catch (CloneNotSupportedException e) {
+                throw new AssertionError(e);
+            }
+        }
+
         /** The config file's version, so defaults that changed can be moved on for existing files. */
         public int version = VERSION;
         /** The master switch: off restores the unmodified (vanilla or plain Sodium) renderer. */
@@ -59,6 +68,8 @@ public final class RenderConfig {
         public int shadowPixels = 16;
         /** Block, moving and entity light in texels per block, like the shadows; 0 is smooth. */
         public int lightPixels = 16;
+        /** Light blocks near each other shine further and brighter; 0 is off, 1 the full effect. */
+        public float lightStacking = 1f;
         /** Above 1, barely shadowed surfaces stay close to their lit brightness. */
         public float shadowEdge = 1.6f;
         /** Penumbra width: 0 is hard, 0.05 is a soft edge that grows with the distance to the blocker. */

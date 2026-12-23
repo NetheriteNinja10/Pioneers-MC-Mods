@@ -55,6 +55,20 @@ public final class SkyState {
     }
 
     public static void update(ClientLevel level, net.minecraft.world.phys.Vec3 camera, float partialTick) {
+        vanilla(level, camera, partialTick);
+        float[] sunlight = org.pioneers.renderer.scene.Scenes.sunlight();
+        for (int i = 0; i < 3; i++) TINT[i] *= sunlight[i];
+        float heading = org.pioneers.renderer.scene.Scenes.heading();
+        if (heading != 0 && hasSky && !end) {
+            // the same turn the sun is drawn with
+            float sin = (float) Math.sin(Math.toRadians(heading)), cos = (float) Math.cos(Math.toRadians(heading));
+            float x = LIGHT_DIRECTION[0], z = LIGHT_DIRECTION[2];
+            LIGHT_DIRECTION[0] = x * cos + z * sin;
+            LIGHT_DIRECTION[2] = z * cos - x * sin;
+        }
+    }
+
+    private static void vanilla(ClientLevel level, net.minecraft.world.phys.Vec3 camera, float partialTick) {
         int overhead = level.environmentAttributes().getValue(EnvironmentAttributes.SKY_COLOR, camera);
         SKY_COLOR[0] = (overhead >> 16 & 255) / 255f;
         SKY_COLOR[1] = (overhead >> 8 & 255) / 255f;

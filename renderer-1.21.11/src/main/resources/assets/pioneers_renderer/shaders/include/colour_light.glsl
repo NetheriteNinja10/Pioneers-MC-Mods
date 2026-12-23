@@ -8,6 +8,8 @@ uniform vec3 pr_staticOffset;
 uniform vec3 pr_dynamicOffset;
 uniform vec4 pr_range;        // horizontal fade start/end, vertical fade start/end (blocks from the camera)
 uniform float pr_strength;
+uniform int pr_stacking;       // light blocks strengthen each other: the fixed light can then be brighter than the game has it
+float pr_fixedLevel = 0.0;     // brightness (0..1) of placed light blocks at the last point sampled
 
 // p is relative to the camera. Returns rgb: colour of the light here, a: how much of it applies.
 // moving: brightness (0..1) of moving lights at this point.
@@ -21,6 +23,7 @@ vec4 pr_sample(vec3 p, out float moving) {
     }
     vec4 carried = textureLod(pr_dynamic, (p + pr_dynamicOffset) / vec3(textureSize(pr_dynamic, 0)), 0.0);
     moving = carried.a;
+    pr_fixedLevel = fixedLight.a * fade;
     vec4 both = max(fixedLight, carried);
     if (both.a < 0.001) return vec4(1.0, 1.0, 1.0, 0.0);
     float weight = max(clamp(fixedLight.a * 64.0, 0.0, 1.0) * fade, clamp(carried.a * 64.0, 0.0, 1.0));
@@ -287,8 +290,9 @@ vec4 pr_lightmap(sampler2D map, ivec2 uv2, vec3 position, vec3 normal) {
     vec3 p = hand ? pr_viewToWorld * position : position;
     float moving;
     vec4 tint = pr_sample(p, moving);
-    if (moving > 0.0) {
-        uv2.x = max(uv2.x, int(moving * 15.0 + 0.5) * 16);
+    float brightest = pr_stacking != 0 ? max(moving, pr_fixedLevel) : moving;
+    if (brightest > 0.0) {
+        uv2.x = max(uv2.x, int(brightest * 15.0 + 0.5) * 16);
         full = texelFetch(map, uv2 / 16, 0);
     }
     vec3 zero = texelFetch(map, ivec2(0, uv2.y / 16), 0).rgb;

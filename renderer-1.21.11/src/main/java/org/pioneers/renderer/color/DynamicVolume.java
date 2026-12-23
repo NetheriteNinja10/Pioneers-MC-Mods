@@ -30,7 +30,7 @@ final class DynamicVolume {
     /** Lights further than this from the camera sideways cannot light anything inside the box. */
     private static final double GATHER = WIDTH / 2.0 + 14;
 
-    record Light(double x, double y, double z, int level, int color) {
+    record Light(double x, double y, double z, double level, int color) {
     }
 
     private record Job(int originX, int originY, int originZ, List<Light> lights) {
@@ -80,14 +80,23 @@ final class DynamicVolume {
     }
 
     /** Uploads whatever the worker finished and, if it is free, gives it this frame's lights. */
-    void frame(ClientLevel level, Vec3 camera, float partialTick, boolean enabled) {
+    /** wait: the frame must show this moment's lights (an export), not the last ones that were ready. */
+    void frame(ClientLevel level, Vec3 camera, float partialTick, boolean enabled, boolean wait) {
+        if (wait) finish();
         Result result = finished.getAndSet(null);
         if (result != null) {
             busy = false;
             apply(result);
         }
         if (busy) return;
-        List<Light> lights = enabled ? gather(level, camera, partialTick) : List.of();
+        List<Light> lights = enabled ? gather(level, camera, partialTick) : new ArrayList<>();
+        var lamps = org.pioneers.renderer.scene.Scenes.lights();
+        if (!lamps.isEmpty()) {
+            lights = new ArrayList<>(lights);
+            for (var lamp : lamps) {
+                if (lamp.level > 0) lights.add(new Light(lamp.x, lamp.y, lamp.z, lamp.level, lamp.color));
+            }
+        }
         lightCount = lights.size();
         if (lights.isEmpty()) {
             clearBox();
@@ -103,9 +112,29 @@ final class DynamicVolume {
         int changes = worldChanges.getAsInt();
         if (changes == submittedChanges && job.equals(submitted)) return;
         busy = jobs.offer(job);
+        long giveUp = System.nanoTime() + 500_000_000L;
+        while (wait && !busy && System.nanoTime() < giveUp) {
+            Thread.onSpinWait();
+            busy = jobs.offer(job);
+        }
         if (busy) {
             submitted = job;
             submittedChanges = changes;
+            if (wait) finish();
+        }
+    }
+
+    /** Waits for the job in hand, if any, and takes its result. */
+    private void finish() {
+        long giveUp = System.nanoTime() + 500_000_000L;
+        while (busy && System.nanoTime() < giveUp) {
+            Result result = finished.getAndSet(null);
+            if (result != null) {
+                busy = false;
+                apply(result);
+            } else {
+                Thread.onSpinWait();
+            }
         }
     }
 

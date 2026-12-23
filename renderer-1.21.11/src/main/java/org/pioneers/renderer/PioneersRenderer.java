@@ -32,6 +32,9 @@ public final class PioneersRenderer {
     public static final KeyMapping SETTINGS = new KeyMapping("key.pioneers_renderer.settings",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_COMMA, KeyMapping.Category.MISC);
 
+    public static final KeyMapping SCENE = new KeyMapping("key.pioneers_renderer.scene",
+            InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), KeyMapping.Category.MISC);
+
     public static final KeyMapping TOGGLE = new KeyMapping("key.pioneers_renderer.toggle",
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_SEMICOLON, KeyMapping.Category.MISC);
 
@@ -76,6 +79,7 @@ public final class PioneersRenderer {
     }
 
     public static void init(Path loaderConfigDirectory) {
+        org.pioneers.renderer.scene.Scenes.init(loaderConfigDirectory.resolve(ID));
         configDirectory = loaderConfigDirectory;
         ColorConfig.load();
         RenderConfig.load();
@@ -100,6 +104,12 @@ public final class PioneersRenderer {
             if (minecraft.player != null) {
                 minecraft.player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                         "Pioneers Renderer " + (RenderConfig.settings.enabled ? "on" : "off")), true);
+            }
+        }
+        org.pioneers.renderer.scene.Scenes.clientTick(minecraft);
+        while (SCENE.consumeClick()) {
+            if (minecraft.screen == null && minecraft.level != null) {
+                minecraft.setScreen(new org.pioneers.renderer.gui.SceneEditorScreen());
             }
         }
         while (EDITOR.consumeClick()) {

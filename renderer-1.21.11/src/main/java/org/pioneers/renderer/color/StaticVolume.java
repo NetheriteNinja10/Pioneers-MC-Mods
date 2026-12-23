@@ -1,5 +1,6 @@
 package org.pioneers.renderer.color;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
@@ -64,11 +65,17 @@ final class StaticVolume {
     /** Counts changes to the block data taken off the world. */
     private int changes;
     private volatile int cameraX, cameraY, cameraZ;
+    /** How much light blocks strengthen their neighbours, 0 to 1. */
+    private volatile float stacking;
     private boolean placed;
 
     // worker scratch
-    private final Flood flood = new Flood(48, 48, 48);
-    private final short[] region = new short[48 * 48 * 48];
+    /** The light flood's box: a section and as far round it as the strongest light reaches, plain or stacked. */
+    private static final int HALO_PLAIN = 16, HALO_LIGHT = LightStack.MAX_LEVEL + 1, BOX = 16 + 2 * HALO_LIGHT;
+    private final LightStack stack = new LightStack();
+    private final Flood plain = new Flood(16 + 2 * HALO_PLAIN, 16 + 2 * HALO_PLAIN, 16 + 2 * HALO_PLAIN);
+    private final Flood stacked = new Flood(BOX, BOX, BOX);
+    private final short[] region = new short[BOX * BOX * BOX];
 
     StaticVolume(Cells cells, int rangeChunks) {
         this.cells = cells;
@@ -134,14 +141,15 @@ final class StaticVolume {
                 }
             }
         }
+        int reach = reach();
         snapshots.keySet().removeIf(section ->
-                !inWindow(SectionPos.x(section), SectionPos.y(section), SectionPos.z(section), 1));
+                !inWindow(SectionPos.x(section), SectionPos.y(section), SectionPos.z(section), reach));
         // nearest first; neighbours one past the window still feed lights into it
         entered.sort((a, b) -> Double.compare(distance(a), distance(b)));
         for (long section : entered) {
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -reach; dy <= reach; dy++) {
+                for (int dz = -reach; dz <= reach; dz++) {
+                    for (int dx = -reach; dx <= reach; dx++) {
                         long near = SectionPos.offset(section, dx, dy, dz);
                         if (!snapshots.containsKey(near)) needSnapshot.add(near);
                     }
@@ -164,7 +172,8 @@ final class StaticVolume {
         while (!needSnapshot.isEmpty() && System.nanoTime() - start < budgetNanos) {
             long section = needSnapshot.removeFirstLong();
             int x = SectionPos.x(section), y = SectionPos.y(section), z = SectionPos.z(section);
-            if (!inWindow(x, y, z, 1)) continue;
+            int reach = reach();
+            if (!inWindow(x, y, z, reach)) continue;
             LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
             if (chunk == null) continue;
             int index = y - level.getMinSectionY();
@@ -173,15 +182,37 @@ final class StaticVolume {
             Cells.Snapshot previous = snapshots.put(section, next);
             if (previous != null && previous.sameAs(next)) continue;
             changes++;
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    for (int dx = -1; dx <= 1; dx++) {
+            // a boosted light reaches two sections away: look that far only where there is one to be affected
+            int spread = reach == 2 && (next.emits() || previous != null && previous.emits() || lightsAround(section)) ? 2 : 1;
+            for (int dy = -spread; dy <= spread; dy++) {
+                for (int dz = -spread; dz <= spread; dz++) {
+                    for (int dx = -spread; dx <= spread; dx++) {
                         long near = SectionPos.offset(section, dx, dy, dz);
                         if (inWindow(x + dx, y + dy, z + dz, 0)) enqueue(near);
                     }
                 }
             }
         }
+    }
+
+    /** How many sections away a light can still matter. */
+    private int reach() {
+        return stacking > 0 ? 2 : 1;
+    }
+
+    private boolean lightsAround(long section) {
+        for (int i = 0; i < 125; i++) {
+            Cells.Snapshot near = snapshots.get(SectionPos.offset(section, i % 5 - 2, i / 25 - 2, i / 5 % 5 - 2));
+            if (near != null && near.emits()) return true;
+        }
+        return false;
+    }
+
+    /** Takes effect by reading the world again, as after a colour change. */
+    void stacking(float strength) {
+        if (strength == stacking) return;
+        stacking = strength;
+        refresh();
     }
 
     /** A block changed in this section; it is looked at again on the next pass. */
@@ -191,7 +222,17 @@ final class StaticVolume {
 
     void chunkLoaded(ClientLevel level, int x, int z) {
         for (int y = level.getMinSectionY(); y <= level.getMaxSectionY(); y++) {
-            if (inWindow(x, y, z, 1)) needSnapshot.add(SectionPos.asLong(x, y, z));
+            if (inWindow(x, y, z, reach())) needSnapshot.add(SectionPos.asLong(x, y, z));
+        }
+    }
+
+    /** Works until the light around the camera is all there, or the time is up: for frames that are exported. */
+    void settle(ClientLevel level, long limitNanos) {
+        long end = System.nanoTime() + limitNanos;
+        while (pending() > 0 && System.nanoTime() < end) {
+            takeSnapshots(level, 5_000_000L);
+            upload();
+            Thread.onSpinWait();
         }
     }
 
@@ -370,14 +411,11 @@ final class StaticVolume {
         Cells.Snapshot centre = snapshots.get(section);
         if (centre == null) return null;
         Cells.Snapshot[] near = new Cells.Snapshot[27];
-        boolean emits = false;
         for (int i = 0; i < 27; i++) {
             near[i] = snapshots.get(SectionPos.offset(section, i % 3 - 1, i / 9 - 1, i / 3 % 3 - 1));
-            emits |= near[i] != null && near[i].emits();
         }
         byte[] filterPixels = centre.filters() ? filterPixels(centre) : null;
-        byte[] lightPixels = emits ? flood(near) : null;
-        return new Result(section, started, lightPixels, filterPixels, shadePixels(centre), distancePixels(near));
+        return new Result(section, started, flood(section), filterPixels, shadePixels(centre), distancePixels(near));
     }
 
     /** One byte per block, laid out like the light pixels (x fastest, then y, then z); null when nothing casts. */
@@ -416,53 +454,86 @@ final class StaticVolume {
         return pixels;
     }
 
-    private byte[] flood(Cells.Snapshot[] near) {
-        // lay the 27 sections out as one box
-        for (int i = 0; i < 27; i++) {
-            int ox = i % 3 * 16, oy = i / 9 * 16, oz = i / 3 % 3 * 16;
-            short[] source = near[i] == null ? null : near[i].cells();
-            for (int y = 0; y < 16; y++) {
-                for (int z = 0; z < 16; z++) {
-                    int at = flood.index(ox, oy + y, oz + z);
-                    if (source == null) Arrays.fill(region, at, at + 16, (short) 0);
-                    else System.arraycopy(source, y << 8 | z << 4, region, at, 16);
-                }
+    /** The coloured light in one section, from every light block that can reach it; null when none can. */
+    private byte[] flood(long section) {
+        float strength = stacking;
+        int reach = strength > 0 ? 2 : 1, wide = reach * 2 + 1;
+        Cells.Snapshot[] near = new Cells.Snapshot[wide * wide * wide];
+        boolean emits = false;
+        for (int i = 0; i < near.length; i++) {
+            near[i] = snapshots.get(SectionPos.offset(section,
+                    i % wide - reach, i / (wide * wide) - reach, i / wide % wide - reach));
+            emits |= near[i] != null && near[i].emits();
+        }
+        if (!emits) return null;
+        Flood flood = strength > 0 ? stacked : plain;
+        int halo = strength > 0 ? HALO_LIGHT : HALO_PLAIN, box = 16 + 2 * halo;
+        // further out than this a light can neither reach the section nor help one that does
+        int matters = strength > 0 ? LightStack.MAX_LEVEL + LightStack.RADIUS : 15;
+
+        stack.clear();
+        for (int i = 0; i < near.length; i++) {
+            Cells.Snapshot snapshot = near[i];
+            if (snapshot == null || !snapshot.emits()) continue;
+            int ox = (i % wide - reach) * 16, oy = (i / (wide * wide) - reach) * 16, oz = (i / wide % wide - reach) * 16;
+            for (short at : snapshot.emitters()) {
+                int x = ox + (at & 15), y = oy + (at >> 8 & 15), z = oz + (at >> 4 & 15);
+                if (outside(x) + outside(y) + outside(z) >= matters) continue;
+                stack.add(x, y, z, cells.get(snapshot.cells()[at]).emission());
             }
         }
+
         IntOpenHashSet colors = new IntOpenHashSet();
         LongArrayList emitters = new LongArrayList();
-        for (int i = 0; i < 27; i++) {
-            if (near[i] == null || !near[i].emits()) continue;
-            int ox = i % 3 * 16, oy = i / 9 * 16, oz = i / 3 % 3 * 16;
-            for (int y = oy; y < oy + 16; y++) {
-                for (int z = oz; z < oz + 16; z++) {
-                    for (int x = ox; x < ox + 16; x++) {
-                        Cells.Cell cell = cells.get(region[flood.index(x, y, z)]);
-                        // too far to reach the middle section
-                        if (cell.emission() == 0
-                                || outside(x) + outside(y) + outside(z) >= cell.emission()) continue;
-                        colors.add(cell.color());
-                        emitters.add((long) cell.color() << 32 | flood.index(x, y, z));
-                    }
+        IntArrayList levels = new IntArrayList();
+        int most = strength > 0 ? LightStack.MAX_BONUS : 0;
+        for (int i = 0; i < stack.size(); i++) {
+            int x = stack.x(i), y = stack.y(i), z = stack.z(i);
+            int away = outside(x) + outside(y) + outside(z);
+            // too far to reach the middle section, even with all the help it could get
+            if (away >= Math.min(LightStack.MAX_LEVEL, stack.emission(i) + most)) continue;
+            int level = stack.level(i, strength);
+            if (away >= level) continue;
+            int index = flood.index(x + halo, y + halo, z + halo);
+            int color = cellAt(near, wide, reach, x, y, z).color();
+            colors.add(color);
+            emitters.add((long) color << 32 | index);
+            levels.add(level);
+        }
+        if (colors.isEmpty()) return null;
+
+        // lay the sections out as one box, as far as it goes
+        Arrays.fill(region, (short) 0);
+        for (int i = 0; i < near.length; i++) {
+            short[] source = near[i] == null ? null : near[i].cells();
+            if (source == null) continue;
+            int ox = (i % wide - reach) * 16 + halo, oy = (i / (wide * wide) - reach) * 16 + halo;
+            int oz = (i / wide % wide - reach) * 16 + halo;
+            int x0 = Math.max(0, -ox), x1 = Math.min(16, box - ox);
+            if (x0 >= x1) continue;
+            for (int y = Math.max(0, -oy); y < Math.min(16, box - oy); y++) {
+                for (int z = Math.max(0, -oz); z < Math.min(16, box - oz); z++) {
+                    System.arraycopy(source, y << 8 | z << 4 | x0, region, flood.index(ox + x0, oy + y, oz + z), x1 - x0);
                 }
             }
         }
-        if (colors.isEmpty()) return null;
+
         byte[] pixels = new byte[4096 * 4];
-        Flood.CellSource source = (x, y, z) -> cells.get(region[(y * 48 + z) * 48 + x]);
+        Flood.CellSource source = (x, y, z) -> cells.get(region[(y * box + z) * box + x]);
         for (int color : colors) {
             flood.begin();
-            for (long emitter : emitters) {
+            for (int i = 0; i < emitters.size(); i++) {
+                long emitter = emitters.getLong(i);
                 if ((int) (emitter >>> 32) != color) continue;
                 int index = (int) emitter;
-                int y = index / (48 * 48), z = index / 48 % 48, x = index % 48;
-                flood.seed(x, y, z, cells.get(region[index]).emission() * Flood.STEP);
+                int y = index / (box * box), z = index / box % box, x = index % box;
+                flood.seed(x, y, z, levels.getInt(i) * Flood.STEP);
             }
             flood.run(source);
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
-                        int index = flood.index(x + 16, y + 16, z + 16);
+                        int index = flood.index(x + halo, y + halo, z + halo);
                         int value = flood.levelAt(index);
                         if (value > 0) {
                             Flood.composite(pixels, ((z * 16 + y) * 16 + x) * 4, value, color, flood.tintAt(index));
@@ -474,9 +545,15 @@ final class StaticVolume {
         return pixels;
     }
 
-    /** How far a coordinate in the 48 box is from the middle section. */
+    /** The cell at a position counted from the middle section's corner. */
+    private Cells.Cell cellAt(Cells.Snapshot[] near, int wide, int reach, int x, int y, int z) {
+        Cells.Snapshot snapshot = near[((y >> 4) + reach) * wide * wide + ((z >> 4) + reach) * wide + (x >> 4) + reach];
+        return cells.get(snapshot.cells()[(y & 15) << 8 | (z & 15) << 4 | x & 15]);
+    }
+
+    /** How far a coordinate, counted from the middle section's corner, is outside that section. */
     private static int outside(int v) {
-        return v < 16 ? 16 - v : v > 31 ? v - 31 : 0;
+        return v < 0 ? -v : v > 15 ? v - 15 : 0;
     }
 
     void close() {

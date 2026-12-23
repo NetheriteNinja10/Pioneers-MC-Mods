@@ -626,6 +626,8 @@ public final class Config {
     public static final class Data {
         /** settings layout, so changed defaults can be moved on once in an existing file */
         public int version;
+        /** every HUD element hidden at once, by its key; their own settings stay as they are */
+        public boolean hudOff;
         public Muffler sounds = new Muffler();
         public Background background = new Background();
         public Shulker shulker = new Shulker();

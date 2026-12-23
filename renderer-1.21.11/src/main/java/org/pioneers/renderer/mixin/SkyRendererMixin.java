@@ -43,6 +43,18 @@ public abstract class SkyRendererMixin {
     }
 
     /** Only the overworld's sky draws these, so this is where the night sky is added to. */
+    /** A scene can turn the sun's path about the vertical; the shadows turn with it (SkyState). */
+    @Inject(method = {"renderSunMoonAndStars", "renderSunriseAndSunset"}, at = @At("HEAD"))
+    private void pioneers$turnSun(CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) com.mojang.blaze3d.vertex.PoseStack pose) {
+        pose.pushPose();
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(org.pioneers.renderer.scene.Scenes.heading()));
+    }
+
+    @Inject(method = {"renderSunMoonAndStars", "renderSunriseAndSunset"}, at = @At("RETURN"))
+    private void pioneers$turnSunBack(CallbackInfo ci, @com.llamalad7.mixinextras.sugar.Local(argsOnly = true) com.mojang.blaze3d.vertex.PoseStack pose) {
+        pose.popPose();
+    }
+
     @Inject(method = "renderSunMoonAndStars", at = @At("RETURN"))
     private void pioneers$nightSky(CallbackInfo ci) {
         NightSky.draw();

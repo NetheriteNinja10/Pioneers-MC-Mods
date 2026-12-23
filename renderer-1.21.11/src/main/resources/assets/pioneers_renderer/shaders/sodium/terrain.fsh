@@ -200,8 +200,9 @@ void main() {
         if (aligned.x + aligned.y + aligned.z > 0.5) normal = aligned * sign(normal);
         float moving;
         tint = pr_sample(litPos + normal * 0.5, moving);
-        if (moving > 0.0) {
-            lightCoord.x = max(lightCoord.x, (moving * 240.0 + 8.0) / 256.0);
+        float brightest = pr_stacking != 0 ? max(moving, pr_fixedLevel) : moving;
+        if (brightest > 0.0) {
+            lightCoord.x = max(lightCoord.x, (brightest * 240.0 + 8.0) / 256.0);
         }
         // the sky level the light map is sampled at: 0..1 from the packed coordinate
         skyLevel = clamp((lightCoord.y * 256.0 - 8.0) / 240.0, 0.0, 1.0);

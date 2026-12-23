@@ -36,6 +36,26 @@ public abstract class GameRendererMixin {
         ColorLighting.handEnd();
     }
 
+    @Inject(method = "render", at = @At("HEAD"))
+    private void pioneers$sceneStart(CallbackInfo ci) {
+        org.pioneers.renderer.scene.Scenes.beginFrame();
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void pioneers$sceneEnd(CallbackInfo ci) {
+        org.pioneers.renderer.scene.Scenes.endFrame();
+        org.pioneers.renderer.scene.Scenes.afterRender();
+    }
+
+    @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
+    private void pioneers$sceneFov(net.minecraft.client.Camera camera, float partialTick, boolean useSetting,
+                                   org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+        // not the hand, which keeps its own field of view
+        if (useSetting && org.pioneers.renderer.scene.Scenes.fov() > 0) {
+            cir.setReturnValue(org.pioneers.renderer.scene.Scenes.fov());
+        }
+    }
+
     /** The hand pass clears depth; keep the world's first. */
     @Inject(method = "renderLevel", at = @At(value = "INVOKE",
             target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V", shift = At.Shift.BEFORE))

@@ -122,7 +122,7 @@ presets and a loaded preset cannot change them.
 
 ## Added in 0.6.0
 
-- **Key bindings** (Options, Controls, "Pioneers Utility"; none is bound to start with): particle cosmetics, velocity
+- **Key bindings** (Options, Controls, "Pioneers Utility"; none is bound to start with): the whole Utility HUD on or off, particle cosmetics, velocity
   effects, hit effects, hit range circle, rear view mirror, voice visualizer and its settings, and the component editor.
 - **Armour HUD**: "Durability bar as well" keeps the bar under each piece while the number or percentage is shown.
 - **Potion timer warning** (Warnings): names an effect that is about to run out, a chosen number of seconds ahead, for all

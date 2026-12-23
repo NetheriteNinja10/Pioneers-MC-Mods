@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo, lightPixels;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo, lightPixels, stacking;
         int[] samplers;
     }
 
@@ -81,9 +81,12 @@ public final class ColorLighting {
         }
         fixedLight.follow(SectionPos.posToSectionCoord(camera.x), SectionPos.posToSectionCoord(camera.y),
                 SectionPos.posToSectionCoord(camera.z));
+        fixedLight.stacking(Math.max(0, Math.min(1, RenderConfig.settings.lightStacking)));
         fixedLight.takeSnapshots(current, 2_000_000L);
         fixedLight.upload();
-        movingLight.frame(current, camera, partialTick, ColorConfig.settings.movingLights);
+        boolean exporting = org.pioneers.renderer.scene.Replay.exporting();
+        if (exporting) fixedLight.settle(current, 1_000_000_000L);
+        movingLight.frame(current, camera, partialTick, ColorConfig.settings.movingLights, exporting);
         RenderConfig.Data config = RenderConfig.settings;
         Casters.update(current, cameraObject, partialTick, config.shadowDistance,
                 config.shadows && config.entityShadows && SkyState.casts());
@@ -152,6 +155,9 @@ public final class ColorLighting {
         // interface models stay as the game draws them
         if (known.lightPixels >= 0) {
             GL20.glUniform1i(known.lightPixels, active && (inWorld || inHand) ? RenderConfig.settings.lightPixels : 0);
+        }
+        if (known.stacking >= 0) {
+            GL20.glUniform1i(known.stacking, RenderConfig.settings.lightStacking > 0 ? 1 : 0);
         }
         if (!active || !(inWorld || inHand)) {
             GL30.glUniform4i(known.mode, 0, 0, 0, 0);
@@ -289,6 +295,7 @@ public final class ColorLighting {
         found.farMap = GL20.glGetUniformLocation(program, "pr_farMap");
         found.farInfo = GL20.glGetUniformLocation(program, "pr_farInfo");
         found.lightPixels = GL20.glGetUniformLocation(program, "pr_lightPixels");
+        found.stacking = GL20.glGetUniformLocation(program, "pr_stacking");
         found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");
         found.casterCount = GL20.glGetUniformLocation(program, "pr_casterCount");
         found.casterU = GL20.glGetUniformLocation(program, "pr_casterU");

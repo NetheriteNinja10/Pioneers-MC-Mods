@@ -87,6 +87,10 @@ public final class Hud {
 
     /** Draws every element where it was placed. */
     public static void render(Canvas c, boolean screenOpen) {
+        if (Config.data.hudOff) {
+            toast(c); // says that it went off
+            return;
+        }
         for (Element e : elements()) {
             if (screenOpen && e.id.equals("inventory") && Config.data.inventory.hideInScreens) continue;
             draw(c, e, false);
@@ -96,7 +100,7 @@ public final class Hud {
 
     /** what is still drawn with the HUD hidden */
     public static void renderHidden(Canvas c) {
-        if (Config.data.voice.respectHudHidden) return;
+        if (Config.data.hudOff || Config.data.voice.respectHudHidden) return;
         for (Element e : elements()) {
             if (e.id.equals("voice")) draw(c, e, false);
         }
@@ -126,6 +130,7 @@ public final class Hud {
     /** whether the mirror is to be drawn, so the game renders the view behind */
     public static boolean mirrorShown() {
         Config.Mirror cfg = Config.data.mirror;
+        if (Config.data.hudOff) return false;
         return cfg.key == Config.MirrorKey.HOLD ? Keys.mirrorHeld() : cfg.enabled;
     }
 

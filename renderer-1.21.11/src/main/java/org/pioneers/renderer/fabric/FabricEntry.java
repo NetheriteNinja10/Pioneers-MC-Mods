@@ -20,6 +20,7 @@ public final class FabricEntry implements ClientModInitializer {
         KeyBindingHelper.registerKeyBinding(PioneersRenderer.EDITOR);
         KeyBindingHelper.registerKeyBinding(PioneersRenderer.SETTINGS);
         KeyBindingHelper.registerKeyBinding(PioneersRenderer.TOGGLE);
+        KeyBindingHelper.registerKeyBinding(PioneersRenderer.SCENE);
         AutoColor.fluids = new FabricFluids();
         PioneersRenderer.init(FabricLoader.getInstance().getConfigDir());
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new Reload());

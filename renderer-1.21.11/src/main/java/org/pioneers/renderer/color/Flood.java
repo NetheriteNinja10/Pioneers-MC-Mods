@@ -10,6 +10,8 @@ import it.unimi.dsi.fastutil.ints.IntArrayList;
 final class Flood {
     static final int STEP = 16;
     static final int FULL = 15 * STEP;
+    /** Lights that strengthen each other go past full brightness, which lets them reach further. */
+    static final int MAX = LightStack.MAX_LEVEL * STEP;
 
     interface CellSource {
         Cells.Cell at(int x, int y, int z);
@@ -19,7 +21,7 @@ final class Flood {
     private final int[] level;
     private final int[] tint;
     private final int[] generation;
-    private final IntArrayList[] buckets = new IntArrayList[FULL + 1];
+    private final IntArrayList[] buckets = new IntArrayList[MAX + 1];
     /** Indices reached by the current colour. */
     final IntArrayList touched = new IntArrayList();
     private int current;
@@ -53,7 +55,7 @@ final class Flood {
 
     void seed(int x, int y, int z, int value) {
         if (x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= depth) return;
-        raise(index(x, y, z), Math.min(value, FULL), 0xFFFFFF);
+        raise(index(x, y, z), Math.min(value, MAX), 0xFFFFFF);
     }
 
     private void raise(int index, int value, int color) {
@@ -75,7 +77,7 @@ final class Flood {
 
     void run(CellSource cells) {
         int plane = width * depth;
-        for (int value = FULL; value > 0; value--) {
+        for (int value = MAX; value > 0; value--) {
             IntArrayList bucket = buckets[value];
             for (int i = 0; i < bucket.size(); i++) {
                 int index = bucket.getInt(i);
@@ -114,6 +116,7 @@ final class Flood {
      * so the shader recovers the colour as rgb / a even after filtering between texels.
      */
     static void composite(byte[] pixels, int offset, int value, int color, int tint) {
+        value = Math.min(value, FULL);
         int r = channel(color, tint, 16, value);
         int g = channel(color, tint, 8, value);
         int b = channel(color, tint, 0, value);

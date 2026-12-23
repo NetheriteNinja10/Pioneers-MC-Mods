@@ -3,6 +3,7 @@ package org.pioneers.utility.core;
 /** What the mod's key bindings do. Each version registers one game key binding per action, unbound to start with. */
 public final class Keys {
     public enum Action {
+        HUD("Toggle Pioneers Utility HUD"),
         PARTICLES("Toggle particle cosmetics"),
         VELOCITY("Toggle velocity FX"),
         HITS("Toggle hit FX"),
@@ -36,6 +37,7 @@ public final class Keys {
     public static void pressed(Game game, Action action) {
         Config.Data d = Config.data;
         switch (action) {
+            case HUD -> said("Utility HUD", !(d.hudOff = !d.hudOff));
             case PARTICLES -> said("Particle cosmetics", d.view.particles = !d.view.particles);
             case VELOCITY -> said("Velocity FX", d.velocity.enabled = !d.velocity.enabled);
             case HITS -> said("Hit FX", d.hits.enabled = !d.hits.enabled);

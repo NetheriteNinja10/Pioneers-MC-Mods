@@ -1,0 +1,18 @@
+# the key that hides the whole HUD: its flag off, on, and off again
+/gamemode survival
+/item replace entity @s armor.head with diamond_helmet[damage=340]
+/effect give @s speed 300 1
+set inventory.enabled true
+set armour.enabled true
+set potions.enabled true
+set crosshair.enabled true
+set crosshair.colour 0xFFFF0000
+wait 60
+shot hud_shown
+set hudOff true
+wait 20
+shot hud_hidden
+set hudOff false
+wait 20
+shot hud_back
+quit
