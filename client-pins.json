@@ -156,11 +156,11 @@
           "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/renderer-0.12.0/pioneers-renderer-0.12.0-mc1.21.11.jar"
         },
         {
-          "file": "pioneers-utility-0.9.0-mc1.21.11.jar",
+          "file": "pioneers-utility-0.10.0-mc1.21.11.jar",
           "id": "pioneers-utility",
-          "sha1": "cfd42d68be1aea6f63ad8e9d26ac00f651e7dec6",
-          "size": 553707,
-          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.9.0/pioneers-utility-0.9.0-mc1.21.11.jar"
+          "sha1": "168112c6f80786afb3b371a612166e6964313d72",
+          "size": 574741,
+          "url": "https://github.com/NetheriteNinja10/Pioneers-MC-Mods/releases/download/utility-0.10.0/pioneers-utility-0.10.0-mc1.21.11.jar"
         },
         {
           "file": "appleskin-fabric-mc1.21.11-3.0.8.jar",
