@@ -45,6 +45,9 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 
+    // far terrain from FarView servers goes to Voxy; it is all rights reserved, so it is only compiled against
+    modCompileOnly "maven.modrinth:voxy:H3w2nVdU"
+
     // only to test compatibility in the dev client; -Pnosodium runs without it
     if (!project.hasProperty('nosodium')) modLocalRuntime "maven.modrinth:sodium:${sodium_version}"
     // -Prenderer=<jar> also loads the Pioneers renderer

@@ -39,6 +39,7 @@ public final class Utility implements ClientModInitializer {
         Config.load(FabricLoader.getInstance().getConfigDir().resolve(ID));
         Hud.init(GAME);
         OptOut.register();
+        org.pioneers.utility.mc.far.FarTerrain.register();
         AutoTest.init();
 
         net.minecraft.client.KeyMapping.Category category =

@@ -67,7 +67,8 @@ Not verified: muffled sounds by ear or by area, dropping files onto the screens,
 
 ## What the loosely named features do here
 
-None of them automates anything, and the only packets the mod adds are those of the server opt-out below. The
+None of them automates anything, and the only packets the mod adds are those of the server opt-out below and, on
+1.21.11, of FarView's far terrain. The
 optimizers are off by default and the menu says some servers disallow them.
 
 - **Consumable optimizer**: the eating animation and munching stop when your eat time is up instead of waiting for the
@@ -119,6 +120,12 @@ The "Chat macros" page binds chat messages and commands (starting with `/`) to k
 buttons. A key sends once per press and only in play, never with a screen or chat open; several macros on one key all
 send, in order. The On/Off button beside a macro switches just that one off, keeping its text and key. A key the game also uses still does its own job too (the editor says which). Macros are left out of saved
 presets and a loaded preset cannot change them.
+
+## Added in 0.10.0 (1.21.11 only)
+
+- **Far terrain from FarView servers**: with [Voxy](https://modrinth.com/mod/voxy) installed and on (tested with
+  0.2.16-beta) and FarView 1.1.0 or newer on the server, the server sends land beyond the render distance and it is
+  handed to Voxy, as far as Voxy is set to draw. It does nothing without both. Code: `utility-1.21.11/.../mc/far/`.
 
 ## Added in 0.6.0
 
