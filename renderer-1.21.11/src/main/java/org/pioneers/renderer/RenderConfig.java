@@ -38,6 +38,12 @@ public final class RenderConfig {
         public boolean endAtmosphere = true;
         /** A larger black hole that bends the sky around it and throws out jets. */
         public boolean endDramatic = false;
+        /** The Eventide galaxy gets its own sky, a black hole that bends light, and light from its stars. */
+        public boolean eventide = true;
+        /** How strongly its stars, disc and jets glow and move: 0 is calm, 1 the full effect. */
+        public float eventideGlow = 1f;
+        /** 0 to 3: how finely light around the black hole is followed. */
+        public int eventideDetail = 1;
         /** Depth, swirling light and sparks for end portals and gateways. */
         public boolean endPortalEffect = true;
         /** How many of the particles above an end portal are made: 1 all of them (smoke and sparks), 0 none. */
@@ -173,6 +179,8 @@ public final class RenderConfig {
         read.shadowSoftness = Math.max(0f, Math.min(MAX_SOFTNESS, read.shadowSoftness));
         read.renderScale = Math.max(0.33f, Math.min(1f, read.renderScale));
         read.sharpness = Math.max(0f, Math.min(1f, read.sharpness));
+        read.eventideGlow = Math.max(0f, Math.min(1.5f, read.eventideGlow));
+        read.eventideDetail = Math.max(0, Math.min(3, read.eventideDetail));
         read.generatedFrames = Math.max(1, Math.min(3, read.generatedFrames));
         return read;
     }
@@ -196,6 +204,7 @@ public final class RenderConfig {
         d.grading = true;
         d.water = true;
         d.ambientOcclusion = preset != Preset.LOW;
+        d.eventideDetail = preset.ordinal();
         switch (preset) {
             case LOW -> {
                 d.shadowPixels = 16;

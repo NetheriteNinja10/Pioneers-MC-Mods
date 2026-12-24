@@ -103,7 +103,8 @@ public final class PostProcessor {
     public static boolean wanted() {
         RenderConfig.Data c = RenderConfig.settings;
         return PioneersRenderer.enabled() && !failed && (c.bloom || c.godRays || c.lensFlare || c.fog || c.grading
-                || c.ambientOcclusion || c.chromatic || c.grain || c.cryingAura && org.pioneers.renderer.color.Auras.count() > 0);
+                || c.ambientOcclusion || c.chromatic || c.grain || c.cryingAura && org.pioneers.renderer.color.Auras.count() > 0
+                || org.pioneers.renderer.eventide.Eventide.on());
     }
 
     public static void render(Minecraft mc, Camera camera) {
@@ -153,6 +154,8 @@ public final class PostProcessor {
         }
     }
 
+    private static final float[] GLOW_PLACES = new float[8 * 4], GLOW_COLOURS = new float[8 * 4];
+
     private static void draw(Minecraft mc, Camera camera) {
         RenderConfig.Data config = RenderConfig.settings;
         RenderTarget target = mc.getMainRenderTarget();
@@ -180,7 +183,10 @@ public final class PostProcessor {
                     PROJECTION.m22(), PROJECTION.m23(), PROJECTION.m32(), PROJECTION.m33());
         }
         float rain = mc.level.getRainLevel(1.0f);
-        float light = SkyState.hasSky ? SkyState.strength * (1 - rain * 0.7f) : 0;
+        // Eventide has no sun of the usual kind; its brightest star, or the Maw, throws the shafts of light instead
+        boolean eventide = org.pioneers.renderer.eventide.Eventide.on();
+        boolean shafts = SkyState.hasSky || eventide;
+        float light = SkyState.hasSky ? SkyState.strength * (1 - rain * 0.7f) : eventide ? 0.45f * config.eventideGlow : 0;
 
         // copy the picture so the final pass can read it while writing to the same target
         GL43.glCopyImageSubData(id(target.getColorTexture()), GL11.GL_TEXTURE_2D, 0, 0, 0, 0, sceneTexture,
@@ -188,7 +194,7 @@ public final class PostProcessor {
 
         boolean bloom = config.bloom;
         if (bloom) drawBloom(config, target);
-        if (config.godRays && SkyState.hasSky) {
+        if (config.godRays && shafts) {
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, raysFbo);
             GlStateManager._viewport(0, 0, Math.max(1, width / 2), Math.max(1, height / 2));
             use(rays);
@@ -241,8 +247,8 @@ public final class PostProcessor {
         GL20.glUniform1i(composite.loc("u_Depth"), UNIT + 3);
         boolean flare = config.lensFlare && SkyState.hasSky && front;
         GL20.glUniform4f(composite.loc("u_Effects"), bloom ? config.bloomStrength : 0,
-                config.godRays && SkyState.hasSky ? config.godRayStrength : 0, flare ? config.flareStrength : 0,
-                config.fog && camera.getFluidInCamera() == FogType.NONE ? 1 : 0);
+                config.godRays && shafts ? config.godRayStrength : 0, flare ? config.flareStrength : 0,
+                config.fog && !eventide && camera.getFluidInCamera() == FogType.NONE ? 1 : 0);
         boolean grade = config.grading;
         GL20.glUniform4f(composite.loc("u_Grade"), grade ? config.exposure : 1, grade ? config.contrast : 1,
                 grade ? config.saturation : 1, grade ? config.vignette : 0);
@@ -263,7 +269,15 @@ public final class PostProcessor {
         GL20.glUniform1i(composite.loc("u_Hand"), UNIT + 5);
         GL20.glUniform1f(composite.loc("u_HandMask"), handMask ? 1 : 0);
         GL20.glUniform4f(composite.loc("u_Sun"), sunU, sunV, light, front ? 1 : 0);
-        GL20.glUniform3f(composite.loc("u_SunColor"), SkyState.TINT[0], SkyState.TINT[1], SkyState.TINT[2]);
+        float[] sunColour = eventide ? org.pioneers.renderer.eventide.Eventide.KEY : SkyState.TINT;
+        GL20.glUniform3f(composite.loc("u_SunColor"), sunColour[0], sunColour[1], sunColour[2]);
+        int glows = eventide ? org.pioneers.renderer.eventide.Eventide.glows(GLOW_PLACES, GLOW_COLOURS) : 0;
+        GL20.glUniform1i(composite.loc("u_GlowCount"), glows);
+        if (glows > 0) {
+            GL20.glUniform4fv(composite.loc("u_GlowPlaces"), GLOW_PLACES);
+            GL20.glUniform4fv(composite.loc("u_GlowColours"), GLOW_COLOURS);
+            GL20.glUniform1f(composite.loc("u_Glow"), config.eventideGlow);
+        }
         GL20.glUniform3f(composite.loc("u_SunView"), view.x, view.y, view.z);
         float[] fog = FOG;
         float density = 0.0035f * config.fogStrength * (1 + rain * 2.5f);
@@ -272,7 +286,7 @@ public final class PostProcessor {
         GL20.glUniform2f(composite.loc("u_Aspect"), (float) target.width / target.height, 0);
         int auras = org.pioneers.renderer.color.Auras.count();
         GL20.glUniform1i(composite.loc("u_AuraCount"), auras);
-        if (auras > 0) {
+        if (auras > 0 || glows > 0) {
             float[] turn = new float[9];
             org.pioneers.renderer.Util.viewToWorld(camera).get(turn);
             GL20.glUniformMatrix3fv(composite.loc("u_ViewToWorld"), false, turn);
@@ -434,8 +448,17 @@ public final class PostProcessor {
         return id;
     }
 
+    /** A program of two shaders from shaders/post. */
+    public static int link(String vertex, String fragment) {
+        return program(vertex, fragment).id;
+    }
+
     private static Program program(String fragment) {
-        int vertex = compile(GL20.GL_VERTEX_SHADER, source("fullscreen.vsh"), "fullscreen.vsh");
+        return program("fullscreen.vsh", fragment);
+    }
+
+    private static Program program(String vertexName, String fragment) {
+        int vertex = compile(GL20.GL_VERTEX_SHADER, source(vertexName), vertexName);
         int frag = compile(GL20.GL_FRAGMENT_SHADER, source(fragment), fragment);
         int id = GL20.glCreateProgram();
         GL20.glAttachShader(id, vertex);
@@ -460,12 +483,16 @@ public final class PostProcessor {
     }
 
     private static String source(String name) {
-        String path = "assets/" + PioneersRenderer.ID + "/shaders/post/" + name;
-        try (InputStream in = PostProcessor.class.getClassLoader().getResourceAsStream(path)) {
+        // "include/..." is shared with the terrain shaders
+        String path = "assets/" + PioneersRenderer.ID + "/shaders/" + (name.startsWith("include/") ? "" : "post/") + name;
+        // development only: read from the source folder, so a shader can be changed while the game runs
+        String folder = System.getProperty("pioneers.renderer.shaders");
+        try (InputStream in = folder != null ? java.nio.file.Files.newInputStream(java.nio.file.Path.of(folder, path))
+                : PostProcessor.class.getClassLoader().getResourceAsStream(path)) {
             if (in == null) throw new IOException("missing " + path);
             String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
             // shared code: a line of its own reading #include "name"
-            return java.util.regex.Pattern.compile("(?m)^#include \"([\\w.]+)\"\\s*$").matcher(text)
+            return java.util.regex.Pattern.compile("(?m)^#include \"([\\w./]+)\"\\s*$").matcher(text)
                     .replaceAll(m -> java.util.regex.Matcher.quoteReplacement(source(m.group(1))));
         } catch (IOException e) {
             throw new IllegalStateException(e);
@@ -494,6 +521,16 @@ public final class PostProcessor {
         if (aoBlurFbo != 0) GL30.glDeleteFramebuffers(aoBlurFbo);
         handTexture = handFbo = aoTexture = aoFbo = aoBlurTexture = aoBlurFbo = 0;
         worldDepthTaken = false;
+    }
+
+    /** Reads the shaders again (test scripts). */
+    public static void reload() {
+        release();
+        failed = false;
+        for (Program program : new Program[] {down, up, rays, composite, occlusion, occlusionBlur}) {
+            if (program != null) GL20.glDeleteProgram(program.id);
+        }
+        down = up = rays = composite = occlusion = occlusionBlur = null;
     }
 
     private static void release() {

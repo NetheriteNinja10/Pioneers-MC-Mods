@@ -4,6 +4,11 @@
 #import <sodium:include/chunk_material.glsl>
 #import <pioneers_renderer:include/colour_light.glsl>
 #import <pioneers_renderer:include/portal.glsl>
+#import <pioneers_renderer:include/eventide.glsl>
+uniform sampler2D pr_evData;
+uniform sampler2D pr_evCells;
+uniform sampler2D pr_evSky;     // Eventide's sky as it was drawn this frame, before any terrain
+#import <pioneers_renderer:include/eventide_surface.glsl>
 
 in vec4 v_Color; // The interpolated vertex color
 in vec2 v_TexCoord; // The interpolated block texture coordinates
@@ -190,6 +195,7 @@ void main() {
     vec3 skyScale = vec3(1.0);
     vec3 normal = vec3(0.0, 1.0, 0.0);
     float skyLevel = 1.0;
+    int eventide = -1, body = -1;    // in the Eventide dimension: what the block belongs to
     if (pr_mode.x != 0) {
         // The face normal from screen space derivatives, so the sample sits half a block in front of the face
         // (inside the lit air, not in the solid block behind it).
@@ -206,12 +212,14 @@ void main() {
         }
         // the sky level the light map is sampled at: 0..1 from the packed coordinate
         skyLevel = clamp((lightCoord.y * 256.0 - 8.0) / 240.0, 0.0, 1.0);
-        skyScale = pr_skyScale(v_RelPos, normal, skyLevel, max(pr_shadowRays, 1), true);
+        if (ev_read(0, 0).x > 0.5) eventide = ev_what(v_RelPos - normal * 0.5, body);
+        if (!ev_shines(eventide)) skyScale = pr_skyScale(v_RelPos, normal, skyLevel, max(pr_shadowRays, 1), true);
     }
     vec3 full = texture(u_LightTex, lightCoord).rgb;
     vec3 zero = texture(u_LightTex, vec2(0.5 / 16.0, lightCoord.y)).rgb;
     vec3 light = pr_combine(full, zero, tint, skyScale);
     color.rgb *= light;
+    if (eventide >= 0) color.rgb = ev_surface(v_RelPos, normal, min(color.rgb, vec3(1.0)), eventide, body);
 
     // water: ripples, a fresnel reflection of the sky and glints of the sun or moon
     if (pr_mode.x != 0 && pr_waterCfg.x > 0.5 && pr_waterCfg.z > 0.0
@@ -238,5 +246,17 @@ void main() {
         color = pr_netherPortal(v_RelPos, normal);
     }
 
+    if (eventide >= 0) {
+        // no fog at the edge of the render distance, and no fade in from it: block by block the terrain gives way to
+        // the sky behind it, where the same disc, stars and planets go on. Voxy switches that edge off.
+        float gone = max(1.0 - fadeFactor, smoothstep(u_RenderFog.x - 0.16 * u_RenderFog.y, u_RenderFog.y - 2.0, v_FragDistance.x));
+        if (gone > 0.0) {
+            vec3 block = floor(v_RelPos - normal * 0.01 - ev_read(1, 0).xyz);
+            float there = smoothstep(-0.04, 0.04, ev_hash(mod(block, 256.0) + 0.5) * 1.08 - 0.04 - gone);
+            color.rgb = mix(texelFetch(pr_evSky, ivec2(gl_FragCoord.xy), 0).rgb, color.rgb, there);
+        }
+        fragColor = _linearFog(color, v_FragDistance, u_FogColor, u_EnvironmentFog, vec2(1.0e8, 2.0e8), 1.0);
+        return;
+    }
     fragColor = _linearFog(color, v_FragDistance, u_FogColor, u_EnvironmentFog, u_RenderFog, fadeFactor);
 }

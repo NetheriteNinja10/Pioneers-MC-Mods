@@ -41,6 +41,13 @@ public final class SodiumConfig implements ConfigEntryPoint {
                         OptionImpact.LOW, () -> d.endAtmosphere, v -> d.endAtmosphere = v))
                 .addOption(bool("end_dramatic", "Dramatic black hole", "A larger black hole that bends the sky around it and throws out jets.",
                         OptionImpact.LOW, () -> d.endDramatic, v -> d.endDramatic = v))
+                .addOption(bool("eventide", "Eventide galaxy", "The Eventide dimension gets its own sky, a black hole that bends light, and light from its stars.",
+                        OptionImpact.MEDIUM, () -> d.eventide, v -> d.eventide = v))
+                .addOption(percent("eventide_glow", "Eventide glow", "How strongly Eventide's stars, disc and jets glow and move.",
+                        OptionImpact.LOW, 150, () -> d.eventideGlow, v -> d.eventideGlow = v))
+                .addOption(integer("eventide_detail", "Eventide detail", "How finely light around the black hole is followed.",
+                        OptionImpact.MEDIUM, 0, 3, 1, n -> Component.literal(new String[] {"Low", "Medium", "High", "Ultra"}[n]),
+                        () -> d.eventideDetail, v -> d.eventideDetail = v))
                 .addOption(bool("end_portal", "End portal effect", "End portals and gateways become a deep, moving void with rising sparks.",
                         OptionImpact.LOW, () -> d.endPortalEffect, v -> d.endPortalEffect = v))
                 .addOption(percent("end_portal_particles", "End portal particles", "Smoke and sparks above end portals. 0% turns them off.",

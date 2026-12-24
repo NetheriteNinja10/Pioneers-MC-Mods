@@ -107,6 +107,35 @@ float aura(vec3 dir, float reach) {
     return most;
 }
 
+// Eventide: light that hangs in space around the stars and the Maw, summed along the view up to what it ends on.
+uniform int u_GlowCount;
+uniform vec4 u_GlowPlaces[8];    // from the camera; w: how wide it glows
+uniform vec4 u_GlowColours[8];   // w: strength
+uniform float u_Glow;
+float mawDark = 1.0;
+vec3 starGlow(vec3 dir, float reach) {
+    vec3 sum = vec3(0.0), maw = u_GlowPlaces[0].xyz;
+    // what lies behind the Maw does not shine through it
+    float end0 = reach + 250.0, middle = dot(maw, dir), miss2 = dot(maw, maw) - middle * middle, dark = 1.0;
+    if (miss2 < 57600.0 && middle > 0.0) {
+        reach = min(reach, middle - sqrt(57600.0 - miss2));
+        dark = mix(0.04, 1.0, smoothstep(222.0, 238.0, sqrt(miss2)));
+        if (middle < end0) mawDark = mix(0.25, 1.0, smoothstep(205.0, 240.0, sqrt(miss2)));
+    }
+    for (int i = 0; i < u_GlowCount; i++) {
+        vec3 at = u_GlowPlaces[i].xyz;
+        float size = u_GlowPlaces[i].w, along = dot(at, dir);
+        float off2 = max(dot(at, at) - along * along, 0.0), end = reach;
+        // not through the star itself
+        if (i > 0 && off2 < size * size && along > 0.0) end = min(end, along - sqrt(size * size - off2));
+        if (end <= 0.0) continue;
+        float wide = sqrt(off2 + size * size * (i == 0 ? 0.30 : 1.0));
+        float amount = max(atan((end - along) / wide) + atan(along / wide), 0.0) * size / wide * 0.3183099;
+        sum += u_GlowColours[i].rgb * u_GlowColours[i].w * amount * amount;
+    }
+    return sum * dark;
+}
+
 void main() {
     vec3 colour;
     if (u_Fx.y > 0.0) {
@@ -132,6 +161,19 @@ void main() {
         colour = mix(colour, haze, amount * 0.6);
     }
 
+    if (u_GlowCount > 0 && !hand) {
+        vec3 view = viewPosition(uv, min(depth, 0.99999));
+        float reach = depth < 1.0 ? length(view) : 1.0e5;
+        vec3 dir = normalize(u_ViewToWorld * view);
+        vec3 glow = starGlow(dir, reach) * u_Glow * 0.30;
+        // far off, everything sinks a little into the violet dusk between the stars
+        if (depth < 1.0) colour = mix(colour, vec3(0.085, 0.050, 0.145), 0.40 * (1.0 - exp(-reach / 2600.0)));
+        colour += glow * (1.0 - 0.6 * colour);
+        // embers in the light, night blue in the dark
+        float lum = dot(colour, vec3(0.2126, 0.7152, 0.0722));
+        colour *= mix(vec3(0.93, 0.95, 1.12), vec3(1.05, 1.0, 0.93), smoothstep(0.05, 0.55, lum));
+    }
+
     if (u_AuraCount > 0 && !hand) {
         vec3 view = viewPosition(uv, min(depth, 0.99999));
         float reach = depth < 0.99999 ? length(view) : 1000.0;
@@ -139,7 +181,7 @@ void main() {
         colour += vec3(0.50, 0.14, 1.0) * 0.26 * breath * aura(normalize(u_ViewToWorld * view), reach);
     }
     if (u_Effects.x > 0.0) colour += texture(u_Bloom, uv).rgb * u_Effects.x;
-    if (u_Effects.y > 0.0 && !hand) colour += texture(u_Rays, uv).rgb * u_SunColor * u_Effects.y;
+    if (u_Effects.y > 0.0 && !hand) colour += texture(u_Rays, uv).rgb * u_SunColor * u_Effects.y * mawDark;
     if (u_Effects.z > 0.0 && u_FlareVis > 0.0) {
         float visible = u_FlareVis * sunOcclusion();
         if (visible > 0.0) colour += flare(uv) * visible * u_Effects.z;

@@ -1,0 +1,31 @@
+# GPU time of Eventide's look, on and off, at three places. Run at -Pres=2560x1440 with no other game open:
+#   ./gradlew runClient -Pworld=<folder> -Pres=2560x1440 -Pautotest=autotest/eventide_perf.txt
+/gamemode spectator
+log hide gui
+/execute in eventide:galaxy run tp @s 0 87 442 180 2
+wait 300
+perf deck_on 160
+wait 180
+set eventide false
+wait 40
+perf deck_off 160
+wait 180
+set eventide true
+/execute in eventide:galaxy run tp @s -1250 0 520 facing -1492 -70 455
+wait 200
+perf star_on 160
+wait 180
+set eventide false
+wait 40
+perf star_off 160
+wait 180
+set eventide true
+/execute in eventide:galaxy run tp @s 900 700 1500 facing 0 0 0
+wait 200
+perf far_on 160
+wait 180
+set eventide false
+wait 40
+perf far_off 160
+wait 180
+quit

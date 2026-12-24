@@ -27,6 +27,13 @@ loom {
             if (project.hasProperty('autotest')) {
                 property 'pioneers.renderer.autotest', file(project.property('autotest')).absolutePath
             }
+            // -Pworld=<folder in run/saves> opens that world; -Pfollow goes on with lines added to the script while it runs,
+            // and reads the post shaders from the source folder ("shaders reload")
+            if (project.hasProperty('world')) property 'pioneers.renderer.autotest.world', project.property('world')
+            if (project.hasProperty('follow')) {
+                property 'pioneers.renderer.autotest.follow', 'true'
+                property 'pioneers.renderer.shaders', file('src/main/resources').absolutePath
+            }
             if (project.hasProperty('glcheck')) property 'pioneers.renderer.glcheck', 'true'
             if (project.hasProperty('disable')) property 'pioneers.renderer.disable', 'true'
             if (project.hasProperty('terrain')) property 'pioneers.renderer.autotest.terrain', 'true'

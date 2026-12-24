@@ -39,20 +39,42 @@ public final class AutoTest {
     public static void init() {
         String file = System.getProperty("pioneers.renderer.autotest");
         if (file == null) return;
+        read(file);
+    }
+
+    private static int linesRead;
+    private static boolean confirmed;
+
+    private static void read(String file) {
         try {
-            for (String line : Files.readAllLines(Path.of(file))) {
-                line = line.strip();
+            List<String> lines = Files.readAllLines(Path.of(file));
+            for (; linesRead < lines.size(); linesRead++) {
+                String line = lines.get(linesRead).strip();
                 if (!line.isEmpty() && !line.startsWith("#")) STEPS.add(line);
             }
         } catch (IOException e) {
             PioneersRenderer.LOGGER.error("autotest: cannot read {}", file, e);
-            return;
         }
     }
 
     public static void tick(Minecraft mc) {
         mc.options.pauseOnLostFocus = false;
+        // -Dpioneers.renderer.autotest.follow: lines added to the script while the game runs are done too
+        if (STEPS.isEmpty() && Boolean.getBoolean("pioneers.renderer.autotest.follow")) {
+            read(System.getProperty("pioneers.renderer.autotest"));
+        }
         if (mc.level == null || mc.player == null) {
+            if (!confirmed && mc.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) {
+                confirmed = true;
+                // a test copy of a world with a data pack: no backup needed
+                for (var child : mc.screen.children()) {
+                    if (child instanceof net.minecraft.client.gui.components.Button button
+                            && button.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton"))) {
+                        button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+                        break;
+                    }
+                }
+            }
             if (!created && mc.screen instanceof TitleScreen) {
                 created = true;
                 create(mc);
@@ -154,6 +176,10 @@ public final class AutoTest {
             }
         } else if (step.startsWith("skytime ")) {
             org.pioneers.renderer.sky.EndSky.frozen = Double.parseDouble(step.substring(8).strip());
+            org.pioneers.renderer.eventide.Eventide.frozen = org.pioneers.renderer.sky.EndSky.frozen;
+        } else if (step.equals("shaders reload")) {
+            org.pioneers.renderer.eventide.EventideSky.reload();
+            org.pioneers.renderer.post.PostProcessor.reload();
         } else if (step.startsWith("master ")) {
             PioneersRenderer.setEnabled(Boolean.parseBoolean(step.substring(7).strip()));
         } else if (step.startsWith("perf ")) {
@@ -236,6 +262,12 @@ public final class AutoTest {
     }
 
     private static void create(Minecraft mc) {
+        // -Dpioneers.renderer.autotest.world: a world that is already in the saves folder
+        String saved = System.getProperty("pioneers.renderer.autotest.world");
+        if (saved != null) {
+            mc.createWorldOpenFlows().openWorld(saved, () -> PioneersRenderer.LOGGER.error("autotest: cannot open {}", saved));
+            return;
+        }
         String name = "pr_test_" + System.currentTimeMillis();
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.EASY, true,
                 new GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()), WorldDataConfiguration.DEFAULT);

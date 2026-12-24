@@ -27,7 +27,7 @@ public final class ColorLighting {
     private static final int FIRST_UNIT = 24;
 
     private static final class Program {
-        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo, lightPixels, stacking;
+        int mode, staticOffset, dynamicOffset, range, strength, viewInverse, skyTint, sunDirection, shadowRays, casterCount, casterU, casterV, end, water, waterConfig, waterOrigin, skyColor, shadowStyle, shadowSoft, portal, portalConfig, portalOrigin, farMap, farInfo, eventide, eventideCells, eventideSky, lightPixels, stacking;
         int[] samplers;
     }
 
@@ -152,6 +152,9 @@ public final class ColorLighting {
         }
         if (known.farMap >= 0) GL20.glUniform1i(known.farMap, org.pioneers.renderer.far.Far.UNIT);
         if (known.farInfo >= 0) GL20.glUniform1i(known.farInfo, org.pioneers.renderer.far.Far.UNIT + 1);
+        if (known.eventide >= 0) GL20.glUniform1i(known.eventide, org.pioneers.renderer.eventide.Eventide.UNIT);
+        if (known.eventideCells >= 0) GL20.glUniform1i(known.eventideCells, org.pioneers.renderer.eventide.Eventide.UNIT + 1);
+        if (known.eventideSky >= 0) GL20.glUniform1i(known.eventideSky, org.pioneers.renderer.eventide.Eventide.UNIT + 2);
         // interface models stay as the game draws them
         if (known.lightPixels >= 0) {
             GL20.glUniform1i(known.lightPixels, active && (inWorld || inHand) ? RenderConfig.settings.lightPixels : 0);
@@ -294,6 +297,9 @@ public final class ColorLighting {
         found.portalOrigin = GL20.glGetUniformLocation(program, "pr_portalOrigin");
         found.farMap = GL20.glGetUniformLocation(program, "pr_farMap");
         found.farInfo = GL20.glGetUniformLocation(program, "pr_farInfo");
+        found.eventide = GL20.glGetUniformLocation(program, "pr_evData");
+        found.eventideCells = GL20.glGetUniformLocation(program, "pr_evCells");
+        found.eventideSky = GL20.glGetUniformLocation(program, "pr_evSky");
         found.lightPixels = GL20.glGetUniformLocation(program, "pr_lightPixels");
         found.stacking = GL20.glGetUniformLocation(program, "pr_stacking");
         found.skyColor = GL20.glGetUniformLocation(program, "pr_skyColor");

@@ -12,7 +12,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkyRendererMixin {
     @Inject(method = "renderEndSky", at = @At("HEAD"), cancellable = true)
     private void pioneers$endSky(CallbackInfo ci) {
-        if (EndSky.draw()) ci.cancel();
+        if (org.pioneers.renderer.eventide.EventideSky.draw() || EndSky.draw()) ci.cancel();
+    }
+
+    /** Whichever sky Eventide's server chose, ours is drawn in the End sky's place, and without the End's flashes. */
+    @Inject(method = "extractRenderState", at = @At("RETURN"))
+    private void pioneers$eventide(net.minecraft.client.multiplayer.ClientLevel level, float partialTick,
+            net.minecraft.client.Camera camera, net.minecraft.client.renderer.state.SkyRenderState state, CallbackInfo ci) {
+        if (!org.pioneers.renderer.eventide.Eventide.on()) return;
+        state.skybox = net.minecraft.world.level.dimension.DimensionType.Skybox.END;
+        state.endFlashIntensity = 0;
     }
 
     /** The square lies flat at a fixed height, so it is widened without moving it further away. */

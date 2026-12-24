@@ -36,7 +36,9 @@ public final class VoxyShaders {
         if (FRAGMENT.equals(id)) {
             // the two go together: the fragment shader reads what the vertex shader hands over
             if (!vertexPatched || main < 0 || !source.contains(FRAGMENT_AT)) return source;
-            String added = "#ifndef PATCHED_SHADER\n" + read("voxy/lod.glsl") + "#endif\n";
+            String added = "#ifndef PATCHED_SHADER\n" + read("include/eventide.glsl")
+                    + "layout(binding = 34) uniform sampler2D pr_evData;\nlayout(binding = 35) uniform sampler2D pr_evCells;\n"
+                    + read("include/eventide_surface.glsl") + read("voxy/lod.glsl") + "#endif\n";
             return (source.substring(0, main) + added + source.substring(main))
                     .replace(FRAGMENT_AT, "outColour = pr_lod(colour);");
         }

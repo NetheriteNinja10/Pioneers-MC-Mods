@@ -11,11 +11,18 @@ vec4 pr_lod(vec4 colour) {
     vec4 tint = texelFetch(pr_farInfo, ivec2(1, 0), 0);     // sky light colour, map reach in blocks
     vec4 sky = texelFetch(pr_farInfo, ivec2(2, 0), 0);      // sky colour, water strength
     vec4 sun = texelFetch(pr_farInfo, ivec2(3, 0), 0);      // direction of the main light, 1 when switched on
-    if (sun.w < 0.5) return colour;
+    bool eventide = ev_read(0, 0).x > 0.5;
+    if (sun.w < 0.5 && !eventide) return colour;
     uint face = getFace();
     vec3 normal = face < 2u ? vec3(0.0, face == 0u ? -1.0 : 1.0, 0.0)
             : face < 4u ? vec3(0.0, 0.0, face == 2u ? -1.0 : 1.0)
             : vec3(face == 4u ? -1.0 : 1.0, 0.0, 0.0);
+    if (eventide) {
+        int body, what = ev_what(pr_position - normal * 0.5, body);
+        if (!ev_shines(what)) colour.rgb *= ev_light(pr_position, normal, what, body);
+        colour.rgb = ev_surface(pr_position, normal, min(colour.rgb, vec3(1.0)), what, body);
+        return colour;
+    }
     float skyLevel = float(pr_light & 15u) / 15.0;
 
     float blocked = 0.0;

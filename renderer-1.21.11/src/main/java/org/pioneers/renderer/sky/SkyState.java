@@ -79,6 +79,19 @@ public final class SkyState {
         end = RenderConfig.settings.endAtmosphere
                 && level.dimensionType().skybox() == net.minecraft.world.level.dimension.DimensionType.Skybox.END;
         for (int i = 0; i < 3; i++) KEY[i] = end ? END_KEY[i] : 0;
+        if (org.pioneers.renderer.eventide.Eventide.on()) {
+            // the End's kind of light, from the brightest star or the glow around the black hole
+            end = true;
+            hasSky = false;
+            sunHeight = 0;
+            strength = 1;
+            for (int i = 0; i < 3; i++) {
+                TINT[i] = org.pioneers.renderer.eventide.Eventide.DUSK[i];
+                KEY[i] = org.pioneers.renderer.eventide.Eventide.KEY[i];
+                LIGHT_DIRECTION[i] = org.pioneers.renderer.eventide.Eventide.KEY_DIRECTION[i];
+            }
+            return;
+        }
         if (end) {
             sunHeight = 0;
             strength = 1;

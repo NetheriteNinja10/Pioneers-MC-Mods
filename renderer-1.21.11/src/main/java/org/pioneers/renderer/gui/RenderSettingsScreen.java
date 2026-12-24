@@ -186,7 +186,10 @@ public final class RenderSettingsScreen extends Screen {
         slider(1, 2, "End portal particles", 1f, () -> d.endPortalParticles, v -> d.endPortalParticles = v);
         toggle(0, 3, "Dramatic sun and moon", () -> d.dramaticSky, v -> d.dramaticSky = v);
         toggle(1, 3, "Crying obsidian glow", () -> d.cryingAura, v -> d.cryingAura = v);
-        footer(5);
+        toggle(0, 4, "Eventide galaxy", () -> d.eventide, v -> d.eventide = v);
+        slider(1, 4, "Eventide glow", 1.5f, () -> d.eventideGlow, v -> d.eventideGlow = v);
+        intSlider(0, 5, "Eventide detail", 0, 3, "", () -> d.eventideDetail, v -> d.eventideDetail = v);
+        footer(6);
     }
 
     @Override

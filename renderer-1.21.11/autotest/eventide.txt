@@ -1,0 +1,27 @@
+# Eventide's look. Needs a copy of the Eventide world in run/saves:
+#   ./gradlew runClient -Pworld=<folder> -Pautotest=autotest/eventide.txt
+# In a world where the galaxy is the overworld, change eventide:galaxy to minecraft:overworld.
+/gamemode spectator
+log hide gui
+/execute in eventide:galaxy run tp @s 0 87 442 180 2
+wait 200
+shot eventide_deck
+/execute in eventide:galaxy run tp @s 0 87 442 90 0
+wait 60
+shot eventide_west
+/execute in eventide:galaxy run tp @s -247 396 326 facing 0 20 0
+wait 100
+shot eventide_high
+/execute in eventide:galaxy run tp @s -1250 0 520 facing -1492 -70 455
+wait 100
+shot eventide_star
+/execute in eventide:galaxy run tp @s -1470 170 -600 facing -1561 138 -739
+wait 100
+shot eventide_rings
+/execute in eventide:galaxy run tp @s -520 131 1150 facing -437 120 966
+wait 100
+shot eventide_pulsar
+/execute in eventide:galaxy run tp @s 900 700 1500 facing 0 0 0
+wait 120
+shot eventide_far
+quit
